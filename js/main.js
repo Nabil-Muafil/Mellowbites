@@ -357,13 +357,39 @@ function getGabinSvg(creamColor) {
   `;
 }
 
+// 6b. Helper Ketersediaan & Batas Stok Produk
+function isProductOutOfStock(product) {
+  if (!product) return true;
+  if (product.isAvailable === false) return true;
+  if (typeof product.stock === 'number' && product.stock <= 0) return true;
+  return false;
+}
+
+function getMaxOrderQty(product) {
+  if (!product || isProductOutOfStock(product)) return 0;
+  if (typeof product.stock === 'number') return Math.max(0, product.stock);
+  return Infinity;
+}
+
+function getLowStockBadgeHtml(product) {
+  if (!product || isProductOutOfStock(product)) return '';
+  if (typeof product.stock === 'number' && product.stock > 0 && product.stock <= 5) {
+    return `
+      <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/95 text-white shadow-sm">
+        Sisa ${product.stock} pcs
+      </span>
+    `;
+  }
+  return '';
+}
+
 // 7. Inisialisasi Kartu Produk SEKALI SAJA (Foto Tidak Pernah Di-render Ulang)
 function initProductGrid() {
   const grid = document.getElementById('productGrid');
   if (!grid) return;
 
   grid.innerHTML = PRODUCTS.map((product, idx) => {
-    const isAvail = product.isAvailable !== false;
+    const isAvail = !isProductOutOfStock(product);
     const searchTokens = escapeHtml(product.name.toLowerCase());
     const safeId = escapeHtml(product.id);
     const safeName = escapeHtml(product.name);
@@ -412,6 +438,7 @@ function initProductGrid() {
               ${safeTag}
             </span>
 
+            <div id="card-stock-badge-${safeId}" class="absolute top-2 right-2 z-10 empty:hidden">${getLowStockBadgeHtml(product)}</div>
             <div id="card-badge-${safeId}"></div>
           </div>
 
@@ -463,7 +490,13 @@ function updateProductCardState(productId) {
   if (!card) return;
 
   const product = PRODUCTS.find(p => p.id === productId);
-  const isAvail = product ? product.isAvailable !== false : true;
+  const isAvail = !isProductOutOfStock(product);
+  const maxStock = getMaxOrderQty(product);
+
+  const stockBadgeEl = document.getElementById(`card-stock-badge-${productId}`);
+  if (stockBadgeEl) {
+    stockBadgeEl.innerHTML = getLowStockBadgeHtml(product);
+  }
 
   if (!isAvail) {
     if (cart[productId]) {
@@ -479,20 +512,32 @@ function updateProductCardState(productId) {
     const actionEl = document.getElementById(`card-action-${productId}`);
     if (actionEl) {
       actionEl.innerHTML = `
-        <span class="px-3 py-1.5 rounded-xl bg-stone-100 text-stone-400 text-xs font-bold select-none cursor-not-allowed">
+        <button type="button" disabled
+          class="px-3 py-1.5 rounded-xl bg-stone-100 text-stone-400 text-xs font-bold select-none cursor-not-allowed">
           Habis
-        </span>
+        </button>
       `;
     }
 
     if (activeDetailProductId === productId) {
+      updateProductDetailStockUI(product);
       renderProductDetailAction();
     }
     return;
   }
 
-  const qty = cart[productId] || 0;
+  let qty = cart[productId] || 0;
+  if (qty > maxStock) {
+    qty = maxStock;
+    if (qty <= 0) {
+      delete cart[productId];
+    } else {
+      cart[productId] = qty;
+    }
+    saveCartToStorage();
+  }
   const isSelected = qty > 0;
+  const isAtMax = qty >= maxStock;
 
   if (isSelected) {
     card.classList.add('border-brand-500', 'ring-2', 'ring-brand-100');
@@ -522,6 +567,7 @@ function updateProductCardState(productId) {
     if (qty === 0) {
       actionEl.innerHTML = `
         <button 
+          type="button"
           onclick="event.stopPropagation(); addToCart('${safeId}')"
           class="px-3.5 py-1.5 rounded-xl bg-brand-50 hover:bg-brand-500 text-brand-600 hover:text-white text-xs font-bold transition flex items-center gap-1 active:scale-95 shadow-xs"
           aria-label="Tambah item"
@@ -536,6 +582,7 @@ function updateProductCardState(productId) {
       actionEl.innerHTML = `
         <div class="flex items-center bg-stone-100 rounded-xl p-0.5 border border-stone-200" onclick="event.stopPropagation()">
           <button 
+            type="button"
             onclick="event.stopPropagation(); updateQty('${safeId}', -1)"
             class="w-7 h-7 rounded-lg bg-white text-stone-700 hover:bg-rose-50 hover:text-rose-600 shadow-xs flex items-center justify-center font-black text-sm active:scale-90 transition"
             aria-label="Kurangi"
@@ -546,8 +593,10 @@ function updateProductCardState(productId) {
             ${qty}
           </span>
           <button 
+            type="button"
             onclick="event.stopPropagation(); updateQty('${safeId}', 1)"
-            class="w-7 h-7 rounded-lg bg-brand-500 text-white hover:bg-brand-600 shadow-xs flex items-center justify-center font-black text-sm active:scale-90 transition"
+            ${isAtMax ? 'disabled' : ''}
+            class="w-7 h-7 rounded-lg flex items-center justify-center font-black text-sm transition ${isAtMax ? 'bg-stone-200 text-stone-400 cursor-not-allowed' : 'bg-brand-500 text-white hover:bg-brand-600 shadow-xs active:scale-90'}"
             aria-label="Tambah"
           >
             +
@@ -558,6 +607,7 @@ function updateProductCardState(productId) {
   }
 
   if (activeDetailProductId === productId) {
+    updateProductDetailStockUI(product);
     renderProductDetailAction();
   }
 }
@@ -572,12 +622,46 @@ function getCategoryDisplayName(cat) {
   return 'Es Gabin';
 }
 
+function updateProductDetailStockUI(product) {
+  if (!product) return;
+  const isAvail = !isProductOutOfStock(product);
+  const imgEl = document.getElementById('detailProdImage');
+  if (imgEl) {
+    imgEl.classList.toggle('grayscale-[60%]', !isAvail);
+  }
+
+  const stockBadge = document.getElementById('detailProdStockBadge');
+  if (!stockBadge) return;
+
+  if (!isAvail) {
+    stockBadge.innerHTML = `
+      <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-rose-600/90 text-white backdrop-blur-md shadow-sm gap-1">
+        <span>⚠️ Stok Habis</span>
+      </span>
+    `;
+  } else if (typeof product.stock === 'number' && product.stock <= 5) {
+    stockBadge.innerHTML = `
+      <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-500/95 text-white backdrop-blur-md shadow-sm gap-1">
+        <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+        <span>Sisa ${product.stock} pcs</span>
+      </span>
+    `;
+  } else {
+    stockBadge.innerHTML = `
+      <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-500/90 text-white backdrop-blur-md shadow-sm gap-1">
+        <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+        <span>Ready Stok</span>
+      </span>
+    `;
+  }
+}
+
 function openProductDetailModal(productId) {
   const product = PRODUCTS.find(p => p.id === productId);
   if (!product) return;
 
   activeDetailProductId = productId;
-  const isAvail = product.isAvailable !== false;
+  const isAvail = !isProductOutOfStock(product);
 
   const modal = document.getElementById('productDetailModal');
   const box = document.getElementById('productDetailContentBox');
@@ -597,11 +681,7 @@ function openProductDetailModal(productId) {
     imgEl.classList.remove('hidden');
     imgEl.src = product.image || '';
     imgEl.alt = product.name;
-    if (!isAvail) {
-      imgEl.classList.add('grayscale-[60%]');
-    } else {
-      imgEl.classList.remove('grayscale-[60%]');
-    }
+    imgEl.classList.toggle('grayscale-[60%]', !isAvail);
   }
 
   const tagEl = document.getElementById('detailProdTag');
@@ -615,23 +695,7 @@ function openProductDetailModal(productId) {
     catBadge.textContent = getCategoryDisplayName(product.category);
   }
 
-  const stockBadge = document.getElementById('detailProdStockBadge');
-  if (stockBadge) {
-    if (isAvail) {
-      stockBadge.innerHTML = `
-        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-500/90 text-white backdrop-blur-md shadow-sm gap-1">
-          <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
-          <span>Ready Stok</span>
-        </span>
-      `;
-    } else {
-      stockBadge.innerHTML = `
-        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-rose-600/90 text-white backdrop-blur-md shadow-sm gap-1">
-          <span>⚠️ Stok Habis</span>
-        </span>
-      `;
-    }
-  }
+  updateProductDetailStockUI(product);
 
   const nameEl = document.getElementById('detailProdName');
   if (nameEl) nameEl.textContent = product.name;
@@ -675,12 +739,14 @@ function renderProductDetailAction() {
   const product = PRODUCTS.find(p => p.id === activeDetailProductId);
   if (!product) return;
 
-  const isAvail = product.isAvailable !== false;
-  const qty = cart[activeDetailProductId] || 0;
+  const isAvail = !isProductOutOfStock(product);
+  const maxStock = getMaxOrderQty(product);
+  const qty = Math.min(cart[activeDetailProductId] || 0, maxStock);
+  const isAtMax = qty >= maxStock;
 
   if (!isAvail) {
     container.innerHTML = `
-      <button disabled class="w-full py-3 rounded-2xl bg-stone-100 text-stone-400 font-extrabold text-xs sm:text-sm cursor-not-allowed flex items-center justify-center gap-1.5">
+      <button type="button" disabled class="w-full py-3 rounded-2xl bg-stone-100 text-stone-400 font-extrabold text-xs sm:text-sm cursor-not-allowed flex items-center justify-center gap-1.5">
         <span>⚠️</span>
         <span>Varian Sedang Habis</span>
       </button>
@@ -705,7 +771,7 @@ function renderProductDetailAction() {
     container.innerHTML = `
       <div class="flex items-center justify-between gap-3 bg-stone-50 p-1.5 rounded-2xl border border-stone-200">
         <div class="pl-2">
-          <span class="text-[10px] text-stone-400 block -mb-0.5 font-bold uppercase tracking-wider">Subtotal (${qty} pcs)</span>
+          <span class="text-[10px] text-stone-400 block -mb-0.5 font-bold uppercase tracking-wider">Subtotal (${qty} pcs${Number.isFinite(maxStock) ? ` • maks ${maxStock}` : ''})</span>
           <span class="text-sm font-black text-brand-600">${formatRupiah(product.price * qty)}</span>
         </div>
         <div class="flex items-center gap-2">
@@ -721,7 +787,8 @@ function renderProductDetailAction() {
           <button 
             type="button" 
             onclick="updateQtyFromDetail(1)"
-            class="w-9 h-9 rounded-xl bg-brand-500 hover:bg-brand-600 text-white shadow-xs flex items-center justify-center font-black text-base active:scale-90 transition"
+            ${isAtMax ? 'disabled' : ''}
+            class="w-9 h-9 rounded-xl flex items-center justify-center font-black text-base transition ${isAtMax ? 'bg-stone-200 text-stone-400 cursor-not-allowed' : 'bg-brand-500 hover:bg-brand-600 text-white shadow-xs active:scale-90'}"
             aria-label="Tambah kuantitas"
           >
             +
@@ -797,13 +864,16 @@ function getCartSummary() {
   for (const [id, qty] of Object.entries(cart)) {
     if (qty > 0) {
       const product = PRODUCTS.find(p => p.id === id);
-      if (product && product.isAvailable !== false) {
-        totalItems += qty;
-        const subtotal = product.price * qty;
+      if (product && !isProductOutOfStock(product)) {
+        const maxStock = getMaxOrderQty(product);
+        const safeQty = Math.min(qty, maxStock);
+        if (safeQty <= 0) continue;
+        totalItems += safeQty;
+        const subtotal = product.price * safeQty;
         totalPrice += subtotal;
         items.push({
           ...product,
-          qty,
+          qty: safeQty,
           subtotal
         });
       }
@@ -1604,12 +1674,20 @@ function updateUI() {
 // 12. Aksi Keranjang
 function addToCart(productId) {
   const product = PRODUCTS.find(p => p.id === productId);
-  if (product && product.isAvailable === false) {
-    showToast(`Maaf, ${product.name} sedang habis`);
+  if (!product || isProductOutOfStock(product)) {
+    showToast(`Maaf, ${product ? product.name : 'varian ini'} sedang habis`, 2400, 'error');
     return;
   }
-  cart[productId] = (cart[productId] || 0) + 1;
-  showToast(`+1 ${product ? product.name : 'Item'} ditambahkan`);
+
+  const current = cart[productId] || 0;
+  const maxStock = getMaxOrderQty(product);
+  if (current >= maxStock) {
+    showToast(`Stok ${product.name} hanya tersisa ${maxStock} pcs`, 2500, 'error');
+    return;
+  }
+
+  cart[productId] = current + 1;
+  showToast(`+1 ${product.name} ditambahkan`);
   updateProductCardState(productId);
   updateUI();
 }
@@ -1619,9 +1697,27 @@ function updateQty(productId, delta) {
   const next = current + delta;
   const product = PRODUCTS.find(p => p.id === productId);
 
-  if (delta > 0 && product && product.isAvailable === false) {
-    showToast(`Maaf, ${product.name} sedang habis`);
+  if (delta > 0 && (!product || isProductOutOfStock(product))) {
+    delete cart[productId];
+    saveCartToStorage();
+    showToast(`Maaf, ${product ? product.name : 'varian ini'} sedang habis`, 2400, 'error');
+    updateProductCardState(productId);
+    updateUI();
     return;
+  }
+
+  if (delta > 0 && product) {
+    const maxStock = getMaxOrderQty(product);
+    if (next > maxStock) {
+      if (current > maxStock) {
+        cart[productId] = maxStock;
+        saveCartToStorage();
+      }
+      showToast(`Maksimal ${product.name} sesuai stok (${maxStock} pcs)`, 2500, 'error');
+      updateProductCardState(productId);
+      updateUI();
+      return;
+    }
   }
 
   if (next <= 0) {
@@ -1788,16 +1884,34 @@ function populatePickupDates() {
 }
 
 // 14. Modal Keranjang
-function openCartModal() {
+function showCartStockAlert(msg) {
+  const box = document.getElementById('cartStockAlert');
+  const msgEl = document.getElementById('cartStockAlertMessage');
+  if (!box || !msgEl) return;
+  msgEl.textContent = msg;
+  box.classList.remove('hidden');
+}
+
+function hideCartStockAlert() {
+  const box = document.getElementById('cartStockAlert');
+  const msgEl = document.getElementById('cartStockAlertMessage');
+  if (box) box.classList.add('hidden');
+  if (msgEl) msgEl.textContent = '';
+}
+
+function openCartModal(skipSync = false) {
   populatePickupDates();
   closeProductDetailModal();
 
-  syncFromSupabase().then(() => {
-    initProductGrid();
-    updateUI();
-    updateStoreStatus();
-    renderModalCart();
-  }).catch(() => { });
+  if (!skipSync) {
+    hideCartStockAlert();
+    syncFromSupabase().then(() => {
+      initProductGrid();
+      updateUI();
+      updateStoreStatus();
+      renderModalCart();
+    }).catch(() => { });
+  }
 
   if (!isStoreOpen()) {
     showToast('Toko sedang tutup. Fitur checkout dibuka kembali pukul 08.00 WIB');
@@ -1823,11 +1937,17 @@ function openCartModal() {
   box.classList.add('translate-y-0');
 }
 
+function openCartModalWithStockError(message) {
+  showCartStockAlert(message);
+  openCartModal(true);
+}
+
 function closeCartModal() {
   const modal = document.getElementById('cartModal');
   const box = document.getElementById('cartContentBox');
   if (!modal || !box) return;
 
+  hideCartStockAlert();
   modal.classList.add('opacity-0', 'pointer-events-none');
   modal.classList.remove('opacity-100');
   box.classList.add('translate-y-full', 'sm:translate-y-4');
@@ -1919,7 +2039,13 @@ function renderModalCart() {
     }
   }
 
-  listContainer.innerHTML = items.map(item => `
+  listContainer.innerHTML = items.map(item => {
+    const maxStock = getMaxOrderQty(item);
+    const isAtMax = item.qty >= maxStock;
+    const lowStockHint = typeof item.stock === 'number' && item.stock <= 5
+      ? `<span class="ml-1 text-[10px] font-bold text-amber-600">• Sisa ${item.stock} pcs</span>`
+      : '';
+    return `
     <div class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-stone-50 border border-stone-200/70">
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-10 h-10 rounded-lg overflow-hidden shrink-0 ${item.flavorBg} flex items-center justify-center shadow-xs">
@@ -1928,7 +2054,7 @@ function renderModalCart() {
         <div class="min-w-0">
           <h5 class="font-bold text-stone-900 text-xs truncate">${escapeHtml(item.name)}</h5>
           <div class="text-[10px] text-stone-500">
-            ${formatRupiah(item.price)} × ${item.qty}
+            ${formatRupiah(item.price)} × ${item.qty}${lowStockHint}
           </div>
           <span class="text-xs font-black text-brand-600">${formatRupiah(item.subtotal)}</span>
         </div>
@@ -1947,14 +2073,16 @@ function renderModalCart() {
         <button 
           type="button"
           onclick="updateQty('${escapeHtml(item.id)}', 1)"
-          class="w-6 h-6 rounded bg-brand-500 text-white hover:bg-brand-600 flex items-center justify-center font-bold text-xs"
+          ${isAtMax ? 'disabled' : ''}
+          class="w-6 h-6 rounded flex items-center justify-center font-bold text-xs transition ${isAtMax ? 'bg-stone-200 text-stone-400 cursor-not-allowed' : 'bg-brand-500 text-white hover:bg-brand-600'}"
           aria-label="Tambah"
         >
           +
         </button>
       </div>
     </div>
-  `).join('');
+  `;
+  }).join('');
 }
 
 // 15. Pilihan Metode Pesanan & Pembayaran
@@ -2578,10 +2706,76 @@ async function submitQrisPaymentAndFinish() {
   }
 }
 
+function isStockRejectionError(err) {
+  if (!err) return false;
+  const code = String(err.code || '').trim();
+  const msg = String(err.message || err.details || err.hint || '').toLowerCase();
+  return (
+    code === 'P0001' ||
+    code === '23514' ||
+    /(stok|stock|habis|tidak mencukupi|kurang|tersisa|melebihi|out of stock)/i.test(msg)
+  );
+}
+
+function isSupabaseTriggerOrStockError(err) {
+  if (!err) return false;
+  if (isStockRejectionError(err)) return true;
+  const code = String(err.code || '').trim();
+  const msg = String(err.message || err.details || err.hint || '').toLowerCase();
+  if (code && !/network|fetch/i.test(msg)) {
+    return true;
+  }
+  return false;
+}
+
+function formatStockTriggerErrorMessage(err) {
+  const raw = String(err?.message || err?.details || err?.hint || '').trim();
+  if (!raw) {
+    return 'Stok produk tidak mencukupi atau baru saja habis dibeli pembeli lain.';
+  }
+  return raw;
+}
+
+async function handleCheckoutStockRejection(order, err) {
+  const errMsg = formatStockTriggerErrorMessage(err);
+  const isStockErr = isStockRejectionError(err);
+
+  try {
+    localStorage.removeItem('mellowbites_pending_wa_order');
+  } catch (_) { }
+  document.getElementById('unconfirmedOrderBanner')?.classList.add('hidden');
+
+  if (order && Array.isArray(order.items)) {
+    order.items.forEach(item => {
+      if (item?.id && item.qty > 0) {
+        cart[item.id] = Math.max(cart[item.id] || 0, Number(item.qty));
+      }
+    });
+    saveCartToStorage();
+  }
+
+  await syncFromSupabase();
+  initProductGrid();
+  updateUI();
+  updateStoreStatus();
+
+  closeReceiptModal(true);
+  closeConfirmModal();
+  cancelQrisStepModal();
+
+  showToast(`⚠️ Pesanan gagal: ${errMsg}`, 5000, 'error');
+  const alertText = isStockErr
+    ? `Pesanan ditolak karena stok berubah: ${errMsg}. Jumlah item di keranjang telah disesuaikan dengan stok terbaru.`
+    : `Gagal memproses pesanan (error database): ${errMsg}`;
+  openCartModalWithStockError(alertText);
+}
+
 async function recordOrderToBackend(order) {
   if (!order) return false;
   if (order._isRecordedToBackend) return true;
   if (order._recordPromise) return order._recordPromise;
+
+  order._lastInsertError = null;
 
   order._recordPromise = (async () => {
     const safeCleanAddress = order.deliveryAddress
@@ -2598,30 +2792,35 @@ async function recordOrderToBackend(order) {
       return true;
     }
 
-    const { error: insertErr } = await sbClient.from('orders').insert([{
-      order_number: order.orderNumber,
-      customer_name: order.customerName,
-      customer_phone: order.customerPhone || null,
-      order_method: order.orderMethod,
-      pickup_time: order.pickupTime,
-      delivery_address: formattedDeliveryAddress,
-      payment_method: order.paymentMethod,
-      payment_proof_url: order.paymentProofUrl,
-      items: order.items,
-      total_items: order.totalItems,
-      total_price: order.totalPrice
-    }]);
+    let insertErr = null;
+    try {
+      const res = await sbClient.from('orders').insert([{
+        order_number: order.orderNumber,
+        customer_name: order.customerName,
+        customer_phone: order.customerPhone || null,
+        order_method: order.orderMethod,
+        pickup_time: order.pickupTime,
+        delivery_address: formattedDeliveryAddress,
+        payment_method: order.paymentMethod,
+        payment_proof_url: order.paymentProofUrl,
+        items: order.items,
+        total_items: order.totalItems,
+        total_price: order.totalPrice
+      }]);
+      insertErr = res?.error || null;
+    } catch (err) {
+      insertErr = err;
+    }
 
     if (insertErr) {
       console.warn('Gagal mencatat pesanan ke rekap admin:', insertErr);
+      order._lastInsertError = insertErr;
       return false;
     }
 
     // Hanya masuk ke Riwayat Pesanan setelah dipastikan tercatat di database admin
     order._isRecordedToBackend = true;
     saveCustomerOrderHistory(order);
-
-    order._isRecordedToBackend = true;
 
     const daftarMenuEmail = order.items
       .map(i => `- ${i.name} (${i.qty} pcs) = ${formatRupiah(i.subtotal)}`)
@@ -2662,7 +2861,8 @@ async function finalizeAndIssueReceipt(finalOrder) {
   currentOrder = {
     ...finalOrder,
     _isRecordedToBackend: false,
-    _recordPromise: null
+    _recordPromise: null,
+    _lastInsertError: null
   };
 
   try {
@@ -2674,6 +2874,17 @@ async function finalizeAndIssueReceipt(finalOrder) {
       localStorage.setItem(STORAGE_ADDRESS_KEY, currentOrder.deliveryAddress);
     }
   } catch (_) { }
+
+  if (isQrisOrder(currentOrder)) {
+    // QRIS: Langsung simpan ke database & validasi stok lewat trigger sebelum menerbitkan struk
+    const saved = await recordOrderToBackend(currentOrder);
+    if (!saved && isSupabaseTriggerOrStockError(currentOrder._lastInsertError)) {
+      clearQrisProof();
+      await handleCheckoutStockRejection(currentOrder, currentOrder._lastInsertError);
+      currentOrder = null;
+      return;
+    }
+  }
 
   const productIds = Object.keys(cart);
   cart = {};
@@ -2690,13 +2901,8 @@ async function finalizeAndIssueReceipt(finalOrder) {
   hasConfirmedWhatsApp = false;
   hasSentWhatsAppClick = false;
 
-  if (isQrisOrder(currentOrder)) {
-    // QRIS: Langsung simpan ke database begitu struk terbit
-    await recordOrderToBackend(currentOrder);
-  }
-
   // Simpan status pending WA agar banner pengingat muncul jika tab ditutup paksa
-  const { _recordPromise, ...serializableOrder } = currentOrder;
+  const { _recordPromise, _lastInsertError, ...serializableOrder } = currentOrder;
   try {
     localStorage.setItem('mellowbites_pending_wa_order', JSON.stringify(serializableOrder));
   } catch (_) { }
@@ -2706,6 +2912,10 @@ async function finalizeAndIssueReceipt(finalOrder) {
   openReceiptModal();
 
   if (isQrisOrder(currentOrder) && currentOrder._isRecordedToBackend) {
+    syncFromSupabase().then(() => {
+      initProductGrid();
+      updateUI();
+    }).catch(() => { });
     showToast('Bukti QRIS tercatat! Wajib klik Konfirmasi WhatsApp untuk menutup struk.');
   } else {
     showToast('Struk siap! Wajib klik Konfirmasi ke WhatsApp agar pesanan diproses.');
@@ -3105,11 +3315,23 @@ async function submitWhatsAppOrder() {
     // Untuk Tunai (COD): pesanan baru dicatat ke database di tahap ini.
     // Untuk QRIS: otomatis dilewati jika sudah tercatat saat struk terbit, atau dicoba ulang jika tadi gagal.
     const saved = await recordOrderToBackend(currentOrder);
-    if (!saved && !isQrisOrder(currentOrder)) {
-      const lanjutWa = confirm(
-        'Koneksi ke server sedang bermasalah sehingga pesanan belum tercatat otomatis di sistem. Tetap lanjut konfirmasi manual ke WhatsApp admin?'
-      );
-      if (!lanjutWa) return;
+    if (!saved) {
+      if (isSupabaseTriggerOrStockError(currentOrder._lastInsertError)) {
+        await handleCheckoutStockRejection(currentOrder, currentOrder._lastInsertError);
+        currentOrder = null;
+        return;
+      }
+      if (!isQrisOrder(currentOrder)) {
+        const lanjutWa = confirm(
+          'Koneksi ke server sedang bermasalah sehingga pesanan belum tercatat otomatis di sistem. Tetap lanjut konfirmasi manual ke WhatsApp admin?'
+        );
+        if (!lanjutWa) return;
+      }
+    } else {
+      syncFromSupabase().then(() => {
+        initProductGrid();
+        updateUI();
+      }).catch(() => { });
     }
 
     hasConfirmedWhatsApp = true;
@@ -3572,18 +3794,27 @@ function repeatOrder(orderNumber) {
 
   let addedCount = 0;
   const unavailableNames = [];
+  const adjustedNames = [];
 
   order.items.forEach(item => {
     const prod = PRODUCTS.find(p => p.id === item.id);
-    if (!prod || prod.isAvailable === false) {
+    if (!prod || isProductOutOfStock(prod)) {
       unavailableNames.push(item.name);
     } else {
-      cart[item.id] = (cart[item.id] || 0) + item.qty;
-      addedCount++;
+      const maxStock = getMaxOrderQty(prod);
+      const desired = (cart[item.id] || 0) + item.qty;
+      const clamped = Math.min(desired, maxStock);
+      if (clamped > (cart[item.id] || 0)) {
+        cart[item.id] = clamped;
+        addedCount++;
+      }
+      if (desired > maxStock && Number.isFinite(maxStock)) {
+        adjustedNames.push(`${item.name} (maks ${maxStock})`);
+      }
     }
   });
 
-  if (addedCount === 0) {
+  if (addedCount === 0 && adjustedNames.length === 0) {
     showToast('Maaf, semua menu dari pesanan ini sedang habis/tidak tersedia.');
     return;
   }
@@ -3595,8 +3826,11 @@ function repeatOrder(orderNumber) {
   closeOrderHistoryModal();
   openCartModal();
 
-  if (unavailableNames.length > 0) {
-    showToast(`Menu ditambahkan! (${unavailableNames.join(', ')} sedang habis & dilewati)`);
+  if (unavailableNames.length > 0 || adjustedNames.length > 0) {
+    const notes = [];
+    if (unavailableNames.length > 0) notes.push(`${unavailableNames.join(', ')} habis`);
+    if (adjustedNames.length > 0) notes.push(`dibatasi stok: ${adjustedNames.join(', ')}`);
+    showToast(`Menu ditambahkan (${notes.join('; ')})`, 3200);
   } else {
     showToast('Pesanan berhasil dimasukkan ke keranjang!');
   }
@@ -3604,10 +3838,18 @@ function repeatOrder(orderNumber) {
 
 // 24. Notifikasi Toast
 let toastTimeout;
-function showToast(msg) {
+function showToast(msg, duration = 1600, variant = 'default') {
   const toast = document.getElementById('toast');
   const toastMsg = document.getElementById('toastMessage');
   if (!toast || !toastMsg) return;
+
+  if (variant === 'error') {
+    toast.classList.remove('bg-stone-900/90');
+    toast.classList.add('bg-rose-600/95');
+  } else {
+    toast.classList.remove('bg-rose-600/95');
+    toast.classList.add('bg-stone-900/90');
+  }
 
   toastMsg.textContent = msg;
   toast.classList.remove('opacity-0');
@@ -3617,7 +3859,7 @@ function showToast(msg) {
   toastTimeout = setTimeout(() => {
     toast.classList.add('opacity-0');
     toast.classList.remove('opacity-100');
-  }, 1600);
+  }, duration);
 }
 
 // 25. Logika Jam Buka/Tutup Toko (berbasis WIB UTC+7)
@@ -3729,27 +3971,38 @@ async function syncFromSupabase() {
 
     const { data: dbProducts } = await sbClient.from('products').select('*').order('sort_order', { ascending: true });
     if (dbProducts && dbProducts.length > 0) {
-      PRODUCTS = dbProducts.map(p => ({
-        id: p.id,
-        name: p.name,
-        category: p.category,
-        isBestSeller: p.is_best_seller,
-        price: p.price,
-        desc: p.description || '',
-        tag: p.tag || 'Favorit',
-        tagColor: p.tag_color || 'bg-amber-100 text-amber-900',
-        flavorBg: p.flavor_bg || 'bg-gradient-to-tr from-amber-800 to-amber-600',
-        creamColor: p.cream_color || '#f59e0b',
-        image: p.image_url || '',
-        isAvailable: p.is_available !== false && p.is_available !== 'false'
-      }));
+      PRODUCTS = dbProducts.map(p => {
+        const hasStock = p.stock !== null && p.stock !== undefined && p.stock !== '' && !isNaN(Number(p.stock));
+        const stock = hasStock ? Math.max(0, parseInt(p.stock, 10)) : null;
+        const isAvailable = (p.is_available !== false && p.is_available !== 'false') && (stock === null || stock > 0);
+        return {
+          id: p.id,
+          name: p.name,
+          category: p.category,
+          isBestSeller: p.is_best_seller,
+          price: p.price,
+          desc: p.description || '',
+          tag: p.tag || 'Favorit',
+          tagColor: p.tag_color || 'bg-amber-100 text-amber-900',
+          flavorBg: p.flavor_bg || 'bg-gradient-to-tr from-amber-800 to-amber-600',
+          creamColor: p.cream_color || '#f59e0b',
+          image: p.image_url || '',
+          stock,
+          isAvailable
+        };
+      });
 
       let cartChanged = false;
       for (const id in cart) {
         const prod = PRODUCTS.find(p => p.id === id);
-        if (prod && prod.isAvailable === false) {
-          delete cart[id];
-          cartChanged = true;
+        if (prod) {
+          if (isProductOutOfStock(prod)) {
+            delete cart[id];
+            cartChanged = true;
+          } else if (typeof prod.stock === 'number' && cart[id] > prod.stock) {
+            cart[id] = prod.stock;
+            cartChanged = true;
+          }
         }
       }
       if (cartChanged) {
@@ -4560,6 +4813,13 @@ document.addEventListener('DOMContentLoaded', () => {
             await syncFromSupabase();
             initProductGrid();
             updateUI();
+            if (activeDetailProductId) {
+              const activeProd = PRODUCTS.find(p => p.id === activeDetailProductId);
+              if (activeProd) {
+                updateProductDetailStockUI(activeProd);
+                renderProductDetailAction();
+              }
+            }
           })
           .on('postgres_changes', { event: '*', schema: 'public', table: 'store_settings' }, async () => {
             await syncFromSupabase();

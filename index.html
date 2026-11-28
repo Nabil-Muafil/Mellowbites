@@ -745,6 +745,19 @@
         </button>
       </div>
 
+      <!-- Alert Error Stok Saat Checkout -->
+      <div id="cartStockAlert" class="hidden px-5 pt-3 shrink-0">
+        <div
+          class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start justify-between gap-2 shadow-2xs">
+          <div class="flex items-start gap-2 min-w-0">
+            <span class="text-sm shrink-0 leading-none mt-0.5">⚠️</span>
+            <p id="cartStockAlertMessage" class="font-semibold leading-snug break-words"></p>
+          </div>
+          <button type="button" onclick="hideCartStockAlert()" aria-label="Tutup peringatan stok"
+            class="text-rose-400 hover:text-rose-700 font-bold text-xs shrink-0 px-1">✕</button>
+        </div>
+      </div>
+
       <!-- Gabungan Area Scroll Tunggal -->
       <div class="overflow-y-auto flex-1 divide-y divide-stone-100 overscroll-contain">
 
@@ -1731,7 +1744,7 @@
 
   <!-- TOAST NOTIFICATION CONTAINER -->
   <div id="toast"
-    class="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-stone-900/90 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl pointer-events-none opacity-0 transition-opacity duration-200 flex items-center gap-2">
+    class="fixed top-5 left-1/2 -translate-x-1/2 z-[80] max-w-[92vw] text-center bg-stone-900/90 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl pointer-events-none opacity-0 transition-opacity duration-200 flex items-center justify-center gap-2">
     <span id="toastMessage">Tersimpan</span>
   </div>
 

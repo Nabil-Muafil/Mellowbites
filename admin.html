@@ -753,7 +753,7 @@
           <input type="text" id="newProdName" required placeholder="cth: Tiramisu Almond"
             class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500">
         </div>
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-3 gap-2">
           <div>
             <label for="newProdPrice" class="block font-bold text-stone-700 mb-1">Harga (Rp) *</label>
             <input type="number" id="newProdPrice" required value="8000" min="0" step="500"
@@ -761,9 +761,15 @@
               class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500">
           </div>
           <div>
+            <label for="newProdStock" class="block font-bold text-stone-700 mb-1">Stok Awal *</label>
+            <input type="number" id="newProdStock" required value="10" min="0" step="1"
+              oninput="if(this.value !== '' && Number(this.value) < 0) this.value = 0;"
+              class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500">
+          </div>
+          <div>
             <label for="newProdCategory" class="block font-bold text-stone-700 mb-1">Kategori</label>
             <select id="newProdCategory"
-              class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500">
+              class="w-full px-2.5 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500">
               <option value="special">Spesial Mix</option>
               <option value="choco">Cokelat</option>
               <option value="fruity">Fruity</option>
@@ -962,7 +968,7 @@
           <input type="text" id="editProdName" required
             class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500">
         </div>
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-3 gap-2">
           <div>
             <label for="editProdPrice" class="block font-bold text-stone-700 mb-1">Harga (Rp) *</label>
             <input type="number" id="editProdPrice" required min="0" step="500"
@@ -970,9 +976,15 @@
               class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500">
           </div>
           <div>
+            <label for="editProdStock" class="block font-bold text-stone-700 mb-1">Stok (pcs) *</label>
+            <input type="number" id="editProdStock" required min="0" step="1"
+              oninput="if(this.value !== '' && Number(this.value) < 0) this.value = 0;"
+              class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500">
+          </div>
+          <div>
             <label for="editProdCategory" class="block font-bold text-stone-700 mb-1">Kategori</label>
             <select id="editProdCategory"
-              class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500">
+              class="w-full px-2.5 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500">
               <option value="special">Spesial Mix</option>
               <option value="choco">Cokelat</option>
               <option value="fruity">Fruity</option>
@@ -1259,6 +1271,7 @@
     const REMEMBER_ME_KEY = 'mellowbites_remember_me';
     const SAVED_ADMIN_EMAIL_KEY = 'mellowbites_saved_admin_email';
     let currentAdminUser = null;
+    let productsSubscription = null;
     let ordersSubscription = null;
     let reviewsSubscription = null;
 
@@ -1327,6 +1340,10 @@
           showDashboard(session.user);
         } else {
           currentAdminUser = null;
+          if (productsSubscription && sbClient) {
+            sbClient.removeChannel(productsSubscription);
+            productsSubscription = null;
+          }
           if (ordersSubscription && sbClient) {
             sbClient.removeChannel(ordersSubscription);
             ordersSubscription = null;
@@ -1407,9 +1424,17 @@
 
     async function handleAdminLogout() {
       if (typeof sbClient === 'undefined' || !sbClient) return;
+      if (productsSubscription) {
+        sbClient.removeChannel(productsSubscription);
+        productsSubscription = null;
+      }
       if (ordersSubscription) {
         sbClient.removeChannel(ordersSubscription);
         ordersSubscription = null;
+      }
+      if (reviewsSubscription) {
+        sbClient.removeChannel(reviewsSubscription);
+        reviewsSubscription = null;
       }
       currentAdminUser = null;
       await sbClient.auth.signOut();
@@ -1491,6 +1516,7 @@
         loadAdminProducts();
         loadAdminOrders();
         loadAdminReviews();
+        subscribeRealtimeProducts();
         subscribeRealtimeOrders();
         subscribeRealtimeReviews();
         checkAdminNotificationState();
@@ -2074,8 +2100,45 @@
       }
     }
 
-    // --- 6. Kelola Produk (Stok Ready/Habis, Edit Harga & Hapus) ---
+    // --- 6. Kelola Produk (Stok Angka, Ready/Habis, Edit Harga & Hapus) ---
     let adminProductsCache = [];
+
+    function getParsedProductStock(p) {
+      const raw = p?.stock;
+      if (raw !== null && raw !== undefined && raw !== '' && !isNaN(Number(raw))) {
+        return Math.max(0, parseInt(raw, 10));
+      }
+      return 0;
+    }
+
+    function getAdminStockStatusMeta(stock, isAvailFlag) {
+      const isActive = isAvailFlag && stock > 0;
+      if (!isActive || stock <= 0) {
+        return {
+          isAvail: false,
+          badgeClass: 'bg-rose-100 text-rose-700 border border-rose-200',
+          dotClass: 'bg-rose-500',
+          cardClass: 'border-rose-200 bg-rose-50/30',
+          label: 'Habis (0)'
+        };
+      }
+      if (stock <= 5) {
+        return {
+          isAvail: true,
+          badgeClass: 'bg-amber-100 text-amber-800 border border-amber-300',
+          dotClass: 'bg-amber-500',
+          cardClass: 'border-amber-300/90 bg-amber-50/20',
+          label: `Menipis (${stock} pcs)`
+        };
+      }
+      return {
+        isAvail: true,
+        badgeClass: 'bg-emerald-100 text-emerald-800 border border-emerald-200',
+        dotClass: 'bg-emerald-500',
+        cardClass: 'border-stone-200',
+        label: `Ready (${stock} pcs)`
+      };
+    }
 
     async function loadAdminProducts() {
       const { data, error } = await sbClient.from('products').select('*').order('sort_order', { ascending: true });
@@ -2091,69 +2154,208 @@
       populateAdminReviewFilter();
 
       container.innerHTML = data.map(p => {
-        const isAvail = p.is_available !== false && p.is_available !== 'false';
+        const stockVal = getParsedProductStock(p);
+        const isAvailFlag = p.is_available !== false && p.is_available !== 'false';
+        const statusMeta = getAdminStockStatusMeta(stockVal, isAvailFlag);
         const safeIdAttr = escapeAttr(String(p.id));
+        const safeIdHtml = escapeHtml(String(p.id));
         const safeNameAttr = escapeAttr(String(p.name));
         const safeNameHtml = escapeHtml(p.name);
         const safeImgUrl = sanitizeUrl(p.image_url);
         const hasImg = safeImgUrl.length > 5;
 
         return `
-        <div class="bg-white p-3.5 rounded-2xl border ${isAvail ? 'border-stone-200' : 'border-rose-200 bg-rose-50/30'} shadow-2xs flex items-center gap-3">
-          <div class="w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-stone-100 border border-stone-200 flex items-center justify-center">
-            ${hasImg
-            ? `<img src="${safeImgUrl}" alt="${safeNameHtml}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<span class=\\'text-lg\\'>🧁</span>'">`
-            : '<span class="text-lg">🧁</span>'}
-          </div>
-
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-1.5">
-              <h4 class="font-extrabold text-xs sm:text-sm text-stone-900 truncate">${safeNameHtml}</h4>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isAvail ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">
-                ${isAvail ? 'Ready' : 'Habis'}
-              </span>
+        <div class="bg-white p-3.5 rounded-2xl border ${statusMeta.cardClass} shadow-2xs space-y-2.5">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-stone-100 border border-stone-200 flex items-center justify-center">
+              ${hasImg
+              ? `<img src="${safeImgUrl}" alt="${safeNameHtml}" class="w-full h-full object-cover ${!statusMeta.isAvail ? 'grayscale-[60%]' : ''}" onerror="this.parentElement.innerHTML='<span class=\\'text-lg\\'>🧁</span>'">`
+              : '<span class="text-lg">🧁</span>'}
             </div>
-            <div class="flex items-center gap-2 mt-1.5">
-              <span class="text-[11px] text-stone-500">Harga: Rp</span>
-              <input type="number" value="${Number(p.price || 0)}" min="0" step="500"
-                oninput="if(this.value !== '' && Number(this.value) < 0) this.value = 0;"
-                onchange="updateProductPrice('${safeIdAttr}', this.value, this)"
-                class="w-24 text-xs font-bold px-2 py-1 bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:border-brand-500">
-            </div>
-          </div>
 
-          <div class="flex items-center gap-2 shrink-0">
-            <button type="button" onclick="toggleProductStock('${safeIdAttr}', ${!isAvail})"
-              class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${isAvail ? 'bg-amber-50 text-amber-700 hover:bg-amber-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}">
-              ${isAvail ? 'Set Habis' : 'Set Ready'}
-            </button>
-            <div class="flex flex-col items-center gap-1.5">
-              <button type="button" onclick="deleteProduct('${safeIdAttr}', '${safeNameAttr}')"
-                title="Hapus varian" aria-label="Hapus varian ${safeNameHtml}"
-                class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold flex items-center justify-center transition">
-                🗑
-              </button>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <h4 class="font-extrabold text-xs sm:text-sm text-stone-900 truncate">${safeNameHtml}</h4>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${statusMeta.badgeClass}">
+                  <span class="w-1.5 h-1.5 rounded-full ${statusMeta.dotClass}"></span>
+                  <span>${statusMeta.label}</span>
+                </span>
+              </div>
+              <div class="flex items-center gap-1.5 mt-1">
+                <span class="text-[11px] text-stone-500">Harga: Rp</span>
+                <input type="number" value="${Number(p.price || 0)}" min="0" step="500"
+                  oninput="if(this.value !== '' && Number(this.value) < 0) this.value = 0;"
+                  onchange="updateProductPrice('${safeIdAttr}', this.value, this)"
+                  class="w-24 text-xs font-bold px-2 py-1 bg-stone-50 border border-stone-200 rounded-lg focus:outline-none focus:border-brand-500">
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
               <button type="button" onclick="openEditProductModal('${safeIdAttr}')"
                 title="Edit detail & foto" aria-label="Edit detail ${safeNameHtml}"
-                class="w-7 h-7 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-600 text-xs font-bold flex items-center justify-center transition">
+                class="w-8 h-8 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-600 text-xs font-bold flex items-center justify-center transition">
                 ✏️
               </button>
+              <button type="button" onclick="deleteProduct('${safeIdAttr}', '${safeNameAttr}')"
+                title="Hapus varian" aria-label="Hapus varian ${safeNameHtml}"
+                class="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold flex items-center justify-center transition">
+                🗑
+              </button>
             </div>
+          </div>
+
+          <div class="pt-2.5 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[11px] font-bold text-stone-600">Stok:</span>
+              <div class="inline-flex items-center bg-stone-50 border border-stone-200 rounded-xl p-0.5">
+                <button type="button" onclick="adjustAdminStockInput('${safeIdAttr}', -1)"
+                  class="w-7 h-7 rounded-lg bg-white hover:bg-rose-50 text-stone-700 hover:text-rose-600 border border-stone-200/80 font-black text-sm flex items-center justify-center active:scale-90 transition"
+                  aria-label="Kurangi stok ${safeNameHtml}">−</button>
+                <input type="number" id="stockInput-${safeIdHtml}" value="${stockVal}" min="0" step="1"
+                  oninput="onAdminStockInputChange('${safeIdAttr}', this)"
+                  onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveAdminProductStock('${safeIdAttr}'); }"
+                  aria-label="Jumlah stok ${safeNameHtml}"
+                  class="w-14 text-center text-xs font-extrabold bg-transparent text-stone-900 focus:outline-none">
+                <button type="button" onclick="adjustAdminStockInput('${safeIdAttr}', 1)"
+                  class="w-7 h-7 rounded-lg bg-white hover:bg-emerald-50 text-stone-700 hover:text-emerald-600 border border-stone-200/80 font-black text-sm flex items-center justify-center active:scale-90 transition"
+                  aria-label="Tambah stok ${safeNameHtml}">+</button>
+              </div>
+              <button type="button" id="btnSaveStock-${safeIdHtml}" onclick="saveAdminProductStock('${safeIdAttr}')"
+                class="px-3 py-1.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-[11px] font-extrabold shadow-2xs active:scale-95 transition">
+                Simpan
+              </button>
+            </div>
+
+            <button type="button" onclick="toggleProductStock('${safeIdAttr}', ${!statusMeta.isAvail})"
+              class="px-3 py-1.5 rounded-xl text-[11px] font-bold transition ${statusMeta.isAvail ? 'bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200/80' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200/80'}">
+              ${statusMeta.isAvail ? 'Set Habis' : 'Set Ready'}
+            </button>
           </div>
         </div>
       `;
       }).join('');
     }
 
+    function markAdminStockDirty(id, isDirty) {
+      const btn = document.getElementById(`btnSaveStock-${id}`);
+      if (!btn) return;
+      if (isDirty) {
+        btn.classList.add('ring-2', 'ring-brand-300', 'bg-brand-600');
+        btn.textContent = 'Simpan*';
+      } else {
+        btn.classList.remove('ring-2', 'ring-brand-300', 'bg-brand-600');
+        btn.textContent = 'Simpan';
+      }
+    }
+
+    function onAdminStockInputChange(id, inputEl) {
+      if (!inputEl) return;
+      if (inputEl.value !== '' && Number(inputEl.value) < 0) {
+        inputEl.value = 0;
+      }
+      const product = adminProductsCache.find(p => String(p.id) === String(id));
+      const savedStock = product ? getParsedProductStock(product) : 0;
+      const currentVal = parseInt(inputEl.value, 10);
+      markAdminStockDirty(id, isNaN(currentVal) || currentVal !== savedStock);
+    }
+
+    function adjustAdminStockInput(id, delta) {
+      const inputEl = document.getElementById(`stockInput-${id}`);
+      if (!inputEl) return;
+      let current = parseInt(inputEl.value, 10);
+      if (isNaN(current) || current < 0) current = 0;
+      const next = Math.max(0, current + delta);
+      inputEl.value = next;
+      onAdminStockInputChange(id, inputEl);
+    }
+
+    async function saveAdminProductStock(id) {
+      const inputEl = document.getElementById(`stockInput-${id}`);
+      const btn = document.getElementById(`btnSaveStock-${id}`);
+      if (!inputEl) return;
+
+      let stock = parseInt(inputEl.value, 10);
+      if (isNaN(stock) || stock < 0) stock = 0;
+      inputEl.value = stock;
+      const is_available = stock > 0;
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan...';
+      }
+
+      const { error } = await sbClient
+        .from('products')
+        .update({ stock, is_available })
+        .eq('id', id);
+
+      if (btn) {
+        btn.disabled = false;
+      }
+
+      if (error) {
+        markAdminStockDirty(id, true);
+        showAdminToast('Gagal menyimpan stok: ' + error.message);
+      } else {
+        showAdminToast(`Stok disimpan: ${stock} pcs (${is_available ? 'Ready' : 'Habis'})`);
+        await loadAdminProducts();
+      }
+    }
+
     async function toggleProductStock(id, newStatus) {
       const boolStatus = Boolean(newStatus);
-      const { error } = await sbClient.from('products').update({ is_available: boolStatus }).eq('id', id);
+      const product = adminProductsCache.find(p => String(p.id) === String(id));
+      const inputEl = document.getElementById(`stockInput-${id}`);
+      let currentStock = inputEl ? parseInt(inputEl.value, 10) : (product ? getParsedProductStock(product) : 0);
+      if (isNaN(currentStock) || currentStock < 0) currentStock = 0;
+
+      if (!boolStatus) {
+        const { error } = await sbClient
+          .from('products')
+          .update({ stock: 0, is_available: false })
+          .eq('id', id);
+        if (error) {
+          showAdminToast('Gagal memperbarui stok: ' + error.message);
+        } else {
+          showAdminToast('Status diubah: Habis (Stok 0)');
+          loadAdminProducts();
+        }
+        return;
+      }
+
+      if (currentStock <= 0) {
+        showAdminToast('Isi jumlah stok (> 0) lalu klik Simpan');
+        if (inputEl) {
+          inputEl.focus();
+          inputEl.select();
+        }
+        return;
+      }
+
+      const { error } = await sbClient
+        .from('products')
+        .update({ stock: currentStock, is_available: true })
+        .eq('id', id);
       if (error) {
         showAdminToast('Gagal memperbarui stok: ' + error.message);
       } else {
-        showAdminToast(boolStatus ? 'Status diubah: Ready' : 'Status diubah: Habis');
+        showAdminToast(`Status diubah: Ready (${currentStock} pcs)`);
         loadAdminProducts();
       }
+    }
+
+    function subscribeRealtimeProducts() {
+      if (productsSubscription || !sbClient) return;
+      productsSubscription = sbClient
+        .channel('admin-products-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => {
+          const activeEl = document.activeElement;
+          const isEditingStock = activeEl && typeof activeEl.id === 'string' && activeEl.id.startsWith('stockInput-');
+          if (!isEditingStock) {
+            loadAdminProducts();
+          }
+        })
+        .subscribe();
     }
 
     async function updateProductPrice(id, newPrice, inputEl) {
@@ -2245,6 +2447,8 @@
         const name = document.getElementById('newProdName').value.trim();
         let price = parseInt(document.getElementById('newProdPrice').value, 10);
         if (isNaN(price) || price < 0) price = 0;
+        let stock = parseInt(document.getElementById('newProdStock')?.value, 10);
+        if (isNaN(stock) || stock < 0) stock = 0;
         const category = document.getElementById('newProdCategory').value;
         const description = document.getElementById('newProdDesc').value.trim();
         const image_url = document.getElementById('newProdImage').value.trim();
@@ -2254,10 +2458,11 @@
           id,
           name,
           price,
+          stock,
           category,
           description,
           image_url: image_url || null,
-          is_available: true,
+          is_available: stock > 0,
           sort_order: 99
         }]);
 
@@ -3866,6 +4071,8 @@
       document.getElementById('editProdId').value = product.id;
       document.getElementById('editProdName').value = product.name;
       document.getElementById('editProdPrice').value = product.price;
+      const editStockEl = document.getElementById('editProdStock');
+      if (editStockEl) editStockEl.value = getParsedProductStock(product);
       document.getElementById('editProdCategory').value = product.category || 'special';
       document.getElementById('editProdDesc').value = product.description || '';
       document.getElementById('editProdCurrentImage').value = product.image_url || '';
@@ -3927,6 +4134,9 @@
         const name = document.getElementById('editProdName').value.trim();
         let price = parseInt(document.getElementById('editProdPrice').value, 10);
         if (isNaN(price) || price < 0) price = 0;
+        let stock = parseInt(document.getElementById('editProdStock')?.value, 10);
+        if (isNaN(stock) || stock < 0) stock = 0;
+        const is_available = stock > 0;
         const category = document.getElementById('editProdCategory').value;
         const description = document.getElementById('editProdDesc').value.trim();
 
@@ -3979,7 +4189,7 @@
 
         const { error } = await sbClient
           .from('products')
-          .update({ name, price, category, description, image_url })
+          .update({ name, price, stock, is_available, category, description, image_url })
           .eq('id', id);
 
         if (error) {
