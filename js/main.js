@@ -175,6 +175,9 @@ let deliveryDistanceKm = null; // Jarak dalam km (angka desimal 1 digit)
 
 let isStoreManuallyOpen = true;
 let storeSettingsUpdatedAt = null;
+let hasLoadedStoreSettings = false;
+let initialSyncPromise = null;
+let storeSyncChannel = null;
 
 let cart = {};
 let currentCategory = 'all';
@@ -1646,21 +1649,7 @@ function updateUI() {
     }
   }
 
-  if (btnCheckout) {
-    const open = isStoreOpen();
-    if (!open) {
-      btnCheckout.disabled = true;
-      btnCheckout.innerHTML = `<span>Toko Tutup (Buka 08.00 WIB)</span>`;
-    } else {
-      btnCheckout.disabled = totalItems === 0;
-      btnCheckout.innerHTML = `
-        <span>Lihat Pesanan</span>
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
-        </svg>
-      `;
-    }
-  }
+  updateCheckoutButtonState();
 
   clearTimeout(saveCartTimer);
   saveCartTimer = setTimeout(saveCartToStorage, 300);
@@ -1899,9 +1888,14 @@ function hideCartStockAlert() {
   if (msgEl) msgEl.textContent = '';
 }
 
-function openCartModal(skipSync = false) {
+async function openCartModal(skipSync = false) {
   populatePickupDates();
   closeProductDetailModal();
+
+  if (!hasLoadedStoreSettings) {
+    await (initialSyncPromise || syncStoreSettings());
+    skipSync = true;
+  }
 
   if (!skipSync) {
     hideCartStockAlert();
@@ -2014,30 +2008,7 @@ function renderModalCart() {
     return;
   }
 
-  if (modalBtnSubmit) {
-    const open = isStoreOpen();
-    if (!open) {
-      modalBtnSubmit.disabled = true;
-      modalBtnSubmit.innerHTML = `<span>Toko Tutup (Buka 08.00 WIB)</span>`;
-    } else {
-      modalBtnSubmit.disabled = false;
-      if (selectedPaymentMethod === 'qris') {
-        modalBtnSubmit.innerHTML = `
-          <span>Selanjutnya</span>
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
-          </svg>
-        `;
-      } else {
-        modalBtnSubmit.innerHTML = `
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-          </svg>
-          <span>Buat Pesanan & Lihat Struk</span>
-        `;
-      }
-    }
-  }
+  updateModalSubmitButtonState();
 
   listContainer.innerHTML = items.map(item => {
     const maxStock = getMaxOrderQty(item);
@@ -3908,35 +3879,60 @@ function isStoreOpen() {
   return false;
 }
 
-function updateStoreStatus() {
-  const badge = document.getElementById('storeStatusBadge');
-  const closedNotice = document.getElementById('storeClosedNotice');
-  if (!badge) return;
+function updateModalSubmitButtonState() {
+  const modalBtnSubmit = document.getElementById('modalBtnSubmit');
+  if (!modalBtnSubmit) return;
 
-  const open = isStoreOpen();
-
-  if (open) {
-    badge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200/70 transition-all';
-    badge.innerHTML = `
-      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5 animate-pulse"></span>
-      <span>Buka</span>
-    `;
-    badge.title = 'Toko sedang buka (08.00 - 20.00 WIB)';
-    if (closedNotice) closedNotice.classList.add('hidden');
-  } else {
-    badge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200/70 transition-all';
-    badge.innerHTML = `
-      <span class="w-1.5 h-1.5 rounded-full bg-rose-500 mr-1.5"></span>
-      <span>Tutup</span>
-    `;
-    badge.title = 'Toko sedang tutup (Buka kembali pukul 08.00 WIB)';
-    if (closedNotice) closedNotice.classList.remove('hidden');
+  const { totalItems } = getCartSummary();
+  if (totalItems === 0) {
+    modalBtnSubmit.disabled = true;
+    return;
   }
 
+  if (!hasLoadedStoreSettings) {
+    modalBtnSubmit.disabled = true;
+    modalBtnSubmit.innerHTML = `<span>Memuat status toko...</span>`;
+    return;
+  }
+
+  if (!isStoreOpen()) {
+    modalBtnSubmit.disabled = true;
+    modalBtnSubmit.innerHTML = `<span>Toko Tutup (Buka 08.00 WIB)</span>`;
+    return;
+  }
+
+  modalBtnSubmit.disabled = false;
+  if (selectedPaymentMethod === 'qris') {
+    modalBtnSubmit.innerHTML = `
+      <span>Selanjutnya</span>
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+      </svg>
+    `;
+  } else {
+    modalBtnSubmit.innerHTML = `
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+      </svg>
+      <span>Buat Pesanan & Lihat Struk</span>
+    `;
+  }
+}
+
+function updateCheckoutButtonState() {
   const btnCheckout = document.getElementById('btnCheckout');
   const { totalItems } = getCartSummary();
+
   if (btnCheckout) {
-    if (!open) {
+    if (!hasLoadedStoreSettings) {
+      btnCheckout.disabled = true;
+      btnCheckout.innerHTML = `
+        <span>Lihat Pesanan</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+        </svg>
+      `;
+    } else if (!isStoreOpen()) {
       btnCheckout.disabled = true;
       btnCheckout.innerHTML = `<span>Toko Tutup (Buka 08.00 WIB)</span>`;
     } else {
@@ -3949,27 +3945,102 @@ function updateStoreStatus() {
       `;
     }
   }
+
+  updateModalSubmitButtonState();
 }
 
-async function syncFromSupabase() {
+function updateStoreStatus() {
+  const badge = document.getElementById('storeStatusBadge');
+  const closedNotice = document.getElementById('storeClosedNotice');
+  if (!badge) return;
+
+  if (!hasLoadedStoreSettings) {
+    badge.className = 'shrink-0 inline-flex items-center px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-stone-100 text-stone-500 border border-stone-200/80 transition-all';
+    badge.innerHTML = `
+      <span class="w-1.5 h-1.5 rounded-full bg-stone-400 mr-1 animate-pulse"></span>
+      <span>Memuat...</span>
+    `;
+    badge.title = 'Memuat status toko...';
+    if (closedNotice) closedNotice.classList.add('hidden');
+    updateCheckoutButtonState();
+    return;
+  }
+
+  const open = isStoreOpen();
+
+  if (open) {
+    badge.className = 'shrink-0 inline-flex items-center px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200/70 transition-all';
+    badge.innerHTML = `
+      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1 animate-pulse"></span>
+      <span>Buka</span>
+    `;
+    badge.title = 'Toko sedang buka (08.00 - 20.00 WIB)';
+    if (closedNotice) closedNotice.classList.add('hidden');
+  } else {
+    badge.className = 'shrink-0 inline-flex items-center px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200/70 transition-all';
+    badge.innerHTML = `
+      <span class="w-1.5 h-1.5 rounded-full bg-rose-500 mr-1"></span>
+      <span>Tutup</span>
+    `;
+    badge.title = 'Toko sedang tutup (Buka kembali pukul 08.00 WIB)';
+    if (closedNotice) closedNotice.classList.remove('hidden');
+  }
+
+  updateCheckoutButtonState();
+}
+
+function applyStoreSettings(settings) {
+  if (!settings) return;
+  if (typeof settings.is_open === 'boolean') {
+    isStoreManuallyOpen = settings.is_open;
+  }
+  if (settings.updated_at !== undefined) {
+    storeSettingsUpdatedAt = settings.updated_at || null;
+  }
+
+  const badgeEl = document.getElementById('heroPromoBadge');
+  const titleEl = document.getElementById('heroPromoTitle');
+  const descEl = document.getElementById('heroPromoDesc');
+  if (badgeEl && settings.promo_badge) badgeEl.textContent = settings.promo_badge;
+  if (titleEl && settings.promo_title) titleEl.textContent = settings.promo_title;
+  if (descEl && settings.promo_desc) descEl.textContent = settings.promo_desc;
+}
+
+async function syncStoreSettings() {
+  if (!sbClient) {
+    hasLoadedStoreSettings = true;
+    updateStoreStatus();
+    return;
+  }
+
+  try {
+    const { data: settings, error } = await sbClient
+      .from('store_settings')
+      .select('*')
+      .eq('id', 1)
+      .single();
+
+    if (error) throw error;
+    if (settings) {
+      applyStoreSettings(settings);
+    }
+  } catch (err) {
+    console.warn('Gagal menyinkronkan pengaturan toko:', err);
+  } finally {
+    hasLoadedStoreSettings = true;
+    updateStoreStatus();
+  }
+}
+
+async function syncProductsFromSupabase() {
   if (!sbClient) return;
   try {
-    const { data: settings } = await sbClient.from('store_settings').select('*').eq('id', 1).single();
-    if (settings) {
-      if (typeof settings.is_open === 'boolean') {
-        isStoreManuallyOpen = settings.is_open;
-      }
-      storeSettingsUpdatedAt = settings.updated_at || null;
+    const { data: dbProducts, error } = await sbClient
+      .from('products')
+      .select('*')
+      .order('sort_order', { ascending: true });
 
-      const badgeEl = document.getElementById('heroPromoBadge');
-      const titleEl = document.getElementById('heroPromoTitle');
-      const descEl = document.getElementById('heroPromoDesc');
-      if (badgeEl && settings.promo_badge) badgeEl.textContent = settings.promo_badge;
-      if (titleEl && settings.promo_title) titleEl.textContent = settings.promo_title;
-      if (descEl && settings.promo_desc) descEl.textContent = settings.promo_desc;
-    }
-
-    const { data: dbProducts } = await sbClient.from('products').select('*').order('sort_order', { ascending: true });
+    if (error) throw error;
     if (dbProducts && dbProducts.length > 0) {
       PRODUCTS = dbProducts.map(p => {
         const hasStock = p.stock !== null && p.stock !== undefined && p.stock !== '' && !isNaN(Number(p.stock));
@@ -4009,8 +4080,23 @@ async function syncFromSupabase() {
         saveCartToStorage();
       }
     }
+  } catch (err) {
+    console.warn('Gagal mengambil data menu dari Supabase:', err);
+  }
+}
 
-    await syncProductReviewsSummary();
+async function syncFromSupabase() {
+  if (!sbClient) {
+    hasLoadedStoreSettings = true;
+    updateStoreStatus();
+    return;
+  }
+  try {
+    await Promise.all([
+      syncStoreSettings(),
+      syncProductsFromSupabase(),
+      syncProductReviewsSummary()
+    ]);
   } catch (err) {
     console.warn('Menggunakan data menu lokal (offline/fallback):', err);
   }
@@ -4795,8 +4881,8 @@ document.addEventListener('DOMContentLoaded', () => {
   updateStoreStatus();
   initPwaUI();
 
-  // 2. Tunda pemanggilan syncFromSupabase(), data ulasan, dan Realtime subscribe selama 400ms
-  setTimeout(async () => {
+  // 2. Jalankan sinkronisasi awal Supabase & subscribe Realtime langsung tanpa jeda buatan
+  initialSyncPromise = (async () => {
     try {
       await syncFromSupabase();
       // Perbarui tampilan jika ada sinkronisasi harga/stok terbaru dari database Supabase
@@ -4804,34 +4890,38 @@ document.addEventListener('DOMContentLoaded', () => {
       updateUI();
       updateStoreStatus();
     } catch (_) { }
+  })();
 
-    if (sbClient) {
-      try {
-        sbClient
-          .channel('public:store_sync')
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, async () => {
-            await syncFromSupabase();
-            initProductGrid();
-            updateUI();
-            if (activeDetailProductId) {
-              const activeProd = PRODUCTS.find(p => p.id === activeDetailProductId);
-              if (activeProd) {
-                updateProductDetailStockUI(activeProd);
-                renderProductDetailAction();
-              }
+  if (sbClient && !storeSyncChannel) {
+    try {
+      storeSyncChannel = sbClient
+        .channel('public:store_sync')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, async () => {
+          await syncProductsFromSupabase();
+          initProductGrid();
+          updateUI();
+          if (activeDetailProductId) {
+            const activeProd = PRODUCTS.find(p => p.id === activeDetailProductId);
+            if (activeProd) {
+              updateProductDetailStockUI(activeProd);
+              renderProductDetailAction();
             }
-          })
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'store_settings' }, async () => {
-            await syncFromSupabase();
+          }
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'store_settings' }, async (payload) => {
+          if (payload?.new && Number(payload.new.id) === 1) {
+            applyStoreSettings(payload.new);
+            hasLoadedStoreSettings = true;
             updateStoreStatus();
-          })
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'product_reviews' }, async () => {
-            await syncProductReviewsSummary();
-          })
-          .subscribe();
-      } catch (_) { }
-    }
-  }, 400);
+          }
+          await syncStoreSettings();
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'product_reviews' }, async () => {
+          await syncProductReviewsSummary();
+        })
+        .subscribe();
+    } catch (_) { }
+  }
 
   document.getElementById('customerName')?.addEventListener('input', (e) => {
     clearFieldError('customerName');
