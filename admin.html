@@ -49,6 +49,10 @@
   <!-- html2canvas for Admin Receipt Image Generation -->
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 
+  <!-- Cropper.js CSS & JS for Product Image Cropping -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js"></script>
+
   <!-- Main CSS & Leaflet Map -->
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
@@ -751,6 +755,17 @@
           class="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 text-xs font-bold transition">✕</button>
       </div>
 
+      <div id="newProdImagePreviewBox" class="hidden">
+        <div class="flex items-center justify-between mb-1">
+          <p class="text-[10px] font-bold text-stone-500 uppercase tracking-wider">Pratinjau Foto (.webp)</p>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Siap diupload</span>
+        </div>
+        <div
+          class="w-full h-32 rounded-xl border border-stone-200 overflow-hidden bg-stone-50 flex items-center justify-center">
+          <img id="newProdImagePreview" src="" alt="Preview Foto Baru" class="w-full h-full object-cover">
+        </div>
+      </div>
+
       <form onsubmit="handleAddProduct(event)" class="space-y-2.5 text-xs">
         <div>
           <label for="newProdName" class="block font-bold text-stone-700 mb-1">Nama Varian *</label>
@@ -790,10 +805,16 @@
             class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500"></textarea>
         </div>
         <div>
-          <label for="newProdImage" class="block font-bold text-stone-700 mb-1">URL Gambar (Opsional)</label>
+          <label for="newProdImage" class="block font-bold text-stone-700 mb-1">URL Gambar / Upload Foto</label>
           <input type="text" id="newProdImage" placeholder="https://... (kosongkan = logo web)"
-            class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500">
-          <p class="text-[10px] text-stone-400 mt-1">Jika dikosongkan, otomatis memakai gambar logo Mellowbites.</p>
+            class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500 mb-1.5">
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] text-stone-400 font-bold uppercase">atau</span>
+            <div class="flex-1 h-px bg-stone-200"></div>
+          </div>
+          <input type="file" id="newProdFile" accept="image/*" onchange="handleProductImageFileSelect(event, 'add')"
+            class="w-full text-[11px] mt-1.5 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-brand-50 file:text-brand-700 file:font-bold file:cursor-pointer">
+          <p class="text-[10px] text-stone-400 mt-1">Pilih file foto untuk crop &amp; konversi otomatis ke .webp, atau kosongkan untuk logo web.</p>
         </div>
         <div class="grid grid-cols-2 gap-2 pt-0.5">
           <label for="newProdBestSeller"
@@ -977,9 +998,12 @@
       </div>
 
       <div id="editProdImagePreviewBox" class="hidden">
-        <p class="text-[10px] font-bold text-stone-500 uppercase tracking-wider mb-1">Foto Saat Ini</p>
+        <div class="flex items-center justify-between mb-1">
+          <p id="editProdPreviewLabel" class="text-[10px] font-bold text-stone-500 uppercase tracking-wider">Foto Saat Ini</p>
+          <span id="editProdWebpReadyBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Siap diupload (.webp)</span>
+        </div>
         <div
-          class="w-full h-28 rounded-xl border border-stone-200 overflow-hidden bg-stone-50 flex items-center justify-center">
+          class="w-full h-32 rounded-xl border border-stone-200 overflow-hidden bg-stone-50 flex items-center justify-center">
           <img id="editProdImagePreview" src="" alt="Preview" class="w-full h-full object-cover">
         </div>
       </div>
@@ -1031,7 +1055,7 @@
             <span class="text-[10px] text-stone-400 font-bold uppercase">atau</span>
             <div class="flex-1 h-px bg-stone-200"></div>
           </div>
-          <input type="file" id="editProdFile" accept="image/*"
+          <input type="file" id="editProdFile" accept="image/*" onchange="handleProductImageFileSelect(event, 'edit')"
             class="w-full text-[11px] mt-1.5 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-brand-50 file:text-brand-700 file:font-bold file:cursor-pointer">
           <input type="hidden" id="editProdCurrentImage">
           <p class="text-[10px] text-stone-400 mt-1">Masukkan URL foto atau upload file baru. Jika dikosongkan tanpa upload file, otomatis memakai logo Mellowbites.</p>
@@ -1058,6 +1082,56 @@
           Simpan Perubahan
         </button>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL CROP FOTO MENU PRODUK (CROPPER.JS -> .WEBP) -->
+  <div id="productCropModal"
+    class="fixed inset-0 z-[60] bg-black/80 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="absolute inset-0" onclick="closeProductCropModal()"></div>
+    <div
+      class="relative z-10 bg-white w-full max-w-md max-h-[92vh] overflow-y-auto rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-extrabold text-sm text-stone-900">✂️ Sesuaikan Foto Menu</h3>
+          <p class="text-[11px] text-stone-500">Geser &amp; zoom agar pas dengan rasio kartu 4:3</p>
+        </div>
+        <button type="button" onclick="closeProductCropModal()" aria-label="Tutup modal crop foto"
+          class="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 text-xs font-bold transition">✕</button>
+      </div>
+
+      <div class="w-full h-64 sm:h-72 rounded-2xl overflow-hidden bg-stone-900 border border-stone-200 flex items-center justify-center">
+        <img id="productCropImage" src="" alt="Crop Foto Menu" class="block max-w-full max-h-full">
+      </div>
+
+      <div class="flex items-center justify-center gap-1.5 flex-wrap">
+        <button type="button" onclick="controlProductCropper('zoom', -0.15)"
+          class="px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs transition"
+          title="Perkecil">− Zoom</button>
+        <button type="button" onclick="controlProductCropper('zoom', 0.15)"
+          class="px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs transition"
+          title="Perbesar">+ Zoom</button>
+        <button type="button" onclick="controlProductCropper('rotate', -90)"
+          class="px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs transition"
+          title="Putar kiri">↺ 90°</button>
+        <button type="button" onclick="controlProductCropper('rotate', 90)"
+          class="px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs transition"
+          title="Putar kanan">↻ 90°</button>
+        <button type="button" onclick="controlProductCropper('reset')"
+          class="px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs transition"
+          title="Reset posisi">⟲ Reset</button>
+      </div>
+
+      <div class="flex items-center gap-2 pt-1">
+        <button type="button" onclick="closeProductCropModal()"
+          class="flex-1 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs transition">
+          Batal
+        </button>
+        <button type="button" id="btnApplyProductCrop" onclick="applyProductCrop()"
+          class="flex-1 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-extrabold text-xs shadow-sm active:scale-95 transition">
+          ✓ Gunakan Foto (.webp)
+        </button>
+      </div>
     </div>
   </div>
 
@@ -2492,12 +2566,18 @@
     }
 
     function openAddProductModal() {
+      clearPendingProductCrop('add');
+      const fileEl = document.getElementById('newProdFile');
+      if (fileEl) fileEl.value = '';
       const modal = document.getElementById('addProductModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
     }
 
     function closeAddProductModal() {
+      clearPendingProductCrop('add');
+      const fileEl = document.getElementById('newProdFile');
+      if (fileEl) fileEl.value = '';
       const modal = document.getElementById('addProductModal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
@@ -2520,12 +2600,17 @@
         const category = normalizeAdminProductCategory(document.getElementById('newProdCategory').value);
         const tag = (document.getElementById('newProdTag')?.value || '').trim() || (category === 'mambo' ? 'Es Mambo' : 'Favorit');
         const description = document.getElementById('newProdDesc').value.trim();
-        const image_url = document.getElementById('newProdImage').value.trim() || 'img/logo.webp';
         const is_best_seller = Boolean(document.getElementById('newProdBestSeller')?.checked);
         const isAvailInput = document.getElementById('newProdAvailable');
         const is_available = isAvailInput ? Boolean(isAvailInput.checked) : stock > 0;
         const idPrefix = category === 'mambo' ? 'mambo-' : 'gabin-';
         const id = idPrefix + name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now().toString().slice(-3);
+
+        let image_url = document.getElementById('newProdImage').value.trim() || 'img/logo.webp';
+        if (pendingCroppedProductWebp.add?.blob) {
+          if (btn) btn.textContent = 'Mengunggah foto .webp...';
+          image_url = await uploadProductWebpToStorage(id, pendingCroppedProductWebp.add.blob);
+        }
 
         const { error } = await sbClient.from('products').insert([{
           id,
@@ -2546,9 +2631,12 @@
         } else {
           showAdminToast('Varian baru ditambahkan!');
           e.target.reset();
+          clearPendingProductCrop('add');
           closeAddProductModal();
           loadAdminProducts();
         }
+      } catch (err) {
+        showAdminToast(err?.message || 'Gagal menambah menu');
       } finally {
         if (btn) {
           btn.disabled = false;
@@ -4287,7 +4375,223 @@
         .subscribe();
     }
 
-    // --- 11. Edit Menu & Upload Foto Produk ---
+    // --- 11. Edit Menu & Upload Foto Produk (Cropper.js + Auto .webp) ---
+    let productCropperInstance = null;
+    let activeProductCropMode = null; // 'add' | 'edit'
+    let activeProductCropSourceUrl = null;
+    const pendingCroppedProductWebp = { add: null, edit: null };
+
+    function clearPendingProductCrop(mode) {
+      const entry = pendingCroppedProductWebp[mode];
+      if (entry?.previewUrl) {
+        try { URL.revokeObjectURL(entry.previewUrl); } catch (_) { }
+      }
+      pendingCroppedProductWebp[mode] = null;
+
+      if (mode === 'add') {
+        const box = document.getElementById('newProdImagePreviewBox');
+        const img = document.getElementById('newProdImagePreview');
+        if (img) img.src = '';
+        if (box) box.classList.add('hidden');
+      } else if (mode === 'edit') {
+        const label = document.getElementById('editProdPreviewLabel');
+        const badge = document.getElementById('editProdWebpReadyBadge');
+        if (label) label.textContent = 'Foto Saat Ini';
+        if (badge) badge.classList.add('hidden');
+      }
+    }
+
+    function handleProductImageFileSelect(event, mode) {
+      const input = event.target;
+      const file = input?.files?.[0];
+      if (!file) return;
+
+      if (!file.type.startsWith('image/')) {
+        showAdminToast('Pilih file gambar yang valid (JPG, PNG, WebP, dll)');
+        input.value = '';
+        return;
+      }
+
+      if (file.size > 10 * 1024 * 1024) {
+        showAdminToast('Ukuran file terlalu besar (maks 10 MB)');
+        input.value = '';
+        return;
+      }
+
+      if (typeof Cropper === 'undefined') {
+        showAdminToast('Editor crop gambar belum siap, silakan muat ulang halaman');
+        input.value = '';
+        return;
+      }
+
+      activeProductCropMode = mode;
+      if (activeProductCropSourceUrl) {
+        try { URL.revokeObjectURL(activeProductCropSourceUrl); } catch (_) { }
+      }
+      activeProductCropSourceUrl = URL.createObjectURL(file);
+
+      const modal = document.getElementById('productCropModal');
+      const cropImg = document.getElementById('productCropImage');
+      if (!modal || !cropImg) return;
+
+      if (productCropperInstance) {
+        productCropperInstance.destroy();
+        productCropperInstance = null;
+      }
+
+      cropImg.onload = () => {
+        if (productCropperInstance) {
+          productCropperInstance.destroy();
+        }
+        productCropperInstance = new Cropper(cropImg, {
+          aspectRatio: 4 / 3,
+          viewMode: 1,
+          dragMode: 'move',
+          autoCropArea: 1,
+          responsive: true,
+          restore: false,
+          guides: true,
+          center: true,
+          highlight: false,
+          cropBoxMovable: true,
+          cropBoxResizable: true,
+          toggleDragModeOnDblclick: false
+        });
+      };
+
+      cropImg.src = activeProductCropSourceUrl;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function controlProductCropper(action, value) {
+      if (!productCropperInstance) return;
+      if (action === 'zoom') {
+        productCropperInstance.zoom(value);
+      } else if (action === 'rotate') {
+        productCropperInstance.rotate(value);
+      } else if (action === 'reset') {
+        productCropperInstance.reset();
+      }
+    }
+
+    function closeProductCropModal(keepFileInput = false) {
+      const modal = document.getElementById('productCropModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      if (productCropperInstance) {
+        productCropperInstance.destroy();
+        productCropperInstance = null;
+      }
+
+      if (activeProductCropSourceUrl) {
+        try { URL.revokeObjectURL(activeProductCropSourceUrl); } catch (_) { }
+        activeProductCropSourceUrl = null;
+      }
+
+      if (!keepFileInput && activeProductCropMode) {
+        const inputId = activeProductCropMode === 'add' ? 'newProdFile' : 'editProdFile';
+        const inputEl = document.getElementById(inputId);
+        if (inputEl) inputEl.value = '';
+      }
+
+      activeProductCropMode = null;
+    }
+
+    function applyProductCrop() {
+      if (!productCropperInstance || !activeProductCropMode) return;
+      const btn = document.getElementById('btnApplyProductCrop');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Memproses .webp...';
+      }
+
+      const mode = activeProductCropMode;
+      const canvas = productCropperInstance.getCroppedCanvas({
+        width: 800,
+        height: 600,
+        imageSmoothingEnabled: true,
+        imageSmoothingQuality: 'high'
+      });
+
+      if (!canvas) {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '✓ Gunakan Foto (.webp)';
+        }
+        showAdminToast('Gagal memotong gambar');
+        return;
+      }
+
+      canvas.toBlob((blob) => {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '✓ Gunakan Foto (.webp)';
+        }
+
+        if (!blob) {
+          showAdminToast('Gagal mengonversi foto ke format .webp');
+          return;
+        }
+
+        clearPendingProductCrop(mode);
+        const previewUrl = URL.createObjectURL(blob);
+        pendingCroppedProductWebp[mode] = { blob, previewUrl };
+
+        if (mode === 'add') {
+          const box = document.getElementById('newProdImagePreviewBox');
+          const img = document.getElementById('newProdImagePreview');
+          if (img) {
+            img.className = 'w-full h-full object-cover';
+            img.src = previewUrl;
+          }
+          if (box) box.classList.remove('hidden');
+        } else if (mode === 'edit') {
+          const box = document.getElementById('editProdImagePreviewBox');
+          const img = document.getElementById('editProdImagePreview');
+          const label = document.getElementById('editProdPreviewLabel');
+          const badge = document.getElementById('editProdWebpReadyBadge');
+          if (img) {
+            img.className = 'w-full h-full object-cover';
+            img.src = previewUrl;
+          }
+          if (label) label.textContent = 'Pratinjau Foto Baru (.webp)';
+          if (badge) badge.classList.remove('hidden');
+          if (box) box.classList.remove('hidden');
+        }
+
+        closeProductCropModal(true);
+        showAdminToast(`Foto siap diunggah (.webp, ${(blob.size / 1024).toFixed(0)} KB)`);
+      }, 'image/webp', 0.82);
+    }
+
+    async function uploadProductWebpToStorage(productId, webpBlob) {
+      const safeId = String(productId || 'menu').replace(/[^a-z0-9-_]/gi, '-').toLowerCase();
+      const filePath = `${safeId}-${Date.now()}.webp`;
+
+      const { error: uploadError } = await sbClient.storage
+        .from('product-images')
+        .upload(filePath, webpBlob, {
+          contentType: 'image/webp',
+          cacheControl: '31536000',
+          upsert: true
+        });
+
+      if (uploadError) {
+        throw new Error('Gagal mengunggah foto ke bucket product-images: ' + uploadError.message);
+      }
+
+      const { data: urlData } = sbClient.storage.from('product-images').getPublicUrl(filePath);
+      if (!urlData || !urlData.publicUrl) {
+        throw new Error('Gagal mendapatkan publicUrl foto produk.');
+      }
+
+      return urlData.publicUrl;
+    }
+
     function openEditProductModal(productId) {
       const product = adminProductsCache.find(p => String(p.id) === String(productId));
       if (!product) {
@@ -4295,6 +4599,7 @@
         return;
       }
 
+      clearPendingProductCrop('edit');
       document.getElementById('editProdId').value = product.id;
       document.getElementById('editProdName').value = product.name;
       document.getElementById('editProdPrice').value = product.price;
@@ -4340,18 +4645,12 @@
     }
 
     function closeEditProductModal() {
+      clearPendingProductCrop('edit');
+      const fileEl = document.getElementById('editProdFile');
+      if (fileEl) fileEl.value = '';
       const modal = document.getElementById('editProductModal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
-    }
-
-    function fileToDataUrl(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
     }
 
     async function handleEditProduct(e) {
@@ -4379,51 +4678,19 @@
         const tag = (document.getElementById('editProdTag')?.value || '').trim() || (category === 'mambo' ? 'Es Mambo' : 'Favorit');
         const description = document.getElementById('editProdDesc').value.trim();
 
+        if (!name) {
+          throw new Error('Nama varian wajib diisi');
+        }
+
         const currentImage = document.getElementById('editProdCurrentImage').value;
         const urlInput = document.getElementById('editProdImageUrl').value.trim();
         let image_url = currentImage || 'img/logo.webp';
 
-        const fileInput = document.getElementById('editProdFile');
-        const hasFile = fileInput.files && fileInput.files[0];
-
-        if (hasFile) {
-          const file = fileInput.files[0];
-
-          if (file.size > 5 * 1024 * 1024) {
-            throw new Error('Ukuran foto terlalu besar (maks 5 MB)');
-          }
-
-          let uploaded = false;
-          try {
-            const fileExt = file.name.split('.').pop().toLowerCase();
-            const filePath = `${id}-${Date.now()}.${fileExt}`;
-
-            const { error: uploadError } = await sbClient.storage
-              .from('product-images')
-              .upload(filePath, file, { upsert: true });
-
-            if (!uploadError) {
-              const { data: urlData } = sbClient.storage.from('product-images').getPublicUrl(filePath);
-              if (urlData && urlData.publicUrl) {
-                image_url = urlData.publicUrl;
-                uploaded = true;
-              }
-            }
-          } catch (_) { }
-
-          if (!uploaded) {
-            try {
-              image_url = await fileToDataUrl(file);
-            } catch (readErr) {
-              throw new Error('Gagal membaca file foto: ' + readErr.message);
-            }
-          }
+        if (pendingCroppedProductWebp.edit?.blob) {
+          btn.textContent = 'Mengunggah foto .webp...';
+          image_url = await uploadProductWebpToStorage(id, pendingCroppedProductWebp.edit.blob);
         } else if (urlInput !== currentImage) {
           image_url = urlInput || 'img/logo.webp';
-        }
-
-        if (!name) {
-          throw new Error('Nama varian wajib diisi');
         }
 
         const { error } = await sbClient
@@ -4436,6 +4703,7 @@
         }
 
         showAdminToast('Varian berhasil diperbarui!');
+        clearPendingProductCrop('edit');
         closeEditProductModal();
         loadAdminProducts();
       } catch (err) {

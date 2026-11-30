@@ -466,7 +466,7 @@ function buildProductCardHtml(product, idx) {
   const resolvedTag = product.tag || 'Favorit';
   const resolvedImage = getProductImageUrl(product);
   const useLogoContain = isLogoFallbackImage(resolvedImage);
-  const searchTokens = escapeHtml(`${product.name} ${resolvedTag} ${resolvedDesc} ${getCategoryDisplayName(normalizedCategory)}`.toLowerCase());
+  const searchTokens = escapeHtml(`${product.name}`.toLowerCase());
   const safeId = escapeHtml(product.id);
   const safeName = escapeHtml(product.name);
   const safeDesc = escapeHtml(resolvedDesc);
@@ -942,6 +942,7 @@ function applyFilters() {
   let visibleGabinCount = 0;
   let visibleMamboCount = 0;
   const q = searchQuery.toLowerCase().trim();
+  const queryTerms = q ? q.split(/\s+/).filter(Boolean) : [];
 
   cards.forEach(card => {
     const cat = normalizeProductCategory(card.dataset.category);
@@ -954,7 +955,7 @@ function applyFilters() {
           currentCategory === 'mambo' ? cat === 'mambo' :
             currentCategory === 'bestseller' ? isBest : true;
 
-    const matchSearch = q === '' || searchData.includes(q);
+    const matchSearch = queryTerms.length === 0 || queryTerms.every(term => searchData.includes(term));
 
     if (matchCategory && matchSearch) {
       card.classList.remove('hidden');
