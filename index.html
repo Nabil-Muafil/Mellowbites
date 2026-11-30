@@ -898,22 +898,22 @@
 
               <!-- Kolom Pencarian Lokasi Peta -->
               <div class="relative">
-                <div class="flex items-center gap-1.5">
+                <div class="flex items-stretch gap-1.5">
                   <div class="relative flex-1">
                     <input type="text" id="mapSearchInput" placeholder="Cari nama jalan, perumahan, sekolah..."
                       autocomplete="off"
                       oninput="onMapSearchInput(this.value)"
                       onkeydown="if(event.key==='Enter'){ event.preventDefault(); searchMapLocation(); }"
-                      class="w-full pl-8 pr-3 py-2 text-xs bg-white border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-200 text-stone-800 placeholder:text-stone-400">
+                      class="w-full pl-9 pr-3 py-2 text-xs bg-white border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-200 text-stone-800 placeholder:text-stone-400">
                     <svg
-                      class="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                      class="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                       fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
                         d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"></path>
                     </svg>
                   </div>
                   <button type="button" id="btnMapSearch" onclick="searchMapLocation()"
-                    class="px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-xs font-bold shrink-0 active:scale-95 transition">
+                    class="px-3.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-xs font-bold shrink-0 active:scale-95 transition">
                     Cari
                   </button>
                 </div>
@@ -987,7 +987,7 @@
               </label>
               <textarea id="deliveryAddress" rows="2"
                 placeholder="Tuliskan nomor rumah, gang, dan patokan (cth: pagar hijau depan pos ronda)..."
-                class="w-full text-xs px-3.5 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:bg-white focus:border-brand-500 focus:ring-1 focus:ring-brand-200 transition"></textarea>
+                class="w-full text-xs px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:bg-white focus:border-brand-500 focus:ring-1 focus:ring-brand-200 transition"></textarea>
               <p id="err-deliveryAddress" class="hidden text-[11px] text-rose-600 font-semibold mt-1"></p>
             </div>
           </div>
