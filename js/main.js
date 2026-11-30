@@ -30,12 +30,12 @@ if (typeof tailwind !== 'undefined') {
   };
 }
 
-// 2. Data 8 Varian Rasa Es Gabin
+// 2. Data Default Menu (Fallback Lokal)
 let PRODUCTS = [
   {
     id: 'gabin-double-choco',
-    name: 'Double Choco',
-    category: 'choco',
+    name: 'Gabin Ice Bar - Double Choco',
+    category: 'gabin',
     isBestSeller: true,
     price: 8000,
     desc: 'Fla cokelat pekat ganda dengan lelehan choco chips di antara biskuit gabin renyah.',
@@ -47,8 +47,8 @@ let PRODUCTS = [
   },
   {
     id: 'gabin-strawberry',
-    name: 'Strawberry',
-    category: 'fruity',
+    name: 'Gabin Ice Bar - Strawberry',
+    category: 'gabin',
     isBestSeller: false,
     price: 8000,
     desc: 'Fla stroberi manis asam segar buah alami, dingin sejuk menyegarkan harimu.',
@@ -60,8 +60,8 @@ let PRODUCTS = [
   },
   {
     id: 'gabin-vanilla-oreo',
-    name: 'Vanilla Oreo',
-    category: 'special',
+    name: 'Gabin Ice Bar - Vanilla Oreo',
+    category: 'gabin',
     isBestSeller: true,
     price: 8000,
     desc: 'Fla vanila wangi lembut bertabur remahan biskuit Oreo asli yang renyah legit.',
@@ -73,8 +73,8 @@ let PRODUCTS = [
   },
   {
     id: 'gabin-matcha-regal',
-    name: 'Matcha Regal',
-    category: 'special',
+    name: 'Gabin Ice Bar - Matcha Regal',
+    category: 'gabin',
     isBestSeller: true,
     price: 8000,
     desc: 'Matcha otentik wangi khas Jepang dipadu remahan biskuit Marie Regal gurih.',
@@ -86,8 +86,8 @@ let PRODUCTS = [
   },
   {
     id: 'gabin-mango',
-    name: 'Mango',
-    category: 'fruity',
+    name: 'Gabin Ice Bar - Mango',
+    category: 'gabin',
     isBestSeller: false,
     price: 8000,
     desc: 'Fla mangga tropis harum manis alami, tekstur creamy lumer saat digigit.',
@@ -99,8 +99,8 @@ let PRODUCTS = [
   },
   {
     id: 'gabin-strawberry-matcha',
-    name: 'Strawberry Matcha',
-    category: 'special',
+    name: 'Gabin Ice Bar - Strawberry Matcha',
+    category: 'gabin',
     isBestSeller: true,
     price: 8000,
     desc: 'Dua lapis fla istimewa: manis asam stroberi berpadu pekat aroma matcha premium.',
@@ -112,8 +112,8 @@ let PRODUCTS = [
   },
   {
     id: 'gabin-durian-choco',
-    name: 'Durian Choco',
-    category: 'choco',
+    name: 'Gabin Ice Bar - Durian Choco',
+    category: 'gabin',
     isBestSeller: false,
     price: 8000,
     desc: 'Aroma fla durian asli yang legit harum berpadu saus lelehan cokelat pekat.',
@@ -125,8 +125,8 @@ let PRODUCTS = [
   },
   {
     id: 'gabin-Taro',
-    name: 'Taro',
-    category: 'special',
+    name: 'Gabin Ice Bar - Taro',
+    category: 'gabin',
     isBestSeller: false,
     price: 8000,
     desc: 'Aroma khas taro manis lembut dengan tekstur fla dingin lumer dan gabin renyah.',
@@ -135,6 +135,51 @@ let PRODUCTS = [
     flavorBg: 'bg-gradient-to-tr from-amber-500 via-orange-400 to-yellow-400',
     creamColor: '#fbbf24',
     image: 'img/Taro.webp'
+  },
+  {
+    id: 'mambo-choco-crunch',
+    name: 'Es Mambo - Choco Crunch',
+    category: 'mambo',
+    isBestSeller: true,
+    price: 3000,
+    stock: 15,
+    isAvailable: true,
+    desc: 'Es mambo susu cokelat pekat dengan taburan malt crunch renyah di dalamnya.',
+    tag: 'Cokelat',
+    tagColor: 'bg-amber-100 text-amber-900',
+    flavorBg: 'bg-[#fbf6ea]',
+    creamColor: '#5c3826',
+    image: 'img/logo.webp'
+  },
+  {
+    id: 'mambo-strawberry-milk',
+    name: 'Es Mambo - Strawberry Milk',
+    category: 'mambo',
+    isBestSeller: false,
+    price: 3000,
+    stock: 12,
+    isAvailable: true,
+    desc: 'Perpaduan susu segar creamy dan selai stroberi manis segar yang bikin nagih.',
+    tag: 'Fruity',
+    tagColor: 'bg-rose-100 text-rose-800',
+    flavorBg: 'bg-[#fbf6ea]',
+    creamColor: '#f43f5e',
+    image: 'img/logo.webp'
+  },
+  {
+    id: 'mambo-alpukat-lumer',
+    name: 'Es Mambo - Alpukat Lumer',
+    category: 'mambo',
+    isBestSeller: false,
+    price: 3500,
+    stock: 10,
+    isAvailable: true,
+    desc: 'Lembutnya buah alpukat asli diblend dengan susu kental manis dan cokelat.',
+    tag: 'Spesial',
+    tagColor: 'bg-emerald-100 text-emerald-800',
+    flavorBg: 'bg-[#fbf6ea]',
+    creamColor: '#059669',
+    image: 'img/logo.webp'
   }
 ];
 
@@ -147,7 +192,7 @@ const STORAGE_ORDER_HISTORY_KEY = 'mellowbites_order_history_v1';
 const STORAGE_REVIEWED_ORDERS_KEY = 'mellowbites_reviewed_orders_v1';
 const STORAGE_COORDS_KEY = 'mellowbites_customer_coords_v1';
 
-// Koordinat Tetap Kedai Gabin Ice Bar - Mellowbites (Denanyar, Jombang)
+// Koordinat Tetap Kedai Mellowbites (Denanyar, Jombang)
 const STORE_COORDS = {
   lat: -7.5431218,
   lng: 112.2134476
@@ -386,31 +431,59 @@ function getLowStockBadgeHtml(product) {
   return '';
 }
 
-// 7. Inisialisasi Kartu Produk SEKALI SAJA (Foto Tidak Pernah Di-render Ulang)
-function initProductGrid() {
-  const grid = document.getElementById('productGrid');
-  if (!grid) return;
+function normalizeProductCategory(rawCategory) {
+  const val = String(rawCategory || '').trim().toLowerCase();
+  return val === 'mambo' ? 'mambo' : 'gabin';
+}
 
-  grid.innerHTML = PRODUCTS.map((product, idx) => {
-    const isAvail = !isProductOutOfStock(product);
-    const searchTokens = escapeHtml(product.name.toLowerCase());
-    const safeId = escapeHtml(product.id);
-    const safeName = escapeHtml(product.name);
-    const safeDesc = escapeHtml(product.desc);
-    const safeTag = escapeHtml(product.tag);
-    const safeImage = escapeHtml(product.image);
+function formatMenuDisplayName(rawName, rawCategory) {
+  const name = String(rawName || '').trim();
+  if (!name) return '';
+  const cat = normalizeProductCategory(rawCategory);
+  if (cat === 'gabin' && !/^gabin ice bar\s*-/i.test(name)) {
+    return `Gabin Ice Bar - ${name}`;
+  }
+  if (cat === 'mambo') {
+    if (/^es mambo\s*-/i.test(name)) return name;
+    if (/^es mambo\s+/i.test(name)) return name.replace(/^es mambo\s+/i, 'Es Mambo - ');
+    return `Es Mambo - ${name}`;
+  }
+  return name;
+}
 
-    return `
+function getProductImageUrl(product) {
+  return String(product?.image || product?.image_url || product?.img || '').trim() || 'img/logo.webp';
+}
+
+function isLogoFallbackImage(url) {
+  return /(^|\/)logo\.webp(\?|$)/i.test(String(url || '').trim());
+}
+
+function buildProductCardHtml(product, idx) {
+  const normalizedCategory = normalizeProductCategory(product.category);
+  const isAvail = !isProductOutOfStock(product);
+  const resolvedDesc = product.desc || product.description || '';
+  const resolvedTag = product.tag || 'Favorit';
+  const resolvedImage = getProductImageUrl(product);
+  const useLogoContain = isLogoFallbackImage(resolvedImage);
+  const searchTokens = escapeHtml(`${product.name} ${resolvedTag} ${resolvedDesc} ${getCategoryDisplayName(normalizedCategory)}`.toLowerCase());
+  const safeId = escapeHtml(product.id);
+  const safeName = escapeHtml(product.name);
+  const safeDesc = escapeHtml(resolvedDesc);
+  const safeTag = escapeHtml(resolvedTag);
+  const safeImage = escapeHtml(resolvedImage);
+
+  return `
       <div 
         id="card-${safeId}"
         data-id="${safeId}"
-        data-category="${escapeHtml(product.category)}"
-        data-bestseller="${product.isBestSeller}"
+        data-category="${normalizedCategory}"
+        data-bestseller="${product.isBestSeller === true}"
         data-search="${searchTokens}"
         class="product-card group relative bg-white rounded-2xl p-3 border border-stone-200 shadow-xs flex flex-col justify-between transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-lg hover:border-brand-300 ${!isAvail ? 'opacity-75' : ''}"
       >
         <div onclick="openProductDetailModal('${safeId}')" class="cursor-pointer select-none">
-          <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden ${product.flavorBg} mb-3 flex items-center justify-center">
+          <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden ${useLogoContain ? 'bg-[#fbf6ea]' : (product.flavorBg || 'bg-stone-100')} mb-3 flex items-center justify-center">
             <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none transition-transform duration-300 group-hover:scale-105">
               ${getGabinSvg(product.creamColor)}
             </div>
@@ -423,7 +496,7 @@ function initProductGrid() {
               loading="${idx < 4 ? 'eager' : 'lazy'}"
               fetchpriority="${idx === 0 ? 'high' : 'auto'}"
               decoding="async"
-              class="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 ${!isAvail ? 'grayscale-[60%]' : ''}"
+              class="absolute inset-0 w-full h-full ${useLogoContain ? 'object-contain p-3 bg-[#fbf6ea]' : 'object-cover'} transition-transform duration-300 group-hover:scale-105 ${!isAvail ? 'grayscale-[60%]' : ''}"
               onerror="this.remove()"
             />
 
@@ -437,9 +510,15 @@ function initProductGrid() {
 
             <div class="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/50 to-transparent pointer-events-none"></div>
 
-            <span class="absolute top-2 left-2 ${product.tagColor} text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs z-10">
+            <span class="absolute top-2 left-2 ${product.tagColor || 'bg-amber-100 text-amber-900'} text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs z-10">
               ${safeTag}
             </span>
+
+            ${product.isBestSeller === true ? `
+              <span class="absolute bottom-2 left-2 bg-amber-400 text-amber-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-xs z-10 inline-flex items-center gap-0.5">
+                <span>⭐</span><span>Terlaris</span>
+              </span>
+            ` : ''}
 
             <div id="card-stock-badge-${safeId}" class="absolute top-2 right-2 z-10 empty:hidden">${getLowStockBadgeHtml(product)}</div>
             <div id="card-badge-${safeId}"></div>
@@ -461,7 +540,27 @@ function initProductGrid() {
         </div>
       </div>
     `;
-  }).join('');
+}
+
+// 7. Inisialisasi Kartu Produk SEKALI SAJA (Foto Tidak Pernah Di-render Ulang)
+function initProductGrid() {
+  const grid = document.getElementById('productGrid');
+  if (!grid) return;
+
+  const gabinProducts = PRODUCTS.filter(p => normalizeProductCategory(p.category) === 'gabin');
+  const mamboProducts = PRODUCTS.filter(p => normalizeProductCategory(p.category) === 'mambo');
+
+  const gabinHtml = gabinProducts.map((product, idx) => buildProductCardHtml(product, idx)).join('');
+  const mamboDividerHtml = `
+    <div id="mamboSectionDivider" class="hidden col-span-full flex items-center gap-3 my-1.5 px-1" aria-label="Kategori Es Mambo">
+      <div class="h-px flex-1 bg-stone-200"></div>
+      <span class="text-xs font-extrabold tracking-wide text-stone-500 whitespace-nowrap select-none">—— Es Mambo ——</span>
+      <div class="h-px flex-1 bg-stone-200"></div>
+    </div>
+  `;
+  const mamboHtml = mamboProducts.map((product, idx) => buildProductCardHtml(product, gabinProducts.length + idx)).join('');
+
+  grid.innerHTML = gabinHtml + mamboDividerHtml + mamboHtml;
 
   PRODUCTS.forEach(p => updateProductCardState(p.id));
   updateDynamicVariantCounts();
@@ -473,17 +572,17 @@ function updateDynamicVariantCounts() {
 
   const catAllBtn = document.getElementById('catAllBtn');
   if (catAllBtn) {
-    catAllBtn.textContent = total > 0 ? `Semua Rasa (${total})` : 'Semua Rasa';
+    catAllBtn.textContent = total > 0 ? `Semua Menu (${total})` : 'Semua Menu';
   }
 
   const totalVariantBadge = document.getElementById('totalVariantBadge');
   if (totalVariantBadge) {
-    totalVariantBadge.textContent = total > 0 ? `${total} Pilihan Rasa` : 'Pilihan Rasa';
+    totalVariantBadge.textContent = total > 0 ? `${total} Pilihan Menu` : 'Pilihan Menu';
   }
 
   const emptyStateResetBtn = document.getElementById('emptyStateResetBtn');
   if (emptyStateResetBtn) {
-    emptyStateResetBtn.textContent = total > 0 ? `Lihat Semua ${total} Varian` : 'Lihat Semua Varian';
+    emptyStateResetBtn.textContent = total > 0 ? `Lihat Semua ${total} Menu` : 'Lihat Semua Menu';
   }
 }
 
@@ -619,10 +718,9 @@ function updateProductCardState(productId) {
 // 8b. Pop-up Modal Detail Produk (#productDetailModal)
 // ============================================================
 function getCategoryDisplayName(cat) {
-  if (cat === 'choco') return 'Cokelat';
-  if (cat === 'fruity') return 'Fruity Segar';
-  if (cat === 'special') return 'Spesial Mix';
-  return 'Es Gabin';
+  const normalized = normalizeProductCategory(cat);
+  if (normalized === 'mambo') return 'Es Mambo';
+  return 'Gabin Ice Bar';
 }
 
 function updateProductDetailStockUI(product) {
@@ -674,15 +772,19 @@ function openProductDetailModal(productId) {
   const flavorBg = document.getElementById('detailProdFlavorBg');
   const svgEl = document.getElementById('detailProdSvg');
 
+  const resolvedImg = getProductImageUrl(product);
+  const useLogoContain = isLogoFallbackImage(resolvedImg);
+
   if (flavorBg) {
-    flavorBg.className = `relative w-full aspect-[16/10] rounded-2xl overflow-hidden shadow-inner flex items-center justify-center ${product.flavorBg || 'bg-stone-800'}`;
+    flavorBg.className = `relative w-full aspect-[16/10] rounded-2xl overflow-hidden shadow-inner flex items-center justify-center ${useLogoContain ? 'bg-[#fbf6ea]' : (product.flavorBg || 'bg-stone-800')}`;
   }
   if (svgEl) {
     svgEl.innerHTML = getGabinSvg(product.creamColor || '#f59e0b');
   }
   if (imgEl) {
-    imgEl.classList.remove('hidden');
-    imgEl.src = product.image || '';
+    imgEl.classList.remove('hidden', 'object-cover', 'object-contain', 'p-4', 'bg-[#fbf6ea]');
+    imgEl.classList.add(...(useLogoContain ? ['object-contain', 'p-4', 'bg-[#fbf6ea]'] : ['object-cover']));
+    imgEl.src = resolvedImg;
     imgEl.alt = product.name;
     imgEl.classList.toggle('grayscale-[60%]', !isAvail);
   }
@@ -711,8 +813,27 @@ function openProductDetailModal(productId) {
 
   updateProductDetailRatingBadge(productId);
 
+  const normalizedCat = normalizeProductCategory(product.category);
   const descEl = document.getElementById('detailProdDesc');
-  if (descEl) descEl.textContent = product.desc || 'Kombinasi biskuit gabin renyah dengan isian fla lembut yang manis dingin menyegarkan.';
+  if (descEl) {
+    const defaultDesc = normalizedCat === 'mambo'
+      ? 'Es mambo homemade dimasak dengan campuran susu, gula, dan pengental lembut sehingga teksturnya creamy, tidak keras seperti es batu.'
+      : 'Kombinasi biskuit gabin renyah dengan isian fla lembut yang manis dingin menyegarkan.';
+    descEl.textContent = product.desc || defaultDesc;
+  }
+
+  const servingTitleEl = document.getElementById('detailProdServingTitle');
+  const servingTipEl = document.getElementById('detailProdServingTip');
+  if (servingTitleEl) {
+    servingTitleEl.textContent = normalizedCat === 'mambo'
+      ? 'Saran Penyajian Es Mambo:'
+      : 'Saran Penyajian Gabin Ice Bar:';
+  }
+  if (servingTipEl) {
+    servingTipEl.textContent = normalizedCat === 'mambo'
+      ? 'Simpan di freezer agar tetap beku. Diamkan 1–2 menit di suhu ruang sebelum dinikmati agar tekstur lembut & creamy-nya lebih terasa, lalu buka ikatan atau potong ujung plastiknya dan dorong perlahan dari bawah.'
+      : 'Nikmati langsung saat dingin beku dari freezer untuk sensasi crispy ice cream sandwich, atau diamkan 2–3 menit di suhu ruang agar flanya semakin creamy lembut & lumer.';
+  }
 
   renderProductDetailAction();
 
@@ -818,29 +939,41 @@ function updateQtyFromDetail(delta) {
 function applyFilters() {
   const cards = document.querySelectorAll('.product-card');
   let visibleCount = 0;
+  let visibleGabinCount = 0;
+  let visibleMamboCount = 0;
   const q = searchQuery.toLowerCase().trim();
 
   cards.forEach(card => {
-    const cat = card.dataset.category;
+    const cat = normalizeProductCategory(card.dataset.category);
     const isBest = card.dataset.bestseller === 'true';
     const searchData = card.dataset.search || '';
 
     const matchCategory =
       currentCategory === 'all' ? true :
-        currentCategory === 'bestseller' ? isBest :
-          currentCategory === 'choco' ? cat === 'choco' :
-            currentCategory === 'fruity' ? cat === 'fruity' :
-              currentCategory === 'special' ? cat === 'special' : true;
+        currentCategory === 'gabin' ? cat === 'gabin' :
+          currentCategory === 'mambo' ? cat === 'mambo' :
+            currentCategory === 'bestseller' ? isBest : true;
 
     const matchSearch = q === '' || searchData.includes(q);
 
     if (matchCategory && matchSearch) {
       card.classList.remove('hidden');
       visibleCount++;
+      if (cat === 'mambo') {
+        visibleMamboCount++;
+      } else {
+        visibleGabinCount++;
+      }
     } else {
       card.classList.add('hidden');
     }
   });
+
+  const mamboDivider = document.getElementById('mamboSectionDivider');
+  if (mamboDivider) {
+    const showMamboDivider = currentCategory === 'all' && visibleGabinCount > 0 && visibleMamboCount > 0;
+    mamboDivider.classList.toggle('hidden', !showMamboDivider);
+  }
 
   const emptyState = document.getElementById('emptyState');
   const badgeCount = document.getElementById('filteredCountBadge');
@@ -2020,7 +2153,7 @@ function renderModalCart() {
     <div class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-stone-50 border border-stone-200/70">
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="w-10 h-10 rounded-lg overflow-hidden shrink-0 ${item.flavorBg} flex items-center justify-center shadow-xs">
-          <span class="text-xs">🥪</span>
+          <span class="text-xs">${normalizeProductCategory(item.category) === 'mambo' ? '🍧' : '🥪'}</span>
         </div>
         <div class="min-w-0">
           <h5 class="font-bold text-stone-900 text-xs truncate">${escapeHtml(item.name)}</h5>
@@ -3362,6 +3495,17 @@ function getOrderTrackingMeta(status, orderMethod) {
     };
   }
 
+  if (normalized === 'Dibatalkan') {
+    return {
+      step: 0,
+      isNotFound: true,
+      badgeText: '❌ Dibatalkan',
+      badgeClass: 'bg-rose-100 text-rose-800 border-rose-200',
+      step2Label: isDelivery ? 'Diantar' : 'Disiapkan',
+      hintText: 'Pesanan ini telah dibatalkan oleh admin kedai.'
+    };
+  }
+
   if (normalized === 'Selesai') {
     return {
       step: 3,
@@ -4048,16 +4192,16 @@ async function syncProductsFromSupabase() {
         const isAvailable = (p.is_available !== false && p.is_available !== 'false') && (stock === null || stock > 0);
         return {
           id: p.id,
-          name: p.name,
-          category: p.category,
-          isBestSeller: p.is_best_seller,
+          name: formatMenuDisplayName(p.name, p.category),
+          category: normalizeProductCategory(p.category),
+          isBestSeller: p.is_best_seller === true || p.is_best_seller === 'true',
           price: p.price,
-          desc: p.description || '',
+          desc: p.description || p.desc || '',
           tag: p.tag || 'Favorit',
           tagColor: p.tag_color || 'bg-amber-100 text-amber-900',
           flavorBg: p.flavor_bg || 'bg-gradient-to-tr from-amber-800 to-amber-600',
           creamColor: p.cream_color || '#f59e0b',
-          image: p.image_url || '',
+          image: p.image_url || p.img || 'img/logo.webp',
           stock,
           isAvailable
         };

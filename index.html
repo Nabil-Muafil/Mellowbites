@@ -4,9 +4,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Katalog Gabin Ice Bar - Mellowbites</title>
+  <title>Katalog Mellowbites</title>
   <meta name="description"
-    content="Gabin Ice Bar - Mellowbites di Denanyar, Jombang. Es krim gabin 100% homemade & halal dengan biskuit renyah dan fla creamy lumer mulai Rp 8.000. Pesan online pickup atau delivery sekarang!">
+    content="Mellowbites di Denanyar, Jombang. Es krim gabin & es mambo 100% homemade & halal mulai Rp 3.000. Pesan online pickup atau delivery sekarang!">
   <link rel="icon" type="image/webp" href="img/logo.webp">
   <link rel="manifest" href="manifest.json">
   <link rel="preload" as="image" href="img/Double%20Choco.webp" fetchpriority="high">
@@ -20,7 +20,7 @@
   <meta property="og:locale" content="id_ID">
   <meta property="og:site_name" content="Mellowbites">
   <meta property="og:url" content="https://mellowbites.vercel.app/">
-  <meta property="og:title" content="Katalog Gabin Ice Bar - Mellowbites ❄️">
+  <meta property="og:title" content="Katalog Mellowbites ❄️">
   <meta property="og:description"
     content="Biskuit renyah, fla creamy lumer! 100% Homemade & Halal mulai Rp 8.000. Pesan online sekarang!">
   <meta property="og:image" content="https://mellowbites.vercel.app/img/icon-512.png">
@@ -28,14 +28,14 @@
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="512">
   <meta property="og:image:height" content="512">
-  <meta property="og:image:alt" content="Logo Mellowbites Gabin Ice Bar">
+  <meta property="og:image:alt" content="Logo Mellowbites">
 
   <!-- Twitter / X Card Fallback -->
   <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Katalog Gabin Ice Bar - Mellowbites ❄️">
+  <meta name="twitter:title" content="Katalog Mellowbites ❄️">
   <meta name="twitter:description" content="Biskuit renyah, fla creamy lumer! 100% Homemade & Halal mulai Rp 8.000.">
   <meta name="twitter:image" content="https://mellowbites.vercel.app/img/icon-512.png">
-  <meta name="twitter:image:alt" content="Logo Mellowbites Gabin Ice Bar">
+  <meta name="twitter:image:alt" content="Logo Mellowbites">
   <link rel="apple-touch-icon" href="img/icon-192.png">
   <link rel="apple-touch-icon" sizes="512x512" href="img/icon-512.png">
 
@@ -73,8 +73,8 @@
       {
         "@type": "FoodEstablishment",
         "@id": "https://mellowbites.vercel.app/#store",
-        "name": "Mellowbites - Gabin Ice Bar",
-        "alternateName": "Gabin Ice Bar - Mellowbites",
+        "name": "Mellowbites",
+        "alternateName": "Mellowbites",
         "description": "Katalog online Es Gabin homemade & halal berkualitas dengan aneka fla creamy lumer dan biskuit renyah mulai Rp 8.000 di Denanyar, Jombang.",
         "url": "https://mellowbites.vercel.app/",
         "logo": "https://mellowbites.vercel.app/img/logo.webp",
@@ -115,7 +115,7 @@
         "@type": "Menu",
         "@id": "https://mellowbites.vercel.app/#menu",
         "name": "Menu Es Gabin Mellowbites",
-        "description": "Daftar 8 varian rasa Es Gabin Ice Bar Mellowbites",
+        "description": "Daftar varian rasa menu Mellowbites",
         "hasMenuSection": [
           {
             "@type": "MenuSection",
@@ -242,7 +242,7 @@
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-1.5">
             <h1 class="text-sm sm:text-lg font-extrabold tracking-tight text-stone-900 leading-tight truncate">
-              Gabin Ice Bar - Mellowbites
+              Mellowbites
             </h1>
             <span id="storeStatusBadge"
               class="shrink-0 inline-flex items-center px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-stone-100 text-stone-500 border border-stone-200/80 transition-all"
@@ -290,7 +290,7 @@
       <!-- Search Bar -->
       <div class="relative mb-2.5">
         <input type="text" id="searchInput" oninput="handleSearch(this.value)"
-          placeholder="Cari varian rasa (Double choco, matcha, durian...)"
+          placeholder="Cari menu atau varian rasa..."
           class="w-full pl-10 pr-9 py-2 text-xs sm:text-sm bg-stone-100 hover:bg-stone-100/80 focus:bg-white border border-transparent focus:border-brand-400 rounded-xl focus:ring-2 focus:ring-brand-200 outline-none transition placeholder-stone-400">
         <svg class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor"
           viewBox="0 0 24 24">
@@ -305,23 +305,19 @@
       <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1.5 pb-2 px-0.5 text-xs font-semibold">
         <button type="button" id="catAllBtn" onclick="setCategory('all', this)"
           class="cat-pill active px-3.5 py-1.5 rounded-full whitespace-nowrap">
-          Semua Rasa
+          Semua Menu
         </button>
-        <button type="button" onclick="setCategory('bestseller', this)"
+        <button type="button" id="catGabinBtn" onclick="setCategory('gabin', this)"
           class="cat-pill px-3.5 py-1.5 rounded-full whitespace-nowrap">
-          ⭐ Terlaris
+          🥪 Gabin Ice Bar
         </button>
-        <button type="button" onclick="setCategory('choco', this)"
+        <button type="button" id="catMamboBtn" onclick="setCategory('mambo', this)"
           class="cat-pill px-3.5 py-1.5 rounded-full whitespace-nowrap">
-          🍫 Cokelat
+          🍧 Es Mambo
         </button>
-        <button type="button" onclick="setCategory('fruity', this)"
+        <button type="button" id="catBestSellerBtn" onclick="setCategory('bestseller', this)"
           class="cat-pill px-3.5 py-1.5 rounded-full whitespace-nowrap">
-          🍓 Fruity
-        </button>
-        <button type="button" onclick="setCategory('special', this)"
-          class="cat-pill px-3.5 py-1.5 rounded-full whitespace-nowrap">
-          ✨ Spesial Mix
+          ⭐ Best Seller
         </button>
       </div>
     </div>
@@ -425,14 +421,14 @@
     <div class="flex items-center justify-between mb-3 px-0.5">
       <div>
         <h3 class="font-extrabold text-stone-900 text-base flex items-center gap-1.5">
-          <span>Katalog Varian Gabin Ice Bar</span>
+          <span>Katalog Menu Mellowbites</span>
           <span id="filteredCountBadge" class="text-xs font-semibold text-stone-400"></span>
         </h3>
-        <p class="text-xs text-stone-500">Pilih rasa favorit dan sesuaikan jumlah yang diinginkan</p>
+        <p class="text-xs text-stone-500">Pilih menu favorit dan sesuaikan jumlah yang diinginkan</p>
       </div>
       <span id="totalVariantBadge"
         class="text-[11px] font-semibold text-brand-700 bg-brand-50 border border-brand-200/60 px-2.5 py-0.5 rounded-full">
-        Pilihan Rasa
+        Pilihan Menu
       </span>
     </div>
 
@@ -447,11 +443,11 @@
       <div class="w-14 h-14 bg-stone-100 rounded-full flex items-center justify-center text-stone-400 mb-2 text-2xl">
         🔍
       </div>
-      <p class="font-bold text-stone-700 text-sm">Varian rasa tidak ditemukan</p>
-      <p class="text-xs text-stone-400 mt-1 max-w-xs">Coba kata kunci lain atau pilih dari kategori rasa di atas.</p>
+      <p class="font-bold text-stone-700 text-sm">Menu tidak ditemukan</p>
+      <p class="text-xs text-stone-400 mt-1 max-w-xs">Coba kata kunci lain atau pilih dari kategori menu di atas.</p>
       <button type="button" id="emptyStateResetBtn" onclick="clearSearch()"
         class="mt-3 px-4 py-1.5 text-xs font-semibold text-brand-600 bg-brand-50 rounded-lg hover:bg-brand-100 transition">
-        Lihat Semua Varian
+        Lihat Semua Menu
       </button>
     </div>
 
@@ -462,12 +458,20 @@
         class="w-7 h-7 rounded-xl bg-amber-200 text-amber-800 flex items-center justify-center shrink-0 font-bold text-sm shadow-xs">
         💡
       </div>
-      <div>
-        <p class="font-bold text-amber-950">Saran Penyajian Gabin Ice Bar:</p>
-        <p class="text-amber-900/90 mt-0.5 leading-relaxed">
-          Simpan di freezer lemari es. Langsung nikmati selagi dingin beku untuk sensasi <em>crispy ice cream
-            sandwich</em>, atau diamkan 2 menit agar flanya semakin lembut & lumer!
-        </p>
+      <div class="space-y-1.5">
+        <p class="font-bold text-amber-950">Saran Penyajian Menu Mellowbites:</p>
+        <ul class="text-amber-900/90 leading-relaxed space-y-1">
+          <li>
+            <strong class="text-amber-950">🥪 Gabin Ice Bar:</strong> Simpan di freezer lemari es. Nikmati langsung
+            selagi dingin beku untuk sensasi <em>crispy ice cream sandwich</em>, atau diamkan 2 menit agar flanya semakin
+            lembut &amp; lumer.
+          </li>
+          <li>
+            <strong class="text-amber-950">🍧 Es Mambo:</strong> Simpan di freezer agar tetap beku. Diamkan 1–2 menit di
+            suhu ruang sebelum dinikmati agar tekstur es susu dan maizenanya terasa semakin lembut &amp; creamy, lalu
+            buka ikatan atau potong ujung plastiknya dan dorong perlahan dari bawah.
+          </li>
+        </ul>
       </div>
     </div>
   </main>
@@ -485,14 +489,14 @@
             <img src="img/logo.webp" alt="Logo Mellowbites" class="w-full h-full object-contain">
           </div>
           <div>
-            <h4 class="font-extrabold text-stone-900 text-sm sm:text-base leading-tight">Gabin Ice Bar - Mellowbites
+            <h4 class="font-extrabold text-stone-900 text-sm sm:text-base leading-tight">Mellowbites
             </h4>
             <p class="text-xs text-stone-500 mt-0.5">Biskuit Renyah, Fla Creamy Lumer ❄️</p>
           </div>
         </div>
 
-        <a href="https://api.whatsapp.com/send?phone=6285646409023&text=Halo%20kak%2C%20saya%20mau%20pesan%20Gabin%20Ice%20Bar%20Mellowbites%20%E2%98%BA%EF%B8%8F%F0%9F%A4%97"
-          onclick="this.href='https://api.whatsapp.com/send?phone=6285646409023&text=' + encodeURIComponent('Halo kak, saya boleh tanya mengenai Gabin Ice Bar Mellowbites? 🤗')"
+        <a href="https://api.whatsapp.com/send?phone=6285646409023&text=Halo%20kak%2C%20saya%20mau%20pesan%20Mellowbites%20%E2%98%BA%EF%B8%8F%F0%9F%A4%97"
+          onclick="this.href='https://api.whatsapp.com/send?phone=6285646409023&text=' + encodeURIComponent('Halo kak, saya boleh tanya mengenai menu Mellowbites? 🤗')"
           target="_blank" rel="noopener noreferrer"
           class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm shadow-emerald-600/20 active:scale-95 transition">
           <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24">
@@ -696,8 +700,8 @@
           class="p-3.5 rounded-2xl bg-gradient-to-r from-sky-50 via-blue-50 to-indigo-50/40 border border-sky-100 flex items-start gap-2.5">
           <span class="text-lg shrink-0 select-none">❄️</span>
           <div class="text-xs leading-relaxed">
-            <strong class="font-extrabold text-sky-950 block mb-0.5">Saran Penyajian:</strong>
-            <p class="text-sky-900/90 text-[11px] leading-snug">
+            <strong id="detailProdServingTitle" class="font-extrabold text-sky-950 block mb-0.5">Saran Penyajian:</strong>
+            <p id="detailProdServingTip" class="text-sky-900/90 text-[11px] leading-snug">
               Nikmati langsung saat dingin dari freezer untuk sensasi es krim padat lumer, atau diamkan 2–3 menit di
               suhu ruang agar fla lebih creamy lembut.
             </p>
@@ -825,7 +829,7 @@
               <div class="flex items-start justify-between gap-2">
                 <div>
                   <p class="font-bold text-[11px] flex items-center gap-1 text-amber-900">
-                    <span>📍</span> Kedai Gabin Ice Bar - Mellowbites
+                    <span>📍</span> Kedai Mellowbites
                   </p>
                   <p class="text-[10px] text-stone-600 mt-0.5 leading-snug">
                     Jl. Bromo, RT/RW 001/006, Dsn. Karangtimongo, Ds. Denanyar, Jombang
@@ -844,7 +848,7 @@
                   src="https://www.google.com/maps/embed?pb=!1m17!1m12!1m3!1d3955.2918063923044!2d112.21087267500239!3d-7.5431217924704805!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m2!1m1!2zN8KwMzInMzUuMiJTIDExMsKwMTInNDguNCJF!5e0!3m2!1sen!2sid!4v1795505391356!5m2!1sen!2sid"
                   class="w-full h-full border-0" allowfullscreen="" loading="lazy"
                   referrerpolicy="strict-origin-when-cross-origin"
-                  title="Lokasi Kedai Gabin Ice Bar - Mellowbites"></iframe>
+                  title="Lokasi Kedai Mellowbites"></iframe>
               </div>
             </div>
 
@@ -1206,12 +1210,12 @@
         <div class="space-y-2.5 text-center">
           <div id="qrisDownloadArea"
             class="relative w-64 sm:w-72 mx-auto bg-white rounded-2xl p-3 border-2 border-stone-200 shadow-sm">
-            <img id="qrisImgElement" src="img/QRIS.webp" alt="QRIS Gabin Ice Bar Mellowbites" width="400" height="400"
+            <img id="qrisImgElement" src="img/QRIS.webp" alt="QRIS Mellowbites" width="400" height="400"
               loading="lazy" decoding="async" class="w-full h-auto object-contain mx-auto rounded-xl"
               onerror="this.classList.add('hidden'); document.getElementById('qrisSvgFallback').classList.remove('hidden');">
             <div id="qrisSvgFallback"
               class="hidden w-full aspect-square bg-gradient-to-tr from-stone-100 to-amber-50 rounded-xl flex flex-col items-center justify-center p-3 text-center border border-dashed border-stone-300">
-              <p class="text-xs font-bold text-stone-700">QRIS Gabin Ice Bar Mellowbites</p>
+              <p class="text-xs font-bold text-stone-700">QRIS Mellowbites</p>
               <p class="text-[10px] text-stone-400">NMID: ID1026570077358</p>
             </div>
           </div>
@@ -1457,7 +1461,7 @@
             <img src="img/logo.webp" alt="Logo Mellowbites" width="64" height="64"
               class="w-16 h-16 object-contain mx-auto mb-1.5 rounded-2xl border border-stone-200/80 bg-[#fbf6ea] p-1">
             <h4 class="font-black text-stone-900 text-base tracking-tight uppercase leading-snug">
-              Gabin Ice Bar - Mellowbites
+              Mellowbites
             </h4>
             <p class="text-[10px] text-stone-500 font-medium mt-0.5">Biskuit Renyah, Fla Creamy Lumer</p>
             <p class="text-[9px] text-stone-400 mt-0.5">

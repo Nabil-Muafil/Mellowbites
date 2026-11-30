@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin Panel - Gabin Ice Bar Mellowbites</title>
+  <title>Admin Panel - Mellowbites</title>
   <link rel="icon" type="image/webp" href="img/logo.webp">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#ea580c">
@@ -298,14 +298,14 @@
       <!-- TAB 1: KELOLA STOK & MENU -->
       <section id="panelMenu" class="space-y-3">
         <div class="flex items-center justify-between">
-          <h3 class="font-extrabold text-sm text-stone-800">Daftar Varian Gabin Ice Bar</h3>
+          <h3 class="font-extrabold text-sm text-stone-800">Daftar Menu &amp; Varian</h3>
           <button type="button" onclick="openAddProductModal()"
             class="px-3 py-1.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold shadow-xs active:scale-95 transition">
             + Tambah Varian
           </button>
         </div>
 
-        <div id="adminProductList" class="space-y-2.5">
+        <div id="adminProductList" class="space-y-5">
           <div class="text-center py-8 text-xs text-stone-400">Memuat daftar menu...</div>
         </div>
       </section>
@@ -419,6 +419,10 @@
             <button type="button" id="filterOrderDone" onclick="setAdminOrderFilter('Selesai')"
               class="px-3 py-1.5 rounded-xl bg-stone-100 text-stone-600 hover:bg-stone-200 transition whitespace-nowrap">
               ✅ Selesai
+            </button>
+            <button type="button" id="filterOrderCancelled" onclick="setAdminOrderFilter('Dibatalkan')"
+              class="px-3 py-1.5 rounded-xl bg-stone-100 text-stone-600 hover:bg-stone-200 transition whitespace-nowrap">
+              ❌ Dibatalkan
             </button>
           </div>
 
@@ -550,7 +554,7 @@
                 class="text-[11px] font-medium text-stone-500 truncate max-w-[180px]">admin</span>
             </div>
             <p id="profileDisplayBio" class="text-[11px] text-stone-500 mt-1.5 max-w-xs leading-relaxed">
-              Pengelola operasional & pesanan Gabin Ice Bar Mellowbites.
+              Pengelola operasional & pesanan Mellowbites.
             </p>
           </div>
 
@@ -740,7 +744,7 @@
   <div id="addProductModal"
     class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs hidden items-center justify-center p-4">
     <div class="absolute inset-0" onclick="closeAddProductModal()"></div>
-    <div class="relative z-10 bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5">
+    <div class="relative z-10 bg-white w-full max-w-sm max-h-[92vh] overflow-y-auto rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5">
       <div class="flex items-center justify-between">
         <h3 class="font-extrabold text-sm text-stone-900">Tambah Varian Baru</h3>
         <button type="button" onclick="closeAddProductModal()" aria-label="Tutup modal tambah varian"
@@ -763,18 +767,22 @@
           <div>
             <label for="newProdStock" class="block font-bold text-stone-700 mb-1">Stok Awal *</label>
             <input type="number" id="newProdStock" required value="10" min="0" step="1"
-              oninput="if(this.value !== '' && Number(this.value) < 0) this.value = 0;"
+              oninput="if(this.value !== '' && Number(this.value) < 0) this.value = 0; const availEl = document.getElementById('newProdAvailable'); if (availEl && this.value !== '') availEl.checked = Number(this.value) > 0;"
               class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500">
           </div>
           <div class="col-span-2 sm:col-span-1">
-            <label for="newProdCategory" class="block font-bold text-stone-700 mb-1">Kategori</label>
+            <label for="newProdCategory" class="block font-bold text-stone-700 mb-1">Kategori Produk</label>
             <select id="newProdCategory"
               class="w-full px-2.5 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500">
-              <option value="special">Spesial Mix</option>
-              <option value="choco">Cokelat</option>
-              <option value="fruity">Fruity</option>
+              <option value="gabin">Gabin Ice Bar</option>
+              <option value="mambo">Es Mambo</option>
             </select>
           </div>
+        </div>
+        <div>
+          <label for="newProdTag" class="block font-bold text-stone-700 mb-1">Label / Tag Singkat</label>
+          <input type="text" id="newProdTag" placeholder="cth: Best Seller, Cokelat, Fruity, Spesial"
+            class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500">
         </div>
         <div>
           <label for="newProdDesc" class="block font-bold text-stone-700 mb-1">Deskripsi Singkat</label>
@@ -783,8 +791,23 @@
         </div>
         <div>
           <label for="newProdImage" class="block font-bold text-stone-700 mb-1">URL Gambar (Opsional)</label>
-          <input type="url" id="newProdImage" placeholder="https://..."
+          <input type="text" id="newProdImage" placeholder="https://... (kosongkan = logo web)"
             class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500">
+          <p class="text-[10px] text-stone-400 mt-1">Jika dikosongkan, otomatis memakai gambar logo Mellowbites.</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-0.5">
+          <label for="newProdBestSeller"
+            class="flex items-center gap-2 p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/80 cursor-pointer select-none">
+            <input type="checkbox" id="newProdBestSeller"
+              class="w-4 h-4 rounded border-amber-300 text-amber-500 accent-amber-500 cursor-pointer">
+            <span class="font-bold text-[11px] text-amber-900">⭐ Best Seller</span>
+          </label>
+          <label for="newProdAvailable"
+            class="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80 cursor-pointer select-none">
+            <input type="checkbox" id="newProdAvailable" checked
+              class="w-4 h-4 rounded border-emerald-300 text-emerald-600 accent-emerald-600 cursor-pointer">
+            <span class="font-bold text-[11px] text-emerald-900">✅ Ready / Tersedia</span>
+          </label>
         </div>
 
         <button type="submit" id="btnAddProduct"
@@ -824,7 +847,7 @@
             <img src="img/logo.webp" alt="Logo Mellowbites" width="64" height="64"
               class="w-16 h-16 object-contain mx-auto mb-1.5 rounded-2xl border border-stone-200/80 bg-[#fbf6ea] p-1">
             <h4 class="font-black text-stone-900 text-base tracking-tight uppercase leading-snug">
-              Gabin Ice Bar - Mellowbites
+              Mellowbites
             </h4>
             <p class="text-[10px] text-stone-500 font-medium mt-0.5">Biskuit Renyah, Fla Creamy Lumer</p>
             <p class="text-[9px] text-stone-400 mt-0.5">
@@ -906,7 +929,7 @@
           <!-- Receipt Footer Note -->
           <div class="text-center text-[10px] text-stone-400 pt-0.5">
             <p class="font-semibold text-stone-600">Dokumen Struk Transaksi Resmi</p>
-            <p class="mt-0.5">Gabin Ice Bar Mellowbites • Dicetak oleh Kasir/Admin</p>
+            <p class="mt-0.5">Mellowbites • Dicetak oleh Kasir/Admin</p>
           </div>
         </div>
       </div>
@@ -944,7 +967,7 @@
   <div id="editProductModal"
     class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs hidden items-center justify-center p-4">
     <div class="absolute inset-0" onclick="closeEditProductModal()"></div>
-    <div class="relative z-10 bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5">
+    <div class="relative z-10 bg-white w-full max-w-sm max-h-[92vh] overflow-y-auto rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5">
       <div class="flex items-center justify-between">
         <h3 class="font-extrabold text-sm text-stone-900 flex items-center gap-2">
           <span>✏️</span> Edit Detail Varian
@@ -978,18 +1001,22 @@
           <div>
             <label for="editProdStock" class="block font-bold text-stone-700 mb-1">Stok (pcs) *</label>
             <input type="number" id="editProdStock" required min="0" step="1"
-              oninput="if(this.value !== '' && Number(this.value) < 0) this.value = 0;"
+              oninput="if(this.value !== '' && Number(this.value) < 0) this.value = 0; const availEl = document.getElementById('editProdAvailable'); if (availEl && this.value !== '') availEl.checked = Number(this.value) > 0;"
               class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500">
           </div>
           <div class="col-span-2 sm:col-span-1">
-            <label for="editProdCategory" class="block font-bold text-stone-700 mb-1">Kategori</label>
+            <label for="editProdCategory" class="block font-bold text-stone-700 mb-1">Kategori Produk</label>
             <select id="editProdCategory"
               class="w-full px-2.5 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500">
-              <option value="special">Spesial Mix</option>
-              <option value="choco">Cokelat</option>
-              <option value="fruity">Fruity</option>
+              <option value="gabin">Gabin Ice Bar</option>
+              <option value="mambo">Es Mambo</option>
             </select>
           </div>
+        </div>
+        <div>
+          <label for="editProdTag" class="block font-bold text-stone-700 mb-1">Label / Tag Singkat</label>
+          <input type="text" id="editProdTag" placeholder="cth: Best Seller, Cokelat, Fruity, Spesial"
+            class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500">
         </div>
         <div>
           <label for="editProdDesc" class="block font-bold text-stone-700 mb-1">Deskripsi Singkat</label>
@@ -998,7 +1025,7 @@
         </div>
         <div>
           <label for="editProdImageUrl" class="block font-bold text-stone-700 mb-1">URL Foto / Upload Foto Baru</label>
-          <input type="url" id="editProdImageUrl" placeholder="https://images.unsplash.com/..."
+          <input type="text" id="editProdImageUrl" placeholder="https://... atau img/logo.webp"
             class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500 mb-1.5">
           <div class="flex items-center gap-2">
             <span class="text-[10px] text-stone-400 font-bold uppercase">atau</span>
@@ -1007,8 +1034,21 @@
           <input type="file" id="editProdFile" accept="image/*"
             class="w-full text-[11px] mt-1.5 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-brand-50 file:text-brand-700 file:font-bold file:cursor-pointer">
           <input type="hidden" id="editProdCurrentImage">
-          <p class="text-[10px] text-stone-400 mt-1">Masukkan URL foto atau upload file baru. Kosongkan keduanya jika
-            ingin mempertahankan foto saat ini.</p>
+          <p class="text-[10px] text-stone-400 mt-1">Masukkan URL foto atau upload file baru. Jika dikosongkan tanpa upload file, otomatis memakai logo Mellowbites.</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-0.5">
+          <label for="editProdBestSeller"
+            class="flex items-center gap-2 p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/80 cursor-pointer select-none">
+            <input type="checkbox" id="editProdBestSeller"
+              class="w-4 h-4 rounded border-amber-300 text-amber-500 accent-amber-500 cursor-pointer">
+            <span class="font-bold text-[11px] text-amber-900">⭐ Best Seller</span>
+          </label>
+          <label for="editProdAvailable"
+            class="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80 cursor-pointer select-none">
+            <input type="checkbox" id="editProdAvailable"
+              class="w-4 h-4 rounded border-emerald-300 text-emerald-600 accent-emerald-600 cursor-pointer">
+            <span class="font-bold text-[11px] text-emerald-900">✅ Ready / Tersedia</span>
+          </label>
         </div>
 
         <p id="editProdError" class="text-rose-600 text-[11px] font-bold hidden"></p>
@@ -1457,7 +1497,7 @@
       const jobTitle = meta.job_title || 'Owner / Admin';
       const phone = meta.phone || '';
       const address = meta.address || '';
-      const bio = meta.bio || 'Pengelola operasional & pesanan Gabin Ice Bar Mellowbites.';
+      const bio = meta.bio || 'Pengelola operasional & pesanan Mellowbites.';
       const avatarUrl = meta.avatar_url || 'img/logo.webp';
 
       const headerEmailEl = document.getElementById('adminUserEmail');
@@ -2140,36 +2180,29 @@
       };
     }
 
-    async function loadAdminProducts() {
-      const { data, error } = await sbClient.from('products').select('*').order('sort_order', { ascending: true });
-      const container = document.getElementById('adminProductList');
+    function normalizeAdminProductCategory(rawCategory) {
+      const val = String(rawCategory || '').trim().toLowerCase();
+      return val === 'mambo' ? 'mambo' : 'gabin';
+    }
 
-      if (error || !data) {
-        container.innerHTML = '<p class="text-xs text-rose-600 text-center py-6">Gagal memuat data produk.</p>';
-        return;
-      }
+    function renderAdminProductCard(p) {
+      const stockVal = getParsedProductStock(p);
+      const isAvailFlag = p.is_available !== false && p.is_available !== 'false';
+      const statusMeta = getAdminStockStatusMeta(stockVal, isAvailFlag);
+      const safeIdAttr = escapeAttr(String(p.id));
+      const safeIdHtml = escapeHtml(String(p.id));
+      const safeNameAttr = escapeAttr(String(p.name));
+      const safeNameHtml = escapeHtml(p.name);
+      const safeImgUrl = sanitizeUrl(p.image_url || 'img/logo.webp');
+      const hasImg = safeImgUrl.length > 0;
+      const isLogoThumb = /(^|\/)logo\.webp(\?|$)/i.test(safeImgUrl);
 
-      adminProductsCache = data;
-      renderAdminReviewSummary();
-      populateAdminReviewFilter();
-
-      container.innerHTML = data.map(p => {
-        const stockVal = getParsedProductStock(p);
-        const isAvailFlag = p.is_available !== false && p.is_available !== 'false';
-        const statusMeta = getAdminStockStatusMeta(stockVal, isAvailFlag);
-        const safeIdAttr = escapeAttr(String(p.id));
-        const safeIdHtml = escapeHtml(String(p.id));
-        const safeNameAttr = escapeAttr(String(p.name));
-        const safeNameHtml = escapeHtml(p.name);
-        const safeImgUrl = sanitizeUrl(p.image_url);
-        const hasImg = safeImgUrl.length > 5;
-
-        return `
+      return `
         <div class="bg-white p-3.5 rounded-2xl border ${statusMeta.cardClass} shadow-2xs space-y-2.5">
           <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-stone-100 border border-stone-200 flex items-center justify-center">
+            <div class="w-12 h-12 rounded-xl overflow-hidden shrink-0 ${isLogoThumb ? 'bg-[#fbf6ea] p-1' : 'bg-stone-100'} border border-stone-200 flex items-center justify-center">
               ${hasImg
-              ? `<img src="${safeImgUrl}" alt="${safeNameHtml}" class="w-full h-full object-cover ${!statusMeta.isAvail ? 'grayscale-[60%]' : ''}" onerror="this.parentElement.innerHTML='<span class=\\'text-lg\\'>🧁</span>'">`
+              ? `<img src="${safeImgUrl}" alt="${safeNameHtml}" class="w-full h-full ${isLogoThumb ? 'object-contain' : 'object-cover'} ${!statusMeta.isAvail ? 'grayscale-[60%]' : ''}" onerror="this.parentElement.innerHTML='<span class=\\'text-lg\\'>🧁</span>'">`
               : '<span class="text-lg">🧁</span>'}
             </div>
 
@@ -2233,7 +2266,42 @@
           </div>
         </div>
       `;
-      }).join('');
+    }
+
+    function renderAdminProductSection(title, items, emptyText, accentClass) {
+      return `
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between px-1">
+            <h4 class="text-xs font-extrabold uppercase tracking-wide ${accentClass}">${title}</h4>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-200/80 text-stone-700">${items.length} menu</span>
+          </div>
+          ${items.length > 0
+            ? `<div class="space-y-2.5">${items.map(renderAdminProductCard).join('')}</div>`
+            : `<div class="bg-white p-4 rounded-2xl border border-dashed border-stone-200 text-center text-xs text-stone-400">${emptyText}</div>`
+          }
+        </div>
+      `;
+    }
+
+    async function loadAdminProducts() {
+      const { data, error } = await sbClient.from('products').select('*').order('sort_order', { ascending: true });
+      const container = document.getElementById('adminProductList');
+
+      if (error || !data) {
+        container.innerHTML = '<p class="text-xs text-rose-600 text-center py-6">Gagal memuat data produk.</p>';
+        return;
+      }
+
+      adminProductsCache = data;
+      renderAdminReviewSummary();
+      populateAdminReviewFilter();
+
+      const gabinItems = data.filter(p => normalizeAdminProductCategory(p.category) === 'gabin');
+      const mamboItems = data.filter(p => normalizeAdminProductCategory(p.category) === 'mambo');
+
+      container.innerHTML =
+        renderAdminProductSection('🥪 Gabin Ice Bar', gabinItems, 'Belum ada menu Gabin Ice Bar.', 'text-amber-800') +
+        renderAdminProductSection('🍧 Es Mambo', mamboItems, 'Belum ada menu Es Mambo.', 'text-sky-700');
     }
 
     function markAdminStockDirty(id, isDirty) {
@@ -2449,10 +2517,15 @@
         if (isNaN(price) || price < 0) price = 0;
         let stock = parseInt(document.getElementById('newProdStock')?.value, 10);
         if (isNaN(stock) || stock < 0) stock = 0;
-        const category = document.getElementById('newProdCategory').value;
+        const category = normalizeAdminProductCategory(document.getElementById('newProdCategory').value);
+        const tag = (document.getElementById('newProdTag')?.value || '').trim() || (category === 'mambo' ? 'Es Mambo' : 'Favorit');
         const description = document.getElementById('newProdDesc').value.trim();
-        const image_url = document.getElementById('newProdImage').value.trim();
-        const id = 'gabin-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now().toString().slice(-3);
+        const image_url = document.getElementById('newProdImage').value.trim() || 'img/logo.webp';
+        const is_best_seller = Boolean(document.getElementById('newProdBestSeller')?.checked);
+        const isAvailInput = document.getElementById('newProdAvailable');
+        const is_available = isAvailInput ? Boolean(isAvailInput.checked) : stock > 0;
+        const idPrefix = category === 'mambo' ? 'mambo-' : 'gabin-';
+        const id = idPrefix + name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now().toString().slice(-3);
 
         const { error } = await sbClient.from('products').insert([{
           id,
@@ -2460,9 +2533,11 @@
           price,
           stock,
           category,
+          tag,
           description,
-          image_url: image_url || null,
-          is_available: stock > 0,
+          image_url,
+          is_best_seller,
+          is_available,
           sort_order: 99
         }]);
 
@@ -2530,7 +2605,7 @@
       if (!container || !totalBadge) return;
 
       const pendingOrders = (adminOrdersCache || []).filter(o => {
-        if (o.status === 'Selesai') return false;
+        if (o.status === 'Selesai' || o.status === 'Dibatalkan') return false;
         if (orderStatPeriod === 'today') return isOrderCreatedToday(o);
         return true;
       });
@@ -2602,7 +2677,8 @@
         'all': document.getElementById('filterOrderAll'),
         'Menunggu Konfirmasi': document.getElementById('filterOrderPending'),
         'Diproses / Diantar': document.getElementById('filterOrderProcessing'),
-        'Selesai': document.getElementById('filterOrderDone')
+        'Selesai': document.getElementById('filterOrderDone'),
+        'Dibatalkan': document.getElementById('filterOrderCancelled')
       };
 
       for (const [key, btn] of Object.entries(mapBtn)) {
@@ -2769,6 +2845,7 @@
         const currentStatus = o.status || 'Menunggu Konfirmasi';
         const isDone = currentStatus === 'Selesai';
         const isProcessing = currentStatus === 'Diproses / Diantar';
+        const isCancelled = currentStatus === 'Dibatalkan';
         const isDelivery = o.order_method === 'delivery';
         const loc = isDelivery ? parseDeliveryInfo(o.delivery_address) : null;
         const safeIdAttr = escapeAttr(String(o.id));
@@ -2777,9 +2854,11 @@
 
         const selectColorClass = isDone
           ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-          : isProcessing
-            ? 'bg-sky-100 text-sky-800 border-sky-300'
-            : 'bg-amber-100 text-amber-800 border-amber-300';
+          : isCancelled
+            ? 'bg-rose-100 text-rose-800 border-rose-300'
+            : isProcessing
+              ? 'bg-sky-100 text-sky-800 border-sky-300'
+              : 'bg-amber-100 text-amber-800 border-amber-300';
 
         return `
        <div class="bg-white p-3.5 rounded-2xl border border-stone-200 shadow-2xs space-y-2 text-xs">
@@ -2799,9 +2878,10 @@
              onchange="updateOrderStatus('${safeIdAttr}', this.value)"
              class="max-w-full px-2.5 py-1.5 sm:py-1 rounded-full text-[11px] font-extrabold border cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-300 shrink-0 transition ${selectColorClass}"
            >
-             <option value="Menunggu Konfirmasi" ${!isProcessing && !isDone ? 'selected' : ''}>⏳ Menunggu Konfirmasi</option>
+             <option value="Menunggu Konfirmasi" ${!isProcessing && !isDone && !isCancelled ? 'selected' : ''}>⏳ Menunggu Konfirmasi</option>
              <option value="Diproses / Diantar" ${isProcessing ? 'selected' : ''}>🛵 Diproses / Diantar</option>
              <option value="Selesai" ${isDone ? 'selected' : ''}>✅ Selesai</option>
+             <option value="Dibatalkan" ${isCancelled ? 'selected' : ''}>${isCancelled ? '❌ Dibatalkan' : '❌ Batalkan Pesanan'}</option>
            </select>
          </div>
 
@@ -2845,7 +2925,7 @@
              title="Cek struk digital dan cetak">
              🧾 Cek Struk
            </button>
-           ${isDone ? `
+           ${(isDone || isCancelled) ? `
              <button type="button" onclick="deleteOrder('${safeIdAttr}')"
                class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-bold text-[11px] transition"
                title="Hapus pesanan">
@@ -2994,13 +3074,16 @@
 
       const statusBadge = document.getElementById('adminRcptStatus');
       const isDone = order.status === 'Selesai';
+      const isCancelled = order.status === 'Dibatalkan';
       const isProcessing = order.status === 'Diproses / Diantar';
       statusBadge.textContent = order.status || 'Menunggu Konfirmasi';
       statusBadge.className = `font-extrabold px-2 py-0.5 rounded text-[10px] ${isDone
         ? 'bg-emerald-100 text-emerald-800'
-        : isProcessing
-          ? 'bg-sky-100 text-sky-800'
-          : 'bg-amber-100 text-amber-800'
+        : isCancelled
+          ? 'bg-rose-100 text-rose-800'
+          : isProcessing
+            ? 'bg-sky-100 text-sky-800'
+            : 'bg-amber-100 text-amber-800'
         }`;
 
       const payBadge = document.getElementById('adminRcptPaymentMethod');
@@ -3099,19 +3182,103 @@
       }
     }
 
+    async function deductStockForUncancelledOrder(order) {
+      const items = parseOrderItems(order?.items);
+      if (items.length === 0) return;
+
+      const { data: freshProducts, error: fetchErr } = await sbClient
+        .from('products')
+        .select('id, name, stock');
+
+      if (fetchErr || !Array.isArray(freshProducts)) {
+        throw new Error(fetchErr?.message || 'Gagal membaca data stok produk');
+      }
+
+      const qtyByProductId = new Map();
+      items.forEach(item => {
+        const qty = parseInt(item?.qty, 10);
+        if (isNaN(qty) || qty <= 0) return;
+
+        const targetProd =
+          (item?.id && freshProducts.find(p => String(p.id) === String(item.id))) ||
+          (item?.name && freshProducts.find(p => String(p.name).trim().toLowerCase() === String(item.name).trim().toLowerCase()));
+
+        if (targetProd) {
+          qtyByProductId.set(targetProd.id, (qtyByProductId.get(targetProd.id) || 0) + qty);
+        }
+      });
+
+      for (const [prodId, qty] of qtyByProductId.entries()) {
+        const prod = freshProducts.find(p => String(p.id) === String(prodId));
+        if (!prod) continue;
+
+        const hasStock = prod.stock !== null && prod.stock !== undefined && prod.stock !== '' && !isNaN(Number(prod.stock));
+        if (!hasStock) continue;
+
+        const currentStock = Math.max(0, parseInt(prod.stock, 10));
+        const nextStock = Math.max(0, currentStock - qty);
+        const { error: updErr } = await sbClient
+          .from('products')
+          .update({ stock: nextStock, is_available: nextStock > 0 })
+          .eq('id', prod.id);
+
+        if (updErr) {
+          throw new Error(`Gagal mengurangi stok ${prod.name}: ${updErr.message}`);
+        }
+      }
+    }
+
     async function updateOrderStatus(orderId, newStatus) {
-      const { error } = await sbClient
+      const existingOrder = (adminOrdersCache || []).find(o => String(o.id) === String(orderId));
+      const oldStatus = existingOrder?.status || 'Menunggu Konfirmasi';
+
+      if (oldStatus === newStatus) return;
+
+      const isUncancelling = oldStatus === 'Dibatalkan' && newStatus !== 'Dibatalkan';
+
+      let updateQuery = sbClient
         .from('orders')
         .update({ status: newStatus })
         .eq('id', orderId);
 
+      if (isUncancelling) {
+        updateQuery = updateQuery.eq('status', 'Dibatalkan');
+      }
+
+      const { data: updatedRows, error } = await updateQuery.select('*');
+
       if (error) {
         showAdminToast('Gagal mengubah status: ' + error.message);
         loadAdminOrders();
-      } else {
-        showAdminToast(`Status diubah: ${newStatus}`);
-        loadAdminOrders();
+        return;
       }
+
+      if (isUncancelling) {
+        const updatedOrder = (updatedRows && updatedRows[0]) || existingOrder;
+        if (!updatedRows || updatedRows.length === 0) {
+          loadAdminOrders();
+          return;
+        }
+
+        try {
+          await deductStockForUncancelledOrder(updatedOrder);
+          showAdminToast(`Status diubah: ${newStatus} (stok disesuaikan kembali)`);
+          await Promise.all([loadAdminOrders(), loadAdminProducts()]);
+        } catch (stockErr) {
+          showAdminToast('Status diubah, tapi gagal mengurangi stok: ' + stockErr.message);
+          loadAdminOrders();
+        }
+        return;
+      }
+
+      if (newStatus === 'Dibatalkan') {
+        showAdminToast('Pesanan dibatalkan & stok produk dikembalikan');
+        await Promise.all([loadAdminOrders(), loadAdminProducts()]);
+        return;
+      }
+
+      showAdminToast(`Status diubah: ${newStatus}`);
+      loadAdminOrders();
     }
 
     let pendingDeleteOrderId = null;
@@ -3203,10 +3370,25 @@
         }
       });
 
-      const optionsHtml = ['<option value="all">Semua Menu</option>'];
+      const gabinOptions = [];
+      const mamboOptions = [];
       variantMap.forEach((name, pid) => {
-        optionsHtml.push(`<option value="${escapeHtml(pid)}">${escapeHtml(name)}</option>`);
+        const prod = (adminProductsCache || []).find(p => String(p.id || '').trim() === pid);
+        const isMambo = prod
+          ? normalizeAdminProductCategory(prod.category) === 'mambo'
+          : (pid.toLowerCase().startsWith('mambo-') || String(name).toLowerCase().includes('es mambo'));
+        const optHtml = `<option value="${escapeHtml(pid)}">${escapeHtml(name)}</option>`;
+        if (isMambo) mamboOptions.push(optHtml);
+        else gabinOptions.push(optHtml);
       });
+
+      const optionsHtml = ['<option value="all">Semua Menu</option>'];
+      if (gabinOptions.length > 0) {
+        optionsHtml.push(`<optgroup label="🥪 Gabin Ice Bar">${gabinOptions.join('')}</optgroup>`);
+      }
+      if (mamboOptions.length > 0) {
+        optionsHtml.push(`<optgroup label="🍧 Es Mambo">${mamboOptions.join('')}</optgroup>`);
+      }
 
       selectEl.innerHTML = optionsHtml.join('');
       if (prevValue === 'all' || variantMap.has(prevValue)) {
@@ -3246,7 +3428,13 @@
       (adminProductsCache || []).forEach(p => {
         const pid = String(p.id || '').trim();
         if (pid) {
-          statsMap.set(pid, { productId: pid, productName: p.name || pid, sum: 0, count: 0 });
+          statsMap.set(pid, {
+            productId: pid,
+            productName: p.name || pid,
+            category: normalizeAdminProductCategory(p.category),
+            sum: 0,
+            count: 0
+          });
         }
       });
 
@@ -3255,7 +3443,16 @@
         const rating = Number(r.rating || 0);
         if (!pid || rating < 1 || rating > 5) return;
         if (!statsMap.has(pid)) {
-          statsMap.set(pid, { productId: pid, productName: r.product_name || pid, sum: 0, count: 0 });
+          const inferredCat = (pid.toLowerCase().startsWith('mambo-') || String(r.product_name || '').toLowerCase().includes('es mambo'))
+            ? 'mambo'
+            : 'gabin';
+          statsMap.set(pid, {
+            productId: pid,
+            productName: r.product_name || pid,
+            category: inferredCat,
+            sum: 0,
+            count: 0
+          });
         }
         const entry = statsMap.get(pid);
         entry.sum += rating;
@@ -3268,7 +3465,7 @@
         return;
       }
 
-      gridEl.innerHTML = entries.map(entry => {
+      const renderSummaryCard = (entry) => {
         const hasReviews = entry.count > 0;
         const avg = hasReviews ? (entry.sum / entry.count).toFixed(1) : '0.0';
         const safePidAttr = escapeAttr(entry.productId);
@@ -3289,7 +3486,37 @@
             </div>
           </button>
         `;
-      }).join('');
+      };
+
+      const gabinEntries = entries.filter(e => e.category === 'gabin');
+      const mamboEntries = entries.filter(e => e.category === 'mambo');
+
+      const sectionsHtml = [];
+      sectionsHtml.push(`
+        <div class="col-span-full flex items-center justify-between pt-0.5">
+          <span class="text-[11px] font-extrabold text-amber-800 uppercase tracking-wide">🥪 Gabin Ice Bar</span>
+          <span class="text-[10px] font-bold text-stone-500">${gabinEntries.length} varian</span>
+        </div>
+      `);
+      if (gabinEntries.length > 0) {
+        sectionsHtml.push(gabinEntries.map(renderSummaryCard).join(''));
+      } else {
+        sectionsHtml.push('<div class="col-span-full text-[11px] text-stone-400 italic py-1">Belum ada varian Gabin Ice Bar.</div>');
+      }
+
+      sectionsHtml.push(`
+        <div class="col-span-full flex items-center justify-between pt-2.5 mt-1 border-t border-stone-100">
+          <span class="text-[11px] font-extrabold text-sky-700 uppercase tracking-wide">🍧 Es Mambo</span>
+          <span class="text-[10px] font-bold text-stone-500">${mamboEntries.length} varian</span>
+        </div>
+      `);
+      if (mamboEntries.length > 0) {
+        sectionsHtml.push(mamboEntries.map(renderSummaryCard).join(''));
+      } else {
+        sectionsHtml.push('<div class="col-span-full text-[11px] text-stone-400 italic py-1">Belum ada varian Es Mambo.</div>');
+      }
+
+      gridEl.innerHTML = sectionsHtml.join('');
     }
 
     function renderFilteredAdminReviews() {
@@ -3618,7 +3845,7 @@
           : 'Semua Penjualan';
 
         const sheetData = [
-          [isTodayOnly ? 'REKAP PENJUALAN HARI INI - GABIN ICE BAR MELLOWBITES' : 'REKAP SEMUA PENJUALAN - GABIN ICE BAR MELLOWBITES'],
+          [isTodayOnly ? 'REKAP PENJUALAN HARI INI - MELLOWBITES' : 'REKAP SEMUA PENJUALAN - MELLOWBITES'],
           ['Periode Rekap:', periodLabel],
           ['Waktu Ekspor:', now.toLocaleString('id-ID')],
           [],
@@ -4073,11 +4300,17 @@
       document.getElementById('editProdPrice').value = product.price;
       const editStockEl = document.getElementById('editProdStock');
       if (editStockEl) editStockEl.value = getParsedProductStock(product);
-      document.getElementById('editProdCategory').value = product.category || 'special';
+      document.getElementById('editProdCategory').value = normalizeAdminProductCategory(product.category);
+      const editTagEl = document.getElementById('editProdTag');
+      if (editTagEl) editTagEl.value = product.tag || '';
       document.getElementById('editProdDesc').value = product.description || '';
       document.getElementById('editProdCurrentImage').value = product.image_url || '';
       document.getElementById('editProdImageUrl').value = product.image_url || '';
       document.getElementById('editProdFile').value = '';
+      const editBestSellerEl = document.getElementById('editProdBestSeller');
+      if (editBestSellerEl) editBestSellerEl.checked = product.is_best_seller === true || product.is_best_seller === 'true';
+      const editAvailEl = document.getElementById('editProdAvailable');
+      if (editAvailEl) editAvailEl.checked = product.is_available !== false && product.is_available !== 'false';
 
       const errEl = document.getElementById('editProdError');
       if (errEl) {
@@ -4087,12 +4320,15 @@
 
       const previewBox = document.getElementById('editProdImagePreviewBox');
       const previewImg = document.getElementById('editProdImagePreview');
-      if (product.image_url) {
+      const previewUrl = product.image_url || 'img/logo.webp';
+      if (previewUrl) {
+        const isLogoPreview = /(^|\/)logo\.webp(\?|$)/i.test(previewUrl);
+        previewImg.className = isLogoPreview ? 'w-full h-full object-contain p-2 bg-[#fbf6ea]' : 'w-full h-full object-cover';
         previewImg.onerror = () => {
           previewImg.onerror = null;
           previewBox.classList.add('hidden');
         };
-        previewImg.src = product.image_url;
+        previewImg.src = previewUrl;
         previewBox.classList.remove('hidden');
       } else {
         previewBox.classList.add('hidden');
@@ -4136,13 +4372,16 @@
         if (isNaN(price) || price < 0) price = 0;
         let stock = parseInt(document.getElementById('editProdStock')?.value, 10);
         if (isNaN(stock) || stock < 0) stock = 0;
-        const is_available = stock > 0;
-        const category = document.getElementById('editProdCategory').value;
+        const editAvailInput = document.getElementById('editProdAvailable');
+        const is_available = editAvailInput ? Boolean(editAvailInput.checked) : stock > 0;
+        const is_best_seller = Boolean(document.getElementById('editProdBestSeller')?.checked);
+        const category = normalizeAdminProductCategory(document.getElementById('editProdCategory').value);
+        const tag = (document.getElementById('editProdTag')?.value || '').trim() || (category === 'mambo' ? 'Es Mambo' : 'Favorit');
         const description = document.getElementById('editProdDesc').value.trim();
 
         const currentImage = document.getElementById('editProdCurrentImage').value;
         const urlInput = document.getElementById('editProdImageUrl').value.trim();
-        let image_url = currentImage;
+        let image_url = currentImage || 'img/logo.webp';
 
         const fileInput = document.getElementById('editProdFile');
         const hasFile = fileInput.files && fileInput.files[0];
@@ -4180,7 +4419,7 @@
             }
           }
         } else if (urlInput !== currentImage) {
-          image_url = urlInput || null;
+          image_url = urlInput || 'img/logo.webp';
         }
 
         if (!name) {
@@ -4189,7 +4428,7 @@
 
         const { error } = await sbClient
           .from('products')
-          .update({ name, price, stock, is_available, category, description, image_url })
+          .update({ name, price, stock, is_available, is_best_seller, category, tag, description, image_url })
           .eq('id', id);
 
         if (error) {
