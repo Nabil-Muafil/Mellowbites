@@ -60,6 +60,20 @@
 
   <style>
     @media print {
+      @page {
+        size: 58mm auto;
+        margin: 0mm;
+      }
+
+      html,
+      body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+
       body * {
         visibility: hidden !important;
       }
@@ -70,31 +84,207 @@
       }
 
       #adminReceiptModal {
-        position: fixed !important;
+        position: absolute !important;
         inset: 0 !important;
-        background: white !important;
+        bottom: auto !important;
+        width: 100% !important;
+        height: auto !important;
+        background: #ffffff !important;
         padding: 0 !important;
-        display: flex !important;
-        align-items: flex-start !important;
-        justify-content: center !important;
+        margin: 0 !important;
+        display: block !important;
+        overflow: visible !important;
         z-index: 99999 !important;
       }
 
       #adminReceiptContentBox {
         box-shadow: none !important;
         border: none !important;
-        background: transparent !important;
+        border-radius: 0 !important;
+        background: #ffffff !important;
         max-width: 100% !important;
+        max-height: none !important;
         width: 100% !important;
+        display: block !important;
+        overflow: visible !important;
+      }
+
+      #adminReceiptScrollBody {
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #ffffff !important;
+        overflow: visible !important;
       }
 
       #adminReceiptPaper {
-        border: none !important;
-        box-shadow: none !important;
-        width: 100% !important;
-        max-width: 400px !important;
+        width: 52mm !important;
+        max-width: 52mm !important;
         margin: 0 auto !important;
-        padding: 10px !important;
+        padding: 2mm 1.5mm !important;
+        box-sizing: border-box !important;
+        color: #000000 !important;
+        background: #ffffff !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        font-size: 9.5px !important;
+        line-height: 1.3 !important;
+        word-break: break-word !important;
+        overflow-wrap: break-word !important;
+      }
+
+      #adminReceiptPaper,
+      #adminReceiptPaper * {
+        color: #000000 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      #adminReceiptPaper .rcpt-header {
+        padding-bottom: 2px !important;
+      }
+
+      #adminReceiptPaper .rcpt-logo,
+      #adminReceiptPaper img {
+        width: 36px !important;
+        height: 36px !important;
+        filter: grayscale(100%) contrast(140%) !important;
+        -webkit-filter: grayscale(100%) contrast(140%) !important;
+        background: #ffffff !important;
+        border: none !important;
+        border-radius: 4px !important;
+        padding: 0 !important;
+        margin-bottom: 3px !important;
+      }
+
+      #adminReceiptPaper h4 {
+        font-size: 12px !important;
+        line-height: 1.2 !important;
+        margin: 0 !important;
+      }
+
+      #adminReceiptPaper .rcpt-tagline {
+        font-size: 8.5px !important;
+        line-height: 1.25 !important;
+        margin-top: 1px !important;
+      }
+
+      #adminReceiptPaper .rcpt-address {
+        font-size: 8.5px !important;
+        line-height: 1.25 !important;
+        margin-top: 2px !important;
+        word-break: break-word !important;
+      }
+
+      #adminReceiptPaper .rcpt-divider {
+        border: none !important;
+        border-top: 1px dashed #000 !important;
+        margin: 5px 0 !important;
+      }
+
+      #adminReceiptPaper .rcpt-meta,
+      #adminReceiptPaper .rcpt-totals {
+        font-size: 9.5px !important;
+        line-height: 1.3 !important;
+      }
+
+      #adminReceiptPaper .rcpt-meta-row,
+      #adminReceiptPaper .rcpt-total-line {
+        gap: 4px !important;
+        padding-top: 1px !important;
+        padding-bottom: 1px !important;
+      }
+
+      #adminReceiptPaper .rcpt-meta-row > span:first-child,
+      #adminReceiptPaper .rcpt-total-line > span:first-child {
+        flex-shrink: 0 !important;
+      }
+
+      #adminReceiptPaper .rcpt-meta-val,
+      #adminReceiptPaper .rcpt-total-line > span:last-child {
+        text-align: right !important;
+        word-break: break-word !important;
+        overflow-wrap: anywhere !important;
+      }
+
+      #adminReceiptPaper #adminRcptDetailRow {
+        font-size: 8.5px !important;
+        line-height: 1.3 !important;
+        background: #ffffff !important;
+        border: 1px solid #000 !important;
+        border-radius: 2px !important;
+        padding: 3px 4px !important;
+        margin: 4px 0 !important;
+        word-break: break-word !important;
+      }
+
+      #adminReceiptPaper .rcpt-status-row {
+        flex-wrap: wrap !important;
+        gap: 3px !important;
+        margin-top: 2px !important;
+      }
+
+      #adminReceiptPaper #adminRcptStatus,
+      #adminReceiptPaper #adminRcptPaymentMethod {
+        background: #ffffff !important;
+        background-color: #ffffff !important;
+        border: 1px solid #000 !important;
+        border-radius: 2px !important;
+        color: #000000 !important;
+        font-size: 8.5px !important;
+        line-height: 1.2 !important;
+        padding: 1px 4px !important;
+      }
+
+      #adminReceiptPaper .rcpt-items-head {
+        font-size: 9px !important;
+        margin-bottom: 3px !important;
+      }
+
+      #adminReceiptPaper #adminRcptItemsList {
+        font-size: 9.5px !important;
+      }
+
+      #adminReceiptPaper .rcpt-item-row {
+        gap: 6px !important;
+        padding: 3px 0 !important;
+        line-height: 1.25 !important;
+      }
+
+      #adminReceiptPaper .rcpt-item-name {
+        font-size: 9.5px !important;
+        line-height: 1.25 !important;
+        word-break: break-word !important;
+        overflow-wrap: break-word !important;
+      }
+
+      #adminReceiptPaper .rcpt-item-sub {
+        font-size: 8.5px !important;
+        line-height: 1.2 !important;
+        margin-top: 1px !important;
+      }
+
+      #adminReceiptPaper .rcpt-item-price {
+        font-size: 9.5px !important;
+        line-height: 1.25 !important;
+        white-space: nowrap !important;
+        flex-shrink: 0 !important;
+      }
+
+      #adminReceiptPaper .rcpt-total-row {
+        font-size: 11px !important;
+        line-height: 1.3 !important;
+        padding-top: 4px !important;
+        margin-top: 3px !important;
+        border-top: 1px dashed #000 !important;
+        gap: 4px !important;
+      }
+
+      #adminReceiptPaper .rcpt-footer {
+        font-size: 8.5px !important;
+        line-height: 1.25 !important;
+        padding-top: 1px !important;
+        word-break: break-word !important;
       }
 
       .no-print {
@@ -859,19 +1049,19 @@
       </div>
 
       <!-- Scrollable Receipt Body -->
-      <div class="overflow-y-auto p-3.5 sm:p-4 flex-1 bg-stone-100">
+      <div id="adminReceiptScrollBody" class="overflow-y-auto p-3.5 sm:p-4 flex-1 bg-stone-100">
         <div id="adminReceiptPaper"
           class="w-full mx-auto bg-white text-stone-800 p-5 rounded-2xl shadow-sm border border-stone-200/90 font-sans text-xs relative">
 
           <!-- Shop Header -->
-          <div class="text-center pb-1">
+          <div class="text-center pb-1 rcpt-header">
             <img src="img/logo.webp" alt="Logo Mellowbites" width="64" height="64"
-              class="w-16 h-16 object-contain mx-auto mb-1.5 rounded-2xl border border-stone-200/80 bg-[#fbf6ea] p-1">
+              class="rcpt-logo w-16 h-16 object-contain mx-auto mb-1.5 rounded-2xl border border-stone-200/80 bg-[#fbf6ea] p-1">
             <h4 class="font-black text-stone-900 text-base tracking-tight uppercase leading-snug">
               Mellowbites
             </h4>
-            <p class="text-[10px] text-stone-500 font-medium mt-0.5">Biskuit Renyah, Fla Creamy Lumer</p>
-            <p class="text-[9px] text-stone-400 mt-0.5">
+            <p class="rcpt-tagline text-[10px] text-stone-500 font-medium mt-0.5">Biskuit Renyah, Fla Creamy Lumer</p>
+            <p class="rcpt-address text-[9px] text-stone-400 mt-0.5">
               Jl. Bromo, RT/RW 001/006, Dsn. Karangtimongo, Ds. Denanyar, Jombang • WA: 0856-4640-9023
             </p>
           </div>
@@ -879,32 +1069,32 @@
           <div class="rcpt-divider"></div>
 
           <!-- Order Metadata -->
-          <div class="text-[11px] leading-relaxed">
-            <div class="flex justify-between py-0.5">
+          <div class="text-[11px] leading-relaxed rcpt-meta">
+            <div class="flex justify-between py-0.5 rcpt-meta-row">
               <span class="text-stone-500">No. Order:</span>
-              <span id="adminRcptOrderNumber" class="font-extrabold text-stone-900 font-mono">-</span>
+              <span id="adminRcptOrderNumber" class="font-extrabold text-stone-900 font-mono rcpt-meta-val">-</span>
             </div>
-            <div class="flex justify-between py-0.5">
+            <div class="flex justify-between py-0.5 rcpt-meta-row">
               <span class="text-stone-500">Waktu Pesan:</span>
-              <span id="adminRcptDateTime" class="font-semibold text-stone-700">-</span>
+              <span id="adminRcptDateTime" class="font-semibold text-stone-700 rcpt-meta-val">-</span>
             </div>
-            <div class="flex justify-between py-0.5">
+            <div class="flex justify-between py-0.5 rcpt-meta-row">
               <span class="text-stone-500">Nama Pembeli:</span>
-              <span id="adminRcptCustomerName" class="font-bold text-stone-900">-</span>
+              <span id="adminRcptCustomerName" class="font-bold text-stone-900 rcpt-meta-val">-</span>
             </div>
-            <div id="adminRcptCustomerPhoneRow" class="hidden flex justify-between py-0.5">
+            <div id="adminRcptCustomerPhoneRow" class="hidden flex justify-between py-0.5 rcpt-meta-row">
               <span class="text-stone-500">No. Telp / WA:</span>
-              <span id="adminRcptCustomerPhone" class="font-bold text-stone-900 font-mono">-</span>
+              <span id="adminRcptCustomerPhone" class="font-bold text-stone-900 font-mono rcpt-meta-val">-</span>
             </div>
-            <div class="flex justify-between py-0.5">
+            <div class="flex justify-between py-0.5 rcpt-meta-row">
               <span class="text-stone-500">Metode Pesanan:</span>
-              <span id="adminRcptOrderMethod" class="font-bold text-stone-800">-</span>
+              <span id="adminRcptOrderMethod" class="font-bold text-stone-800 rcpt-meta-val">-</span>
             </div>
             <div id="adminRcptDetailRow"
               class="text-[10px] text-stone-600 bg-stone-50 p-2 rounded-lg border border-stone-200/60 leading-normal my-1.5">
               -
             </div>
-            <div class="flex justify-between items-center py-0.5 mt-1">
+            <div class="flex justify-between items-center py-0.5 mt-1 rcpt-status-row">
               <span class="text-stone-500">Status & Bayar:</span>
               <div class="flex items-center gap-1.5">
                 <span id="adminRcptStatus"
@@ -919,7 +1109,7 @@
 
           <!-- Items Table -->
           <div>
-            <div class="flex justify-between text-[10px] font-bold text-stone-400 uppercase tracking-wider mb-1.5">
+            <div class="flex justify-between text-[10px] font-bold text-stone-400 uppercase tracking-wider mb-1.5 rcpt-items-head">
               <span>Item Menu</span>
               <span>Subtotal</span>
             </div>
@@ -929,17 +1119,17 @@
           <div class="rcpt-divider"></div>
 
           <!-- Total Calculation -->
-          <div class="text-xs leading-normal">
-            <div class="flex justify-between text-stone-500 py-0.5">
+          <div class="text-xs leading-normal rcpt-totals">
+            <div class="flex justify-between text-stone-500 py-0.5 rcpt-total-line">
               <span>Jumlah Item:</span>
               <span id="adminRcptTotalItems" class="font-semibold text-stone-800">0 pcs</span>
             </div>
-            <div id="adminRcptDeliveryFeeRow" class="hidden flex justify-between text-stone-500 py-0.5">
+            <div id="adminRcptDeliveryFeeRow" class="hidden flex justify-between text-stone-500 py-0.5 rcpt-total-line">
               <span id="adminRcptDeliveryFeeLabel">Ongkos Kirim:</span>
               <span id="adminRcptDeliveryFee" class="font-semibold text-stone-800">Rp 0</span>
             </div>
             <div
-              class="flex justify-between text-sm font-extrabold text-stone-900 pt-1.5 mt-1 border-t border-stone-200">
+              class="flex justify-between text-sm font-extrabold text-stone-900 pt-1.5 mt-1 border-t border-stone-200 rcpt-total-row">
               <span>Total Tagihan:</span>
               <span id="adminRcptTotalPrice" class="text-brand-600 font-black">Rp 0</span>
             </div>
@@ -948,7 +1138,7 @@
           <div class="rcpt-divider"></div>
 
           <!-- Receipt Footer Note -->
-          <div class="text-center text-[10px] text-stone-400 pt-0.5">
+          <div class="text-center text-[10px] text-stone-400 pt-0.5 rcpt-footer">
             <p class="font-semibold text-stone-600">Dokumen Struk Transaksi Resmi</p>
             <p class="mt-0.5">Mellowbites • Dicetak oleh Kasir/Admin</p>
           </div>
