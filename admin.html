@@ -1144,8 +1144,8 @@
           </a>
         </div>
         <div class="grid grid-cols-3 gap-2">
-          <button type="button" onclick="printAdminReceipt()"
-            class="py-2 px-2 rounded-xl bg-stone-800 hover:bg-stone-900 text-white font-bold text-xs shadow-sm active:scale-95 transition flex items-center justify-center gap-1">
+          <button id="adminRcptPrintBtn" type="button" onclick="printAdminReceipt()"
+            class="py-2 px-2 rounded-xl bg-stone-800 hover:bg-stone-900 text-white font-bold text-xs shadow-sm active:scale-95 transition flex items-center justify-center gap-1 disabled:opacity-60 disabled:cursor-not-allowed">
             <span>🖨</span>
             <span>Cetak</span>
           </button>
@@ -1434,7 +1434,7 @@
 
   <!-- TOAST NOTIFICATION -->
   <div id="adminToast"
-    class="fixed top-5 left-1/2 -translate-x-1/2 z-[70] bg-stone-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl pointer-events-none opacity-0 transition-opacity duration-200">
+    class="fixed top-5 left-1/2 -translate-x-1/2 z-[70] max-w-[90vw] text-center bg-stone-900 text-white text-xs font-semibold px-4 py-2.5 rounded-2xl sm:rounded-full shadow-xl pointer-events-none opacity-0 transition-opacity duration-200">
     Tersimpan
   </div>
 
@@ -1520,13 +1520,13 @@
     }
 
     let adminToastTimer = null;
-    function showAdminToast(msg) {
+    function showAdminToast(msg, durationMs = 2400) {
       const el = document.getElementById('adminToast');
       if (!el) return;
       el.textContent = msg;
       el.classList.remove('opacity-0');
       if (adminToastTimer) clearTimeout(adminToastTimer);
-      adminToastTimer = setTimeout(() => el.classList.add('opacity-0'), 2400);
+      adminToastTimer = setTimeout(() => el.classList.add('opacity-0'), durationMs);
     }
 
     function formatRupiah(num) {
@@ -3412,8 +3412,312 @@
       }
     }
 
-    function printAdminReceipt() {
-      window.print();
+    // --- Utilitas Printer Thermal Bluetooth ESC/POS (58mm / 32 Karakter) ---
+    let cachedThermalDevice = null;
+    let cachedThermalCharacteristic = null;
+    let isThermalPrinting = false;
+    const THERMAL_BLE_SERVICES = [
+      '000018f0-0000-1000-8000-00805f9b34fb',
+      '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+      'e7810a71-73ae-499d-8c15-faa9aef0c3f2'
+    ];
+    const THERMAL_LINE_WIDTH = 32;
+    const THERMAL_DIVIDER = '-'.repeat(THERMAL_LINE_WIDTH);
+    const THERMAL_BLE_CHUNK_SIZE = 20;
+
+    function sanitizeEscPosText(text) {
+      return String(text ?? '')
+        .replace(/×/g, 'x')
+        .replace(/•/g, '|')
+        .replace(/[–—]/g, '-')
+        .replace(/[‘’]/g, "'")
+        .replace(/[“”]/g, '"')
+        .normalize('NFKD')
+        .replace(/[^\x20-\x7E\n]/g, '')
+        .trim();
+    }
+
+    function wrapEscPosLines(text, maxWidth = THERMAL_LINE_WIDTH) {
+      const clean = sanitizeEscPosText(text);
+      if (!clean) return ['-'];
+      const words = clean.split(/\s+/);
+      const lines = [];
+      let current = '';
+
+      for (const word of words) {
+        if (word.length > maxWidth) {
+          if (current) {
+            lines.push(current);
+            current = '';
+          }
+          for (let i = 0; i < word.length; i += maxWidth) {
+            lines.push(word.slice(i, i + maxWidth));
+          }
+          continue;
+        }
+        const next = current ? `${current} ${word}` : word;
+        if (next.length <= maxWidth) {
+          current = next;
+        } else {
+          if (current) lines.push(current);
+          current = word;
+        }
+      }
+      if (current) lines.push(current);
+      return lines.length > 0 ? lines : ['-'];
+    }
+
+    function formatEscPosRow(leftText, rightText, maxWidth = THERMAL_LINE_WIDTH) {
+      const left = sanitizeEscPosText(leftText);
+      const right = sanitizeEscPosText(rightText);
+
+      if (left.length + 1 + right.length <= maxWidth) {
+        return left + ' '.repeat(maxWidth - left.length - right.length) + right;
+      }
+
+      const wrappedLeft = wrapEscPosLines(left, maxWidth);
+      const lastIdx = wrappedLeft.length - 1;
+      const lastLine = wrappedLeft[lastIdx];
+
+      if (lastLine.length + 1 + right.length <= maxWidth) {
+        wrappedLeft[lastIdx] = lastLine + ' '.repeat(maxWidth - lastLine.length - right.length) + right;
+        return wrappedLeft.join('\n');
+      }
+
+      const rightAligned = right.length >= maxWidth
+        ? right.slice(0, maxWidth)
+        : ' '.repeat(maxWidth - right.length) + right;
+      return [...wrappedLeft, rightAligned].join('\n');
+    }
+
+    function buildEscPosReceiptBytes(order) {
+      const encoder = new TextEncoder();
+      const chunks = [];
+      const pushBytes = (...bytes) => chunks.push(new Uint8Array(bytes));
+      const pushText = (str) => chunks.push(encoder.encode(str));
+      const pushLine = (str = '') => pushText(str + '\n');
+
+      const ESC = 0x1B;
+      const GS = 0x1D;
+      const cmdInit = () => pushBytes(ESC, 0x40);
+      const cmdAlign = (n) => pushBytes(ESC, 0x61, n); // 0=left, 1=center, 2=right
+      const cmdBold = (on) => pushBytes(ESC, 0x45, on ? 1 : 0);
+      const cmdSize = (n) => pushBytes(GS, 0x21, n); // 0x00=normal, 0x11=2x2
+      const cmdFeedLines = (n) => pushBytes(ESC, 0x64, n);
+
+      const { displayPhone } = getCustomerContactInfo(order);
+      const isPickup = order.order_method === 'pickup';
+      const loc = !isPickup ? parseDeliveryInfo(order.delivery_address) : null;
+      const items = parseOrderItems(order.items);
+      const totalItems = order.total_items || items.reduce((sum, i) => sum + Number(i.qty || 1), 0);
+
+      cmdInit();
+
+      // Header Toko
+      cmdAlign(1);
+      cmdBold(true);
+      cmdSize(0x11);
+      pushLine('MELLOWBITES');
+      cmdSize(0x00);
+      cmdBold(false);
+      pushLine('Biskuit Renyah, Fla Creamy Lumer');
+      pushLine('Jl. Bromo RT 001/006 Denanyar');
+      pushLine('Jombang | WA: 0856-4640-9023');
+      pushLine(THERMAL_DIVIDER);
+
+      // Metadata Pesanan
+      cmdAlign(0);
+      pushLine(formatEscPosRow('No. Order', order.order_number || '-'));
+      pushLine(formatEscPosRow('Waktu', formatAdminDateTime(order.created_at)));
+      pushLine(formatEscPosRow('Pembeli', order.customer_name || '-'));
+      if (displayPhone) {
+        pushLine(formatEscPosRow('Telp/WA', displayPhone));
+      }
+      pushLine(formatEscPosRow('Metode', isPickup ? 'Pickup (Ambil)' : 'Delivery / COD'));
+      const detailText = isPickup
+        ? `Rencana Ambil: ${formatPickupDisplay(order.pickup_time)} WIB di Kedai Mellowbites`
+        : `Alamat: ${loc?.cleanAddress || '-'}`;
+      for (const line of wrapEscPosLines(detailText)) {
+        pushLine(line);
+      }
+      pushLine(formatEscPosRow('Status', order.status || 'Menunggu Konfirmasi'));
+      pushLine(formatEscPosRow('Bayar', (order.payment_method || 'QRIS').toUpperCase()));
+      pushLine(THERMAL_DIVIDER);
+
+      // Daftar Item Menu
+      cmdBold(true);
+      pushLine(formatEscPosRow('ITEM MENU', 'SUBTOTAL'));
+      cmdBold(false);
+
+      if (items.length > 0) {
+        for (const item of items) {
+          const itemName = item.name || 'Gabin Ice Bar';
+          const qty = Number(item.qty || 1);
+          const price = Number(item.price || 0);
+          const subtotal = Number(item.subtotal || (price * qty));
+
+          for (const nameLine of wrapEscPosLines(itemName)) {
+            pushLine(nameLine);
+          }
+          pushLine(formatEscPosRow(`${qty} x ${formatRupiah(price)}`, formatRupiah(subtotal)));
+        }
+      } else {
+        pushLine('Rincian item tidak tersedia');
+      }
+      pushLine(THERMAL_DIVIDER);
+
+      // Ringkasan & Total
+      pushLine(formatEscPosRow('Jumlah Item', `${totalItems} pcs`));
+      if (!isPickup) {
+        const feeLabel = loc?.distanceText && loc.distanceText !== '-'
+          ? `Ongkir (${loc.distanceText})`
+          : 'Ongkir';
+        const feeVal = loc?.feeText === 'Rp 0' ? 'Gratis' : (loc?.feeText || '-');
+        pushLine(formatEscPosRow(feeLabel, feeVal));
+      }
+      pushLine(THERMAL_DIVIDER);
+
+      cmdBold(true);
+      pushLine(formatEscPosRow('TOTAL TAGIHAN', formatRupiah(order.total_price)));
+      cmdBold(false);
+      pushLine(THERMAL_DIVIDER);
+
+      // Footer & 3 baris feed sebelum dipotong
+      cmdAlign(1);
+      pushLine('Terima kasih telah memesan!');
+      pushLine('Dokumen Struk Transaksi Resmi');
+      pushLine('Mellowbites - Kasir/Admin');
+      cmdFeedLines(3);
+
+      const totalLength = chunks.reduce((sum, arr) => sum + arr.length, 0);
+      const output = new Uint8Array(totalLength);
+      let offset = 0;
+      for (const arr of chunks) {
+        output.set(arr, offset);
+        offset += arr.length;
+      }
+      return output;
+    }
+
+    async function findWritableThermalCharacteristic(server) {
+      const services = await server.getPrimaryServices();
+      let fallbackWriteChar = null;
+
+      for (const service of services) {
+        const characteristics = await service.getCharacteristics();
+        for (const char of characteristics) {
+          if (char.properties?.writeWithoutResponse) {
+            return char;
+          }
+          if (char.properties?.write && !fallbackWriteChar) {
+            fallbackWriteChar = char;
+          }
+        }
+      }
+      return fallbackWriteChar;
+    }
+
+    async function getThermalPrintCharacteristic() {
+      if (cachedThermalCharacteristic && cachedThermalDevice?.gatt?.connected) {
+        return cachedThermalCharacteristic;
+      }
+
+      if (cachedThermalDevice?.gatt) {
+        try {
+          const server = await cachedThermalDevice.gatt.connect();
+          const char = await findWritableThermalCharacteristic(server);
+          if (char) {
+            cachedThermalCharacteristic = char;
+            return char;
+          }
+        } catch (_) {
+          cachedThermalDevice = null;
+          cachedThermalCharacteristic = null;
+        }
+      }
+
+      const device = await navigator.bluetooth.requestDevice({
+        acceptAllDevices: true,
+        optionalServices: THERMAL_BLE_SERVICES
+      });
+
+      if (!device._mellowbitesDisconnectBound) {
+        device.addEventListener('gattserverdisconnected', () => {
+          if (cachedThermalDevice === device) {
+            cachedThermalCharacteristic = null;
+          }
+        });
+        device._mellowbitesDisconnectBound = true;
+      }
+
+      const server = await device.gatt.connect();
+      const characteristic = await findWritableThermalCharacteristic(server);
+      if (!characteristic) {
+        throw new Error('Printer tidak memiliki GATT characteristic untuk cetak.');
+      }
+
+      cachedThermalDevice = device;
+      cachedThermalCharacteristic = characteristic;
+      return characteristic;
+    }
+
+    async function writeEscPosChunks(characteristic, bytes, chunkSize = THERMAL_BLE_CHUNK_SIZE) {
+      for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+        const chunk = bytes.slice(offset, offset + chunkSize);
+        if (characteristic.properties?.writeWithoutResponse && typeof characteristic.writeValueWithoutResponse === 'function') {
+          await characteristic.writeValueWithoutResponse(chunk);
+        } else if (characteristic.properties?.write && typeof characteristic.writeValueWithResponse === 'function') {
+          await characteristic.writeValueWithResponse(chunk);
+        } else {
+          await characteristic.writeValue(chunk);
+        }
+        await new Promise(resolve => setTimeout(resolve, 20));
+      }
+    }
+
+    async function printAdminReceipt() {
+      if (!currentAdminReceiptOrder) {
+        window.print();
+        return;
+      }
+
+      if (typeof navigator === 'undefined' || !navigator.bluetooth || typeof navigator.bluetooth.requestDevice !== 'function') {
+        showAdminToast('Browser iOS tidak mendukung cetak Bluetooth langsung. Silakan klik tombol PNG lalu cetak via aplikasi printer.', 4500);
+        setTimeout(() => window.print(), 150);
+        return;
+      }
+
+      if (isThermalPrinting) return;
+      isThermalPrinting = true;
+
+      const printBtn = document.getElementById('adminRcptPrintBtn');
+      const originalBtnHtml = printBtn ? printBtn.innerHTML : '';
+      if (printBtn) {
+        printBtn.disabled = true;
+        printBtn.innerHTML = '<span>⏳</span><span>Mencetak...</span>';
+      }
+
+      try {
+        const characteristic = await getThermalPrintCharacteristic();
+        const escPosBytes = buildEscPosReceiptBytes(currentAdminReceiptOrder);
+        await writeEscPosChunks(characteristic, escPosBytes);
+        showAdminToast('Struk berhasil dicetak ke printer thermal!');
+      } catch (err) {
+        if (err && (err.name === 'NotFoundError' || err.name === 'AbortError')) {
+          showAdminToast('Pemilihan printer Bluetooth dibatalkan.');
+        } else {
+          console.error('Gagal mencetak ke printer thermal Bluetooth:', err);
+          cachedThermalCharacteristic = null;
+          cachedThermalDevice = null;
+          showAdminToast('Gagal mencetak via Bluetooth: ' + (err?.message || 'Periksa koneksi printer'), 3500);
+        }
+      } finally {
+        isThermalPrinting = false;
+        if (printBtn) {
+          printBtn.disabled = false;
+          printBtn.innerHTML = originalBtnHtml;
+        }
+      }
     }
 
     async function downloadAdminReceiptPng() {
