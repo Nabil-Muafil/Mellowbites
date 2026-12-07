@@ -4722,7 +4722,7 @@
         const { data, error } = await sbClient
           .from('orders')
           .select('*')
-          .order('created_at', { ascending: false });
+          .order('created_at', { ascending: true });
 
         if (error || !data || data.length === 0) {
           showAdminToast('Tidak ada data pesanan untuk diunduh');
