@@ -5,11 +5,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Katalog Mellowbites</title>
+  <!-- Preconnect ke Origin Pihak Ketiga Kritis di Paling Atas -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://pduppbfnfaicdoiakbai.supabase.co" crossorigin>
+  <link rel="preload" as="image" href="img/Double%20Choco.webp" fetchpriority="high">
   <meta name="description"
     content="Mellowbites di Denanyar, Jombang. Es krim gabin & es mambo 100% homemade & halal mulai Rp 3.000. Pesan online pickup atau delivery sekarang!">
   <link rel="icon" type="image/webp" href="img/logo.webp">
   <link rel="manifest" href="manifest.json">
-  <link rel="preload" as="image" href="img/Double%20Choco.webp" fetchpriority="high">
   <meta name="theme-color" content="#ea580c">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -39,21 +44,30 @@
   <link rel="apple-touch-icon" href="img/icon-192.png">
   <link rel="apple-touch-icon" sizes="512x512" href="img/icon-512.png">
 
-  <!-- Google Fonts: Plus Jakarta Sans (Non-blocking) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-    rel="stylesheet" media="print" onload="this.media='all'">
+  <!-- Google Fonts: Plus Jakarta Sans (Non-blocking Preload) -->
+  <link rel="preload" as="style"
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    onload="this.onload=null;this.rel='stylesheet'">
   <noscript>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet">
   </noscript>
 
-  <!-- Tailwind CSS via CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Critical Inline CSS (Above-the-Fold) -->
+  <style>
+    html { scroll-behavior: smooth; overflow-x: hidden; overflow-x: clip; }
+    body { -webkit-tap-highlight-color: transparent; overflow-x: hidden; overflow-x: clip; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .product-card { content-visibility: auto; contain-intrinsic-size: auto 260px; contain: layout style; }
+  </style>
 
-  <!-- External Stylesheet -->
-  <link rel="stylesheet" href="css/style.css">
+  <!-- Compiled Tailwind CSS (Static & Minified) -->
+  <link rel="stylesheet" href="css/tailwind.min.css">
+
+  <!-- External Stylesheet (Non-blocking) -->
+  <link rel="preload" as="style" href="css/style.css" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="css/style.css"></noscript>
 
   <!-- html2canvas CDN for Digital Receipt Image Export (Deferred) -->
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
@@ -438,7 +452,131 @@
 
     <!-- PRODUCT GRID CONTAINER -->
     <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 min-h-[600px]">
-      <!-- Cards rendered dynamically via js/main.js -->
+      <!-- Static Shell: 4 Kartu Menu Teratas untuk LCP Instan -->
+      <div id="card-gabin-double-choco" data-id="gabin-double-choco" data-category="gabin" data-bestseller="true"
+        data-search="gabin ice bar - double choco"
+        class="product-card group relative bg-white rounded-2xl p-3 border border-stone-200 shadow-xs flex flex-col justify-between transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-lg hover:border-brand-300">
+        <div onclick="openProductDetailModal('gabin-double-choco')" class="cursor-pointer select-none">
+          <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-gradient-to-tr from-amber-950 via-amber-800 to-amber-700 mb-3 flex items-center justify-center">
+            <img src="img/Double Choco.webp" alt="Gabin Ice Bar - Double Choco" width="400" height="300"
+              loading="eager" fetchpriority="high" decoding="sync"
+              class="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+              onerror="this.remove()" />
+            <div class="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/50 to-transparent pointer-events-none"></div>
+            <span class="absolute top-2 left-2 bg-amber-100 text-amber-900 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs z-10">Best Seller</span>
+            <span class="absolute bottom-2 left-2 bg-amber-400 text-amber-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-xs z-10 inline-flex items-center gap-0.5">
+              <span>⭐</span><span>Terlaris</span>
+            </span>
+            <div id="card-stock-badge-gabin-double-choco" class="absolute top-2 right-2 z-10 empty:hidden"></div>
+            <div id="card-badge-gabin-double-choco"></div>
+          </div>
+          <div class="flex items-start justify-between gap-1 mb-1">
+            <h4 class="font-bold text-stone-900 text-sm leading-tight group-hover:text-brand-600 transition-colors">Gabin Ice Bar - Double Choco</h4>
+            <span class="text-xs font-black text-brand-600 whitespace-nowrap">Rp 8.000</span>
+          </div>
+          <div id="card-rating-gabin-double-choco" class="mb-1.5 empty:hidden"></div>
+          <p class="text-[11px] text-stone-500 leading-relaxed line-clamp-2 mb-3">
+            Fla cokelat pekat ganda dengan lelehan choco chips di antara biskuit gabin renyah.
+          </p>
+        </div>
+        <div class="pt-2 border-t border-stone-100 flex items-center justify-between" onclick="event.stopPropagation()">
+          <span class="text-[10px] text-stone-400 font-medium">Satuan / pcs</span>
+          <div id="card-action-gabin-double-choco" class="flex items-center"></div>
+        </div>
+      </div>
+
+      <div id="card-gabin-strawberry" data-id="gabin-strawberry" data-category="gabin" data-bestseller="false"
+        data-search="gabin ice bar - strawberry"
+        class="product-card group relative bg-white rounded-2xl p-3 border border-stone-200 shadow-xs flex flex-col justify-between transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-lg hover:border-brand-300">
+        <div onclick="openProductDetailModal('gabin-strawberry')" class="cursor-pointer select-none">
+          <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-gradient-to-tr from-rose-600 via-pink-500 to-rose-400 mb-3 flex items-center justify-center">
+            <img src="img/Strawberry.webp" alt="Gabin Ice Bar - Strawberry" width="400" height="300"
+              loading="eager" decoding="async"
+              class="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+              onerror="this.remove()" />
+            <div class="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/50 to-transparent pointer-events-none"></div>
+            <span class="absolute top-2 left-2 bg-rose-100 text-rose-800 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs z-10">Fruity Segar</span>
+            <div id="card-stock-badge-gabin-strawberry" class="absolute top-2 right-2 z-10 empty:hidden"></div>
+            <div id="card-badge-gabin-strawberry"></div>
+          </div>
+          <div class="flex items-start justify-between gap-1 mb-1">
+            <h4 class="font-bold text-stone-900 text-sm leading-tight group-hover:text-brand-600 transition-colors">Gabin Ice Bar - Strawberry</h4>
+            <span class="text-xs font-black text-brand-600 whitespace-nowrap">Rp 8.000</span>
+          </div>
+          <div id="card-rating-gabin-strawberry" class="mb-1.5 empty:hidden"></div>
+          <p class="text-[11px] text-stone-500 leading-relaxed line-clamp-2 mb-3">
+            Fla stroberi manis asam segar buah alami, dingin sejuk menyegarkan harimu.
+          </p>
+        </div>
+        <div class="pt-2 border-t border-stone-100 flex items-center justify-between" onclick="event.stopPropagation()">
+          <span class="text-[10px] text-stone-400 font-medium">Satuan / pcs</span>
+          <div id="card-action-gabin-strawberry" class="flex items-center"></div>
+        </div>
+      </div>
+
+      <div id="card-gabin-vanilla-oreo" data-id="gabin-vanilla-oreo" data-category="gabin" data-bestseller="true"
+        data-search="gabin ice bar - vanilla oreo"
+        class="product-card group relative bg-white rounded-2xl p-3 border border-stone-200 shadow-xs flex flex-col justify-between transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-lg hover:border-brand-300">
+        <div onclick="openProductDetailModal('gabin-vanilla-oreo')" class="cursor-pointer select-none">
+          <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-gradient-to-tr from-slate-800 via-stone-700 to-slate-600 mb-3 flex items-center justify-center">
+            <img src="img/vanilla oreo.webp" alt="Gabin Ice Bar - Vanilla Oreo" width="400" height="300"
+              loading="eager" decoding="async"
+              class="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+              onerror="this.remove()" />
+            <div class="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/50 to-transparent pointer-events-none"></div>
+            <span class="absolute top-2 left-2 bg-slate-200 text-slate-800 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs z-10">Favorit Anak</span>
+            <span class="absolute bottom-2 left-2 bg-amber-400 text-amber-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-xs z-10 inline-flex items-center gap-0.5">
+              <span>⭐</span><span>Terlaris</span>
+            </span>
+            <div id="card-stock-badge-gabin-vanilla-oreo" class="absolute top-2 right-2 z-10 empty:hidden"></div>
+            <div id="card-badge-gabin-vanilla-oreo"></div>
+          </div>
+          <div class="flex items-start justify-between gap-1 mb-1">
+            <h4 class="font-bold text-stone-900 text-sm leading-tight group-hover:text-brand-600 transition-colors">Gabin Ice Bar - Vanilla Oreo</h4>
+            <span class="text-xs font-black text-brand-600 whitespace-nowrap">Rp 8.000</span>
+          </div>
+          <div id="card-rating-gabin-vanilla-oreo" class="mb-1.5 empty:hidden"></div>
+          <p class="text-[11px] text-stone-500 leading-relaxed line-clamp-2 mb-3">
+            Fla vanila wangi lembut bertabur remahan biskuit Oreo asli yang renyah legit.
+          </p>
+        </div>
+        <div class="pt-2 border-t border-stone-100 flex items-center justify-between" onclick="event.stopPropagation()">
+          <span class="text-[10px] text-stone-400 font-medium">Satuan / pcs</span>
+          <div id="card-action-gabin-vanilla-oreo" class="flex items-center"></div>
+        </div>
+      </div>
+
+      <div id="card-gabin-matcha-regal" data-id="gabin-matcha-regal" data-category="gabin" data-bestseller="true"
+        data-search="gabin ice bar - matcha regal"
+        class="product-card group relative bg-white rounded-2xl p-3 border border-stone-200 shadow-xs flex flex-col justify-between transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-lg hover:border-brand-300">
+        <div onclick="openProductDetailModal('gabin-matcha-regal')" class="cursor-pointer select-none">
+          <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-gradient-to-tr from-emerald-800 via-teal-700 to-emerald-600 mb-3 flex items-center justify-center">
+            <img src="img/Matcha regal.webp" alt="Gabin Ice Bar - Matcha Regal" width="400" height="300"
+              loading="eager" decoding="async"
+              class="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+              onerror="this.remove()" />
+            <div class="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/50 to-transparent pointer-events-none"></div>
+            <span class="absolute top-2 left-2 bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs z-10">Signature</span>
+            <span class="absolute bottom-2 left-2 bg-amber-400 text-amber-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-xs z-10 inline-flex items-center gap-0.5">
+              <span>⭐</span><span>Terlaris</span>
+            </span>
+            <div id="card-stock-badge-gabin-matcha-regal" class="absolute top-2 right-2 z-10 empty:hidden"></div>
+            <div id="card-badge-gabin-matcha-regal"></div>
+          </div>
+          <div class="flex items-start justify-between gap-1 mb-1">
+            <h4 class="font-bold text-stone-900 text-sm leading-tight group-hover:text-brand-600 transition-colors">Gabin Ice Bar - Matcha Regal</h4>
+            <span class="text-xs font-black text-brand-600 whitespace-nowrap">Rp 8.000</span>
+          </div>
+          <div id="card-rating-gabin-matcha-regal" class="mb-1.5 empty:hidden"></div>
+          <p class="text-[11px] text-stone-500 leading-relaxed line-clamp-2 mb-3">
+            Matcha otentik wangi khas Jepang dipadu remahan biskuit Marie Regal gurih.
+          </p>
+        </div>
+        <div class="pt-2 border-t border-stone-100 flex items-center justify-between" onclick="event.stopPropagation()">
+          <span class="text-[10px] text-stone-400 font-medium">Satuan / pcs</span>
+          <div id="card-action-gabin-matcha-regal" class="flex items-center"></div>
+        </div>
+      </div>
     </div>
 
     <!-- EMPTY STATE FOR SEARCH -->

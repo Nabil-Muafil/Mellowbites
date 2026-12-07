@@ -499,7 +499,7 @@ function buildProductCardHtml(product, idx) {
               height="300"
               loading="${idx < 4 ? 'eager' : 'lazy'}"
               fetchpriority="${idx === 0 ? 'high' : 'auto'}"
-              decoding="async"
+              decoding="${idx === 0 ? 'sync' : 'async'}"
               class="absolute inset-0 w-full h-full ${useLogoContain ? 'object-contain p-3 bg-[#fbf6ea]' : 'object-cover'} transition-transform duration-300 group-hover:scale-105 ${!isAvail ? 'grayscale-[60%]' : ''}"
               onerror="this.remove()"
             />
@@ -546,7 +546,7 @@ function buildProductCardHtml(product, idx) {
     `;
 }
 
-// 7. Inisialisasi Kartu Produk SEKALI SAJA (Foto Tidak Pernah Di-render Ulang)
+// 7. Inisialisasi Kartu Produk (Pertahankan <img> LCP Statis / Eksisting Tanpa Re-decode)
 function initProductGrid() {
   const grid = document.getElementById('productGrid');
   if (!grid) return;
@@ -567,7 +567,55 @@ function initProductGrid() {
   `;
   const mamboHtml = mamboProducts.map((product, idx) => buildProductCardHtml(product, gabinProducts.length + idx)).join('');
 
-  grid.innerHTML = gabinHtml + mamboDividerHtml + mamboHtml;
+  // Simpan referensi <img> yang sudah ada agar gambar LCP tidak berkedip atau di-decode ulang
+  const existingCardsById = new Map();
+  grid.querySelectorAll('.product-card[data-id]').forEach(cardEl => {
+    existingCardsById.set(cardEl.dataset.id, cardEl);
+  });
+
+  const tempContainer = document.createElement('div');
+  tempContainer.innerHTML = gabinHtml + mamboDividerHtml + mamboHtml;
+
+  const orderedProducts = [...gabinProducts, ...mamboProducts];
+  const existingOrder = Array.from(grid.querySelectorAll('.product-card[data-id]')).map(el => el.dataset.id);
+  const nextOrder = orderedProducts.map(p => String(p.id));
+  const isSameFullOrder = existingOrder.length === nextOrder.length && existingOrder.every((id, i) => id === nextOrder[i]);
+
+  if (isSameFullOrder) {
+    // Perbarui konten kartu yang sudah ada tanpa menghapus node <img> jika URL gambar sama
+    orderedProducts.forEach(product => {
+      const existingCard = existingCardsById.get(String(product.id));
+      const freshCard = tempContainer.querySelector(`#card-${CSS.escape(String(product.id))}`) ||
+        Array.from(tempContainer.querySelectorAll('.product-card')).find(el => el.dataset.id === String(product.id));
+      if (!existingCard || !freshCard) return;
+
+      const existingImg = existingCard.querySelector('img');
+      const nextImageUrl = getProductImageUrl(product);
+      if (existingImg && existingImg.getAttribute('src') === nextImageUrl) {
+        const freshImg = freshCard.querySelector('img');
+        if (freshImg && freshImg.parentNode) {
+          freshImg.parentNode.replaceChild(existingImg, freshImg);
+        }
+      }
+      existingCard.replaceWith(freshCard);
+    });
+  } else {
+    // Kasus initial load dari 4 kartu static shell atau perubahan daftar produk
+    const fragment = document.createDocumentFragment();
+    Array.from(tempContainer.children).forEach(node => {
+      if (node.classList && node.classList.contains('product-card')) {
+        const pid = node.dataset.id;
+        const existingCard = existingCardsById.get(pid);
+        const existingImg = existingCard ? existingCard.querySelector('img') : null;
+        const freshImg = node.querySelector('img');
+        if (existingImg && freshImg && existingImg.getAttribute('src') === freshImg.getAttribute('src')) {
+          freshImg.parentNode.replaceChild(existingImg, freshImg);
+        }
+      }
+      fragment.appendChild(node);
+    });
+    grid.replaceChildren(fragment);
+  }
 
   PRODUCTS.forEach(p => updateProductCardState(p.id));
   updateDynamicVariantCounts();
@@ -1936,12 +1984,23 @@ function syncCategoryIndicatorPosition(options = {}) {
     return;
   }
 
+  // Kelompokkan semua pembacaan layout DOM terlebih dahulu sebelum menulis style (cegah forced reflow)
+  const btnWidth = activeBtn.offsetWidth;
+  const btnHeight = activeBtn.offsetHeight;
+  const btnLeft = activeBtn.offsetLeft;
+  const btnTop = activeBtn.offsetTop;
+  const scroller = scrollContainer || container;
+  const shouldScrollIntoView = options.scrollIntoView !== false && scroller.scrollWidth > scroller.clientWidth + 2;
+  const targetScrollLeft = shouldScrollIntoView
+    ? Math.max(0, btnLeft - (scroller.clientWidth - btnWidth) / 2)
+    : 0;
+
   container.classList.add('has-pill-indicator');
 
   const applyBounds = () => {
-    indicator.style.width = `${activeBtn.offsetWidth}px`;
-    indicator.style.height = `${activeBtn.offsetHeight}px`;
-    indicator.style.transform = `translate3d(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px, 0)`;
+    indicator.style.width = `${btnWidth}px`;
+    indicator.style.height = `${btnHeight}px`;
+    indicator.style.transform = `translate3d(${btnLeft}px, ${btnTop}px, 0)`;
     indicator.style.opacity = '1';
   };
 
@@ -1954,11 +2013,9 @@ function syncCategoryIndicatorPosition(options = {}) {
     applyBounds();
   }
 
-  const scroller = scrollContainer || container;
-  if (options.scrollIntoView !== false && scroller.scrollWidth > scroller.clientWidth + 2) {
-    const targetScrollLeft = activeBtn.offsetLeft - (scroller.clientWidth - activeBtn.offsetWidth) / 2;
+  if (shouldScrollIntoView) {
     scroller.scrollTo({
-      left: Math.max(0, targetScrollLeft),
+      left: targetScrollLeft,
       behavior: options.immediate ? 'auto' : 'smooth'
     });
   }
