@@ -59,12 +59,12 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
   <style>
-    @media print {
-      @page {
-        size: 58mm auto;
-        margin: 0mm;
-      }
+    @page {
+      size: 58mm auto;
+      margin: 0mm;
+    }
 
+    @media print {
       html,
       body {
         position: static !important;
@@ -515,15 +515,37 @@
 
         <!-- RINGKASAN OMZET, JUMLAH TERJUAL & REKAP PACKING -->
         <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold text-stone-500">Filter Periode Rekap & Omzet</span>
-            <div class="inline-flex rounded-xl bg-stone-200/80 p-0.5 text-[11px] font-bold">
-              <button type="button" id="btnStatToday" onclick="setOrderStatPeriod('today')"
-                class="px-2.5 py-1 rounded-lg bg-white text-brand-600 shadow-2xs transition">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="adminOrderDateDisplay" class="text-[11px] font-bold text-stone-500">Filter Tanggal Rekap &amp; Omzet</label>
+            <div class="flex items-center gap-1.5 w-full sm:w-auto">
+              <div id="adminOrderDateWrap"
+                class="relative flex items-center flex-1 sm:flex-initial rounded-xl bg-white border border-stone-200 shadow-2xs focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-200 transition">
+                <input type="text" id="adminOrderDateDisplay" inputmode="numeric" maxlength="10"
+                  placeholder="dd/mm/yyyy" autocomplete="off"
+                  oninput="onAdminOrderDateTextInput(this)"
+                  onblur="onAdminOrderDateTextBlur(this)"
+                  onkeydown="if (event.key === 'Enter') { event.preventDefault(); onAdminOrderDateTextBlur(this); }"
+                  aria-label="Pilih tanggal riwayat pesanan (dd/mm/yyyy)"
+                  class="w-full sm:w-[118px] pl-3 pr-9 py-1.5 bg-transparent text-stone-800 text-xs font-bold focus:outline-none">
+                <div class="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg hover:bg-stone-100 flex items-center justify-center text-stone-500 transition"
+                  title="Pilih dari kalender">
+                  <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                  <input type="date" id="adminOrderDateFilter" onchange="onAdminOrderDateChange(this.value)"
+                    onclick="openAdminDateCalendarPicker(this)"
+                    style="min-height: 0;"
+                    aria-label="Buka kalender tanggal riwayat pesanan"
+                    class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                </div>
+              </div>
+              <button type="button" id="btnOrderDateToday" onclick="setAdminOrderDateToToday()"
+                class="px-2.5 py-1.5 rounded-xl bg-brand-50 text-brand-700 border border-brand-200 text-[11px] font-bold hover:bg-brand-100 transition whitespace-nowrap">
                 Hari Ini
               </button>
-              <button type="button" id="btnStatAll" onclick="setOrderStatPeriod('all')"
-                class="px-2.5 py-1 rounded-lg text-stone-600 hover:text-stone-900 transition">
+              <button type="button" id="btnOrderDateAll" onclick="clearAdminOrderDateFilter()"
+                class="px-2.5 py-1.5 rounded-xl bg-white text-stone-600 border border-stone-200 text-[11px] font-bold hover:bg-stone-50 transition whitespace-nowrap">
                 Semua
               </button>
             </div>
@@ -961,7 +983,7 @@
           <div>
             <label for="newProdStock" class="block font-bold text-stone-700 mb-1">Stok Awal *</label>
             <input type="number" id="newProdStock" required value="10" min="0" step="1"
-              oninput="if(this.value !== '' && Number(this.value) < 0) this.value = 0; const availEl = document.getElementById('newProdAvailable'); if (availEl && this.value !== '') availEl.checked = Number(this.value) > 0;"
+              oninput="syncProductStockAndAvailability(this, 'newProdAvailable')"
               class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500">
           </div>
           <div class="col-span-2 sm:col-span-1">
@@ -1204,7 +1226,7 @@
           <div>
             <label for="editProdStock" class="block font-bold text-stone-700 mb-1">Stok (pcs) *</label>
             <input type="number" id="editProdStock" required min="0" step="1"
-              oninput="if(this.value !== '' && Number(this.value) < 0) this.value = 0; const availEl = document.getElementById('editProdAvailable'); if (availEl && this.value !== '') availEl.checked = Number(this.value) > 0;"
+              oninput="syncProductStockAndAvailability(this, 'editProdAvailable')"
               class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500">
           </div>
           <div class="col-span-2 sm:col-span-1">
@@ -1432,6 +1454,28 @@
     </div>
   </div>
 
+  <!-- TOAST KONFIRMASI STATUS PESANAN (#orderStatusToastOverlay) -->
+  <div id="orderStatusToastOverlay" role="dialog" aria-modal="true" aria-labelledby="orderStatusToastTitle"
+    class="fixed inset-0 z-[65] bg-black/35 backdrop-blur-[1px] opacity-0 pointer-events-none transition-opacity duration-200 flex items-end sm:items-start justify-center p-3 pb-4 sm:pt-12 sm:p-4">
+    <div class="absolute inset-0" onclick="closeOrderStatusToast()"></div>
+    <div id="orderStatusToastCard"
+      class="relative z-10 w-full max-w-sm bg-white rounded-3xl border border-stone-200 shadow-2xl overflow-hidden transform translate-y-4 sm:-translate-y-3 scale-95 transition-all duration-200">
+      <div class="px-4 py-3 bg-stone-50 border-b border-stone-100 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h4 id="orderStatusToastTitle" class="text-xs sm:text-sm font-extrabold text-stone-900 leading-tight">
+            Ubah Status Pesanan
+          </h4>
+          <p id="orderStatusToastSubtitle" class="text-[11px] font-semibold text-stone-500 truncate mt-0.5">-</p>
+        </div>
+        <button type="button" onclick="closeOrderStatusToast()" aria-label="Tutup pilihan status"
+          class="w-7 h-7 rounded-full bg-stone-200/80 hover:bg-stone-300 text-stone-600 flex items-center justify-center text-xs font-bold shrink-0 transition">
+          ✕
+        </button>
+      </div>
+      <div id="orderStatusToastOptions" class="p-3 space-y-2"></div>
+    </div>
+  </div>
+
   <!-- TOAST NOTIFICATION -->
   <div id="adminToast"
     class="fixed top-5 left-1/2 -translate-x-1/2 z-[70] max-w-[90vw] text-center bg-stone-900 text-white text-xs font-semibold px-4 py-2.5 rounded-2xl sm:rounded-full shadow-xl pointer-events-none opacity-0 transition-opacity duration-200">
@@ -1572,6 +1616,7 @@
       // A. Setup Cropper Drag/Touch pada bingkai lingkaran
       initAvatarCropEvents();
       initAudioUnlock();
+      initAdminOrderDateFilter();
 
       // B. Tutup modal yang sedang terbuka jika menekan tombol Escape
       document.addEventListener('keydown', (e) => {
@@ -1585,6 +1630,7 @@
           closeDeleteProductModal();
           closeDeleteReviewModal();
           closeAdminMapModal();
+          closeOrderStatusToast();
         }
       });
 
@@ -2744,6 +2790,17 @@
       }
     }
 
+    function syncProductStockAndAvailability(stockInputEl, availableCheckboxId) {
+      if (!stockInputEl) return;
+      if (stockInputEl.value !== '' && Number(stockInputEl.value) < 0) {
+        stockInputEl.value = 0;
+      }
+      const availEl = document.getElementById(availableCheckboxId);
+      if (availEl && stockInputEl.value !== '') {
+        availEl.checked = Number(stockInputEl.value) > 0;
+      }
+    }
+
     function openAddProductModal() {
       clearPendingProductCrop('add');
       const fileEl = document.getElementById('newProdFile');
@@ -2843,9 +2900,191 @@
 
     let adminOrderStatusFilter = 'all';
     let adminOrderMethodFilter = 'all';
-    let orderStatPeriod = 'today';
+    let selectedOrderDate = '';
     const ORDERS_PER_PAGE = 10;
     let currentOrderPage = 1;
+
+    function getLocalIsoDate(dateInput = new Date()) {
+      const date = dateInput instanceof Date ? dateInput : new Date(dateInput);
+      if (isNaN(date.getTime())) return '';
+      const yyyy = date.getFullYear();
+      const mm = String(date.getMonth() + 1).padStart(2, '0');
+      const dd = String(date.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function isoToDdMmYyyy(isoStr) {
+      if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return '';
+      const [y, m, d] = isoStr.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function parseDdMmYyyyToIso(rawText) {
+      const cleaned = String(rawText || '').trim().replace(/-/g, '/');
+      const match = cleaned.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (!match) return null;
+
+      const day = Number(match[1]);
+      const month = Number(match[2]);
+      const year = Number(match[3]);
+      if (year < 1900 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) {
+        return null;
+      }
+
+      const check = new Date(year, month - 1, day);
+      if (check.getFullYear() !== year || check.getMonth() !== month - 1 || check.getDate() !== day) {
+        return null;
+      }
+
+      return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+
+    function formatIsoDateLabel(isoStr) {
+      return isoToDdMmYyyy(isoStr);
+    }
+
+    function isOrderOnDate(order, targetIsoDate) {
+      if (!targetIsoDate) return true;
+      if (!order || !order.created_at) return false;
+      return getLocalIsoDate(order.created_at) === targetIsoDate;
+    }
+
+    function openAdminDateCalendarPicker(dateEl) {
+      try {
+        if (dateEl && typeof dateEl.showPicker === 'function') {
+          dateEl.showPicker();
+        }
+      } catch (_) { }
+    }
+
+    function updateAdminOrderDateUI() {
+      const dateWrap = document.getElementById('adminOrderDateWrap');
+      const dateDisplay = document.getElementById('adminOrderDateDisplay');
+      const dateInput = document.getElementById('adminOrderDateFilter');
+      const btnToday = document.getElementById('btnOrderDateToday');
+      const btnAll = document.getElementById('btnOrderDateAll');
+      const todayIso = getLocalIsoDate();
+      const displayValue = isoToDdMmYyyy(selectedOrderDate);
+
+      if (dateInput && dateInput.value !== selectedOrderDate) {
+        dateInput.value = selectedOrderDate;
+      }
+      if (dateDisplay && dateDisplay.value !== displayValue) {
+        dateDisplay.value = displayValue;
+      }
+
+      if (dateWrap) {
+        const isCustomDate = Boolean(selectedOrderDate && selectedOrderDate !== todayIso);
+        dateWrap.className = isCustomDate
+          ? 'relative flex items-center flex-1 sm:flex-initial rounded-xl bg-brand-50/60 border border-brand-400 text-brand-800 shadow-2xs focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-200 transition'
+          : 'relative flex items-center flex-1 sm:flex-initial rounded-xl bg-white border border-stone-200 text-stone-800 shadow-2xs focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-200 transition';
+      }
+
+      if (btnToday) {
+        const isToday = selectedOrderDate === todayIso;
+        btnToday.className = isToday
+          ? 'px-2.5 py-1.5 rounded-xl bg-brand-500 text-white border border-brand-500 text-[11px] font-bold shadow-2xs transition whitespace-nowrap'
+          : 'px-2.5 py-1.5 rounded-xl bg-white text-stone-600 border border-stone-200 text-[11px] font-bold hover:bg-stone-50 transition whitespace-nowrap';
+      }
+
+      if (btnAll) {
+        const isAll = !selectedOrderDate;
+        btnAll.className = isAll
+          ? 'px-2.5 py-1.5 rounded-xl bg-brand-500 text-white border border-brand-500 text-[11px] font-bold shadow-2xs transition whitespace-nowrap'
+          : 'px-2.5 py-1.5 rounded-xl bg-white text-stone-600 border border-stone-200 text-[11px] font-bold hover:bg-stone-50 transition whitespace-nowrap';
+      }
+    }
+
+    function initAdminOrderDateFilter() {
+      selectedOrderDate = getLocalIsoDate();
+      updateAdminOrderDateUI();
+    }
+
+    function applyAdminOrderDateFilter(isoDate) {
+      selectedOrderDate = (isoDate || '').trim();
+      currentOrderPage = 1;
+      updateAdminOrderDateUI();
+      updateOrderStats();
+      renderFilteredAdminOrders();
+    }
+
+    function onAdminOrderDateChange(val) {
+      applyAdminOrderDateFilter(val);
+    }
+
+    function onAdminOrderDateTextInput(inputEl) {
+      if (!inputEl) return;
+      const raw = inputEl.value;
+      const digits = raw.replace(/\D/g, '').slice(0, 8);
+      let formatted = digits;
+      if (digits.length > 4) {
+        formatted = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+      } else if (digits.length > 2) {
+        formatted = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+      }
+
+      if (raw !== formatted && !raw.endsWith('/')) {
+        inputEl.value = formatted;
+      }
+
+      if (digits.length === 0) {
+        if (selectedOrderDate !== '') {
+          selectedOrderDate = '';
+          currentOrderPage = 1;
+          const dateInput = document.getElementById('adminOrderDateFilter');
+          if (dateInput) dateInput.value = '';
+          updateAdminOrderDateUI();
+          updateOrderStats();
+          renderFilteredAdminOrders();
+        }
+        return;
+      }
+
+      if (digits.length === 8) {
+        const parsedIso = parseDdMmYyyyToIso(formatted);
+        if (parsedIso) {
+          applyAdminOrderDateFilter(parsedIso);
+        }
+      }
+    }
+
+    function onAdminOrderDateTextBlur(inputEl) {
+      if (!inputEl) return;
+      const val = inputEl.value.trim();
+      if (!val) {
+        clearAdminOrderDateFilter();
+        return;
+      }
+      const parsedIso = parseDdMmYyyyToIso(val);
+      if (parsedIso) {
+        applyAdminOrderDateFilter(parsedIso);
+      } else {
+        inputEl.value = isoToDdMmYyyy(selectedOrderDate);
+        showAdminToast('Format tanggal harus dd/mm/yyyy (contoh: 07/12/2026)');
+      }
+    }
+
+    function setAdminOrderDateToToday() {
+      applyAdminOrderDateFilter(getLocalIsoDate());
+    }
+
+    function clearAdminOrderDateFilter() {
+      applyAdminOrderDateFilter('');
+    }
+
+    function getFilteredAdminOrders(sourceOrders = adminOrdersCache) {
+      const query = (document.getElementById('adminOrderSearch')?.value || '').toLowerCase().trim();
+      return (sourceOrders || []).filter(o => {
+        const matchDate = !selectedOrderDate || isOrderOnDate(o, selectedOrderDate);
+        const matchStatus = adminOrderStatusFilter === 'all' || o.status === adminOrderStatusFilter;
+        const matchMethod = adminOrderMethodFilter === 'all' || o.order_method === adminOrderMethodFilter;
+        const matchQuery = !query ||
+          (o.customer_name || '').toLowerCase().includes(query) ||
+          (o.order_number || '').toLowerCase().includes(query) ||
+          (o.customer_phone || '').toLowerCase().includes(query);
+        return matchDate && matchStatus && matchMethod && matchQuery;
+      });
+    }
 
     function setAdminOrderMethodFilter(method) {
       adminOrderMethodFilter = method;
@@ -2873,8 +3112,7 @@
 
       const pendingOrders = (adminOrdersCache || []).filter(o => {
         if (o.status === 'Selesai' || o.status === 'Dibatalkan') return false;
-        if (orderStatPeriod === 'today') return isOrderCreatedToday(o);
-        return true;
+        return isOrderOnDate(o, selectedOrderDate);
       });
 
       const variantTotals = {};
@@ -2907,33 +3145,6 @@
           <span class="px-1.5 py-0.2 rounded-md bg-brand-500 text-white font-extrabold text-[10px]">${qty}</span>
         </span>
       `).join('');
-    }
-
-    function isOrderCreatedToday(order) {
-      if (!order || !order.created_at) return false;
-      const todayStr = new Date().toLocaleDateString('id-ID');
-      const orderDateStr = new Date(order.created_at).toLocaleDateString('id-ID');
-      return orderDateStr === todayStr;
-    }
-
-    function setOrderStatPeriod(period) {
-      orderStatPeriod = period;
-      currentOrderPage = 1;
-
-      const btnToday = document.getElementById('btnStatToday');
-      const btnAll = document.getElementById('btnStatAll');
-
-      if (btnToday && btnAll) {
-        btnToday.className = period === 'today'
-          ? 'px-2.5 py-1 rounded-lg bg-white text-brand-600 shadow-2xs transition'
-          : 'px-2.5 py-1 rounded-lg text-stone-600 hover:text-stone-900 transition';
-        btnAll.className = period === 'all'
-          ? 'px-2.5 py-1 rounded-lg bg-white text-brand-600 shadow-2xs transition'
-          : 'px-2.5 py-1 rounded-lg text-stone-600 hover:text-stone-900 transition';
-      }
-
-      updateOrderStats();
-      renderFilteredAdminOrders();
     }
 
     function setAdminOrderFilter(status) {
@@ -3078,22 +3289,16 @@
     function renderFilteredAdminOrders() {
       const container = document.getElementById('adminOrderList');
       const query = (document.getElementById('adminOrderSearch')?.value || '').toLowerCase().trim();
-
-      const filtered = (adminOrdersCache || []).filter(o => {
-        const matchPeriod = orderStatPeriod === 'all' || isOrderCreatedToday(o);
-        const matchStatus = adminOrderStatusFilter === 'all' || o.status === adminOrderStatusFilter;
-        const matchMethod = adminOrderMethodFilter === 'all' || o.order_method === adminOrderMethodFilter;
-        const matchQuery = !query ||
-          (o.customer_name || '').toLowerCase().includes(query) ||
-          (o.order_number || '').toLowerCase().includes(query) ||
-          (o.customer_phone || '').toLowerCase().includes(query);
-        return matchPeriod && matchStatus && matchMethod && matchQuery;
-      });
+      const filtered = getFilteredAdminOrders(adminOrdersCache);
 
       if (filtered.length === 0) {
-        const emptyMsg = orderStatPeriod === 'today' && !query && adminOrderStatusFilter === 'all' && adminOrderMethodFilter === 'all'
-          ? 'Belum ada pesanan masuk untuk hari ini.'
-          : 'Tidak ada pesanan yang cocok dengan filter/pencarian.';
+        let emptyMsg = 'Tidak ada pesanan yang cocok dengan filter/pencarian.';
+        if (selectedOrderDate && !query && adminOrderStatusFilter === 'all' && adminOrderMethodFilter === 'all') {
+          const todayIso = getLocalIsoDate();
+          emptyMsg = selectedOrderDate === todayIso
+            ? 'Belum ada pesanan masuk untuk hari ini.'
+            : `Belum ada pesanan masuk pada tanggal ${formatIsoDateLabel(selectedOrderDate)}.`;
+        }
         container.innerHTML = `<div class="bg-white p-8 rounded-2xl border border-stone-200 text-center text-xs text-stone-400">${emptyMsg}</div>`;
         renderAdminOrderPagination(0, 0);
         return;
@@ -3120,12 +3325,20 @@
         const { displayPhone, waUrl: waCustomerUrl } = getCustomerContactInfo(o);
 
         const selectColorClass = isDone
-          ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+          ? 'bg-emerald-100 text-emerald-800 border-emerald-300 hover:bg-emerald-200/70'
           : isCancelled
-            ? 'bg-rose-100 text-rose-800 border-rose-300'
+            ? 'bg-rose-100 text-rose-800 border-rose-300 hover:bg-rose-200/70'
             : isProcessing
-              ? 'bg-sky-100 text-sky-800 border-sky-300'
-              : 'bg-amber-100 text-amber-800 border-amber-300';
+              ? 'bg-sky-100 text-sky-800 border-sky-300 hover:bg-sky-200/70'
+              : 'bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-200/70';
+
+        const statusBadgeLabel = isDone
+          ? '✅ Selesai'
+          : isCancelled
+            ? '❌ Dibatalkan'
+            : isProcessing
+              ? '🛵 Diproses / Diantar'
+              : '⏳ Menunggu Konfirmasi';
 
         return `
        <div class="bg-white p-3.5 rounded-2xl border border-stone-200 shadow-2xs space-y-2 text-xs">
@@ -3139,17 +3352,19 @@
              ${displayPhone ? `<p class="text-[11px] font-semibold text-stone-500 mt-0.5 font-mono">📱 ${escapeHtml(displayPhone)}</p>` : ''}
            </div>
 
-           <!-- Dropdown Status Hemat Ruang -->
-           <select
+           <!-- Trigger Toast Pilihan Status Pesanan -->
+           <button
+             type="button"
              aria-label="Ubah status pesanan ${escapeHtml(o.order_number)}"
-             onchange="updateOrderStatus('${safeIdAttr}', this.value)"
-             class="max-w-full px-2.5 py-1.5 sm:py-1 rounded-full text-[11px] font-extrabold border cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-300 shrink-0 transition ${selectColorClass}"
+             aria-haspopup="dialog"
+             onclick="openOrderStatusToast('${safeIdAttr}')"
+             class="max-w-full inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-full text-[11px] font-extrabold border cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-300 shrink-0 transition active:scale-95 ${selectColorClass}"
            >
-             <option value="Menunggu Konfirmasi" ${!isProcessing && !isDone && !isCancelled ? 'selected' : ''}>⏳ Menunggu Konfirmasi</option>
-             <option value="Diproses / Diantar" ${isProcessing ? 'selected' : ''}>🛵 Diproses / Diantar</option>
-             <option value="Selesai" ${isDone ? 'selected' : ''}>✅ Selesai</option>
-             <option value="Dibatalkan" ${isCancelled ? 'selected' : ''}>${isCancelled ? '❌ Dibatalkan' : '❌ Batalkan Pesanan'}</option>
-           </select>
+             <span>${statusBadgeLabel}</span>
+             <svg class="w-3 h-3 opacity-75 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" />
+             </svg>
+           </button>
          </div>
 
          <p class="text-[11px] text-stone-700 bg-stone-50 p-2 rounded-xl border border-stone-100">
@@ -3216,8 +3431,7 @@
 
       const filteredOrders = (adminOrdersCache || []).filter(o => {
         if (o.status !== 'Selesai') return false;
-        if (orderStatPeriod === 'today') return isOrderCreatedToday(o);
-        return true;
+        return isOrderOnDate(o, selectedOrderDate);
       });
 
       let totalRevenue = 0;
@@ -3797,6 +4011,116 @@
           throw new Error(`Gagal mengurangi stok ${prod.name}: ${updErr.message}`);
         }
       }
+    }
+
+    const ORDER_STATUS_OPTIONS = [
+      {
+        value: 'Menunggu Konfirmasi',
+        label: 'Menunggu Konfirmasi',
+        desc: 'Pesanan baru masuk, belum dikonfirmasi',
+        icon: '⏳',
+        iconBg: 'bg-amber-100 text-amber-700',
+        activeClass: 'border-amber-400 bg-amber-50/90 ring-2 ring-amber-200/80',
+        badgeClass: 'bg-amber-200/80 text-amber-900'
+      },
+      {
+        value: 'Diproses / Diantar',
+        label: 'Diproses / Diantar',
+        desc: 'Pesanan sedang disiapkan atau diantar',
+        icon: '🛵',
+        iconBg: 'bg-sky-100 text-sky-700',
+        activeClass: 'border-sky-400 bg-sky-50/90 ring-2 ring-sky-200/80',
+        badgeClass: 'bg-sky-200/80 text-sky-900'
+      },
+      {
+        value: 'Selesai',
+        label: 'Selesai',
+        desc: 'Pesanan diterima pembeli & masuk omzet',
+        icon: '✅',
+        iconBg: 'bg-emerald-100 text-emerald-700',
+        activeClass: 'border-emerald-400 bg-emerald-50/90 ring-2 ring-emerald-200/80',
+        badgeClass: 'bg-emerald-200/80 text-emerald-900'
+      },
+      {
+        value: 'Dibatalkan',
+        label: 'Batalkan Pesanan',
+        activeLabel: 'Dibatalkan',
+        desc: 'Batalkan pesanan & kembalikan stok',
+        icon: '❌',
+        iconBg: 'bg-rose-100 text-rose-700',
+        activeClass: 'border-rose-400 bg-rose-50/90 ring-2 ring-rose-200/80',
+        badgeClass: 'bg-rose-200/80 text-rose-900'
+      }
+    ];
+
+    let activeOrderStatusToastId = null;
+
+    function openOrderStatusToast(orderId) {
+      const order = (adminOrdersCache || []).find(o => String(o.id) === String(orderId));
+      if (!order) {
+        showAdminToast('Data pesanan tidak ditemukan');
+        return;
+      }
+
+      const overlay = document.getElementById('orderStatusToastOverlay');
+      const card = document.getElementById('orderStatusToastCard');
+      const subtitleEl = document.getElementById('orderStatusToastSubtitle');
+      const optionsEl = document.getElementById('orderStatusToastOptions');
+      if (!overlay || !card || !optionsEl) return;
+
+      activeOrderStatusToastId = order.id;
+      const currentStatus = order.status || 'Menunggu Konfirmasi';
+
+      if (subtitleEl) {
+        subtitleEl.textContent = `${order.order_number || '-'} • ${order.customer_name || 'Pelanggan'}`;
+      }
+
+      optionsEl.innerHTML = ORDER_STATUS_OPTIONS.map((opt, idx) => {
+        const isCurrent = opt.value === currentStatus;
+        const label = isCurrent && opt.activeLabel ? opt.activeLabel : opt.label;
+        return `
+          <button type="button" onclick="selectOrderStatusFromToast(${idx})"
+            class="w-full p-2.5 rounded-2xl border text-left flex items-center gap-3 transition active:scale-[0.99] ${isCurrent
+            ? opt.activeClass
+            : 'border-stone-200 bg-white hover:bg-stone-50 hover:border-stone-300'
+          }">
+            <span class="w-9 h-9 rounded-xl ${opt.iconBg} flex items-center justify-center text-base shrink-0 shadow-2xs" aria-hidden="true">${opt.icon}</span>
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-extrabold text-stone-900 leading-tight">${escapeHtml(label)}</p>
+              <p class="text-[10px] text-stone-500 mt-0.5 leading-snug">${escapeHtml(opt.desc)}</p>
+            </div>
+            ${isCurrent
+            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${opt.badgeClass} shrink-0">Aktif ✓</span>`
+            : `<span class="text-stone-300 text-sm font-bold shrink-0" aria-hidden="true">›</span>`
+          }
+          </button>
+        `;
+      }).join('');
+
+      overlay.classList.remove('opacity-0', 'pointer-events-none');
+      overlay.classList.add('opacity-100');
+      card.classList.remove('translate-y-4', 'sm:-translate-y-3', 'scale-95');
+      card.classList.add('translate-y-0', 'scale-100');
+    }
+
+    function closeOrderStatusToast() {
+      const overlay = document.getElementById('orderStatusToastOverlay');
+      const card = document.getElementById('orderStatusToastCard');
+      activeOrderStatusToastId = null;
+      if (!overlay || !card) return;
+
+      overlay.classList.add('opacity-0', 'pointer-events-none');
+      overlay.classList.remove('opacity-100');
+      card.classList.add('translate-y-4', 'sm:-translate-y-3', 'scale-95');
+      card.classList.remove('translate-y-0', 'scale-100');
+    }
+
+    function selectOrderStatusFromToast(optionIndex) {
+      const targetOrderId = activeOrderStatusToastId;
+      const selectedOpt = ORDER_STATUS_OPTIONS[optionIndex];
+      closeOrderStatusToast();
+      if (!targetOrderId || !selectedOpt) return;
+      updateOrderStatus(targetOrderId, selectedOpt.value);
     }
 
     async function updateOrderStatus(orderId, newStatus) {
@@ -4383,8 +4707,16 @@
         return;
       }
 
-      const isTodayOnly = orderStatPeriod === 'today';
-      showAdminToast(isTodayOnly ? 'Menyiapkan rekap Excel hari ini...' : 'Menyiapkan rekap Excel semua penjualan...');
+      const dateLabel = selectedOrderDate ? formatIsoDateLabel(selectedOrderDate) : 'Semua Tanggal';
+      const statusLabel = adminOrderStatusFilter === 'all' ? 'Semua Status' : adminOrderStatusFilter;
+      const methodLabel = adminOrderMethodFilter === 'all'
+        ? 'Semua Metode'
+        : (adminOrderMethodFilter === 'pickup' ? 'Ambil Sendiri' : 'Delivery (Antar)');
+      const searchQueryText = (document.getElementById('adminOrderSearch')?.value || '').trim();
+
+      showAdminToast(selectedOrderDate
+        ? `Menyiapkan rekap Excel (${dateLabel})...`
+        : 'Menyiapkan rekap Excel sesuai filter...');
 
       try {
         const { data, error } = await sbClient
@@ -4397,12 +4729,10 @@
           return;
         }
 
-        const filteredData = isTodayOnly
-          ? data.filter(o => isOrderCreatedToday(o))
-          : data;
+        const filteredData = getFilteredAdminOrders(data);
 
         if (filteredData.length === 0) {
-          showAdminToast('Tidak ada data penjualan hari ini untuk diunduh');
+          showAdminToast('Tidak ada riwayat pesanan yang cocok dengan filter untuk diunduh');
           return;
         }
 
@@ -4410,14 +4740,18 @@
         let grandTotalItems = 0;
 
         const now = new Date();
-        const nowStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-        const periodLabel = isTodayOnly
-          ? `Hari Ini (${now.toLocaleDateString('id-ID')})`
-          : 'Semua Penjualan';
+        const nowStr = getLocalIsoDate(now);
+
+        const sheetTitle = selectedOrderDate
+          ? `REKAP PESANAN (${dateLabel.toUpperCase()}) - MELLOWBITES`
+          : 'REKAP PESANAN (SEMUA TANGGAL) - MELLOWBITES';
 
         const sheetData = [
-          [isTodayOnly ? 'REKAP PENJUALAN HARI INI - MELLOWBITES' : 'REKAP SEMUA PENJUALAN - MELLOWBITES'],
-          ['Periode Rekap:', periodLabel],
+          [sheetTitle],
+          ['Tanggal Filter:', dateLabel],
+          ['Filter Status:', statusLabel],
+          ['Filter Metode:', methodLabel],
+          ...(searchQueryText ? [['Kata Kunci:', searchQueryText]] : []),
           ['Waktu Ekspor:', now.toLocaleString('id-ID')],
           [],
           [
@@ -4440,8 +4774,9 @@
           const itemsDetail = items
             .map(i => `${i.name} (${i.qty}x)`)
             .join(', ');
+          const fallbackPcs = items.reduce((sum, i) => sum + Number(i.qty || 0), 0);
 
-          const totalPcs = Number(o.total_items || 0);
+          const totalPcs = Number(o.total_items || fallbackPcs || 0);
           const totalPrice = Number(o.total_price || 0);
           grandTotalItems += totalPcs;
           grandTotalNominal += totalPrice;
@@ -4470,7 +4805,7 @@
         sheetData.push([]);
         sheetData.push([
           '',
-          isTodayOnly ? 'TOTAL HARI INI:' : 'TOTAL KESELURUHAN:',
+          selectedOrderDate ? `TOTAL (${dateLabel}):` : 'TOTAL HASIL FILTER:',
           '',
           '',
           '',
@@ -4482,9 +4817,9 @@
           ''
         ]);
 
-        const filePrefix = isTodayOnly
-          ? `Rekap-Penjualan-Hari-Ini-Mellowbites-${nowStr}`
-          : `Rekap-Semua-Penjualan-Mellowbites-${nowStr}`;
+        const filePrefix = selectedOrderDate
+          ? `Rekap-Penjualan-Mellowbites-${selectedOrderDate}`
+          : `Rekap-Penjualan-Mellowbites-${nowStr}`;
 
         if (typeof XLSX !== 'undefined') {
           const wb = XLSX.utils.book_new();
@@ -4504,9 +4839,10 @@
             { wch: 16 }
           ];
 
-          XLSX.utils.book_append_sheet(wb, ws, isTodayOnly ? 'Rekap Hari Ini' : 'Semua Penjualan');
+          const sheetName = selectedOrderDate ? `Rekap ${selectedOrderDate}` : 'Semua Tanggal';
+          XLSX.utils.book_append_sheet(wb, ws, sheetName);
           XLSX.writeFile(wb, `${filePrefix}.xlsx`);
-          showAdminToast(isTodayOnly ? 'Excel rekap hari ini (.xlsx) berhasil diunduh!' : 'Excel semua penjualan (.xlsx) berhasil diunduh!');
+          showAdminToast(`Excel ${selectedOrderDate ? dateLabel : 'hasil filter'} (.xlsx) berhasil diunduh!`);
         } else {
           const escapeCsv = (val) => {
             if (val === null || val === undefined) return '""';
@@ -4519,7 +4855,7 @@
           link.download = `${filePrefix}.csv`;
           link.click();
           URL.revokeObjectURL(link.href);
-          showAdminToast(isTodayOnly ? 'Rekap hari ini (.csv) berhasil diunduh!' : 'Rekap semua penjualan (.csv) berhasil diunduh!');
+          showAdminToast(`Rekap ${selectedOrderDate ? dateLabel : 'hasil filter'} (.csv) berhasil diunduh!`);
         }
       } catch (err) {
         console.error('Gagal ekspor ke excel:', err);
