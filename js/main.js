@@ -5336,4 +5336,31 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   setInterval(updateStoreStatus, 30000);
+
+  // Tombol Kembali ke Atas (muncul saat pelanggan mencapai footer)
+  const btnBackToTop = document.getElementById('btnBackToTop');
+  const mainFooter = document.querySelector('footer');
+  if (btnBackToTop && mainFooter) {
+    btnBackToTop.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    if ('IntersectionObserver' in window) {
+      const footerObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              btnBackToTop.classList.remove('opacity-0', 'translate-y-3', 'pointer-events-none');
+              btnBackToTop.classList.add('opacity-100', 'translate-y-0');
+            } else {
+              btnBackToTop.classList.add('opacity-0', 'translate-y-3', 'pointer-events-none');
+              btnBackToTop.classList.remove('opacity-100', 'translate-y-0');
+            }
+          });
+        },
+        { threshold: 0.05 }
+      );
+      footerObserver.observe(mainFooter);
+    }
+  }
 });
