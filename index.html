@@ -252,7 +252,7 @@
             </span>
           </div>
           <p class="text-[11px] sm:text-xs text-stone-500 font-medium truncate mt-0.5">
-            Biskuit Renyah, Fla Creamy Lumer ❄️
+            Sweetness in Every Bites
           </p>
         </div>
       </div>
@@ -302,23 +302,27 @@
       </div>
 
       <!-- Categories Pills -->
-      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1.5 pb-2 px-0.5 text-xs font-semibold">
-        <button type="button" id="catAllBtn" onclick="setCategory('all', this)"
-          class="cat-pill active px-3.5 py-1.5 rounded-full whitespace-nowrap">
-          Semua Menu
-        </button>
-        <button type="button" id="catGabinBtn" onclick="setCategory('gabin', this)"
-          class="cat-pill px-3.5 py-1.5 rounded-full whitespace-nowrap">
-          🥪 Gabin Ice Bar
-        </button>
-        <button type="button" id="catMamboBtn" onclick="setCategory('mambo', this)"
-          class="cat-pill px-3.5 py-1.5 rounded-full whitespace-nowrap">
-          🍧 Es Mambo
-        </button>
-        <button type="button" id="catBestSellerBtn" onclick="setCategory('bestseller', this)"
-          class="cat-pill px-3.5 py-1.5 rounded-full whitespace-nowrap">
-          ⭐ Best Seller
-        </button>
+      <div id="categoryPillsScroll" class="overflow-x-auto no-scrollbar pt-1.5 pb-2 px-0.5">
+        <div id="categoryPillsContainer"
+          class="relative inline-flex items-center gap-2 min-w-full text-xs font-semibold">
+          <div id="catPillIndicator" aria-hidden="true" class="cat-pill-indicator"></div>
+          <button type="button" id="catAllBtn" onclick="setCategory('all', this)" aria-pressed="true"
+            class="cat-pill active px-3.5 py-1.5 rounded-full whitespace-nowrap">
+            Semua Menu
+          </button>
+          <button type="button" id="catGabinBtn" onclick="setCategory('gabin', this)" aria-pressed="false"
+            class="cat-pill px-3.5 py-1.5 rounded-full whitespace-nowrap">
+            🥪 Gabin Ice Bar
+          </button>
+          <button type="button" id="catMamboBtn" onclick="setCategory('mambo', this)" aria-pressed="false"
+            class="cat-pill px-3.5 py-1.5 rounded-full whitespace-nowrap">
+            🍧 Es Mambo
+          </button>
+          <button type="button" id="catBestSellerBtn" onclick="setCategory('bestseller', this)" aria-pressed="false"
+            class="cat-pill px-3.5 py-1.5 rounded-full whitespace-nowrap">
+            ⭐ Best Seller
+          </button>
+        </div>
       </div>
     </div>
   </header>
@@ -418,7 +422,7 @@
     </div>
 
     <!-- CATALOG HEADER -->
-    <div class="flex items-center justify-between mb-3 px-0.5">
+    <div id="catalogHeader" class="flex items-center justify-between mb-3 px-0.5">
       <div>
         <h3 class="font-extrabold text-stone-900 text-base flex items-center gap-1.5">
           <span>Katalog Menu Mellowbites</span>

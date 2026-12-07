@@ -25,11 +25,32 @@ body {
   scrollbar-width: none;
 }
 
-/* Category Pill Styling with Active & Hover states */
+/* Category Pill Styling with Active, Hover & Smooth Scrollspy Indicator */
+.cat-pill-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: 9999px;
+  background-color: #c2410c;
+  box-shadow: 0 4px 14px -2px rgba(194, 65, 12, 0.4);
+  opacity: 0;
+  will-change: transform, width;
+  transition:
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease;
+}
+
 .cat-pill {
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  z-index: 2;
+  transition: color 0.25s ease, background-color 0.25s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
   cursor: pointer;
   border: 1px solid transparent;
+  font-weight: 700;
   -webkit-user-select: none;
   user-select: none;
 }
@@ -56,13 +77,31 @@ body {
   font-weight: 700;
   box-shadow: 0 4px 14px -2px rgba(194, 65, 12, 0.4);
   border-color: #c2410c;
-  transform: translateY(-1px) scale(1.04);
+}
+
+.has-pill-indicator .cat-pill.active {
+  background-color: transparent;
+  box-shadow: none;
+  border-color: transparent;
+  transition: color 0.25s ease, background-color 0s linear, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .cat-pill.active:hover {
   background-color: #c2410c;
   /* brand-600 */
   box-shadow: 0 6px 16px -2px rgba(194, 65, 12, 0.45);
+}
+
+.has-pill-indicator .cat-pill.active:hover {
+  background-color: transparent;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cat-pill-indicator,
+  .cat-pill {
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Subtle micro-animations */

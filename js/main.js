@@ -226,7 +226,11 @@ let storeSyncChannel = null;
 
 let cart = {};
 let currentCategory = 'all';
+let activeSpyCategory = 'all';
 let searchQuery = '';
+let scrollSpyInitialized = false;
+let scrollSpyRafId = null;
+let suppressScrollSpyUntil = 0;
 let selectedOrderMethod = 'pickup'; // 'pickup' | 'delivery'
 let selectedPaymentMethod = 'qris'; // 'qris' | 'tunai'
 let qrisProofFile = null;
@@ -552,10 +556,13 @@ function initProductGrid() {
 
   const gabinHtml = gabinProducts.map((product, idx) => buildProductCardHtml(product, idx)).join('');
   const mamboDividerHtml = `
-    <div id="mamboSectionDivider" class="hidden col-span-full flex items-center gap-3 my-1.5 px-1" aria-label="Kategori Es Mambo">
-      <div class="h-px flex-1 bg-stone-200"></div>
-      <span class="text-xs font-extrabold tracking-wide text-stone-500 whitespace-nowrap select-none">—— Es Mambo ——</span>
-      <div class="h-px flex-1 bg-stone-200"></div>
+    <div id="mamboSectionDivider" class="hidden col-span-full flex items-center gap-3 my-4 pt-2 pb-0.5 px-0.5 scroll-mt-36" aria-label="Kategori Es Mambo">
+      <div class="h-[2px] flex-1 bg-gradient-to-r from-stone-200 via-brand-300 to-brand-500 rounded-full"></div>
+      <div class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-gradient-to-r from-brand-50 to-amber-50 border border-brand-300 shadow-sm">
+        <span class="text-sm leading-none" aria-hidden="true">🍧</span>
+        <span class="text-xs sm:text-sm font-black tracking-wider uppercase text-brand-700 whitespace-nowrap select-none">Es Mambo</span>
+      </div>
+      <div class="h-[2px] flex-1 bg-gradient-to-l from-stone-200 via-brand-300 to-brand-500 rounded-full"></div>
     </div>
   `;
   const mamboHtml = mamboProducts.map((product, idx) => buildProductCardHtml(product, gabinProducts.length + idx)).join('');
@@ -573,6 +580,9 @@ function updateDynamicVariantCounts() {
   const catAllBtn = document.getElementById('catAllBtn');
   if (catAllBtn) {
     catAllBtn.textContent = total > 0 ? `Semua Menu (${total})` : 'Semua Menu';
+  }
+  if (typeof syncCategoryIndicatorPosition === 'function') {
+    syncCategoryIndicatorPosition({ immediate: true, scrollIntoView: false });
   }
 
   const totalVariantBadge = document.getElementById('totalVariantBadge');
@@ -989,6 +999,10 @@ function applyFilters() {
       emptyState.classList.add('hidden');
       emptyState.classList.remove('flex');
     }
+  }
+
+  if (currentCategory === 'all' && typeof scheduleCategoryScrollSpyUpdate === 'function') {
+    scheduleCategoryScrollSpyUpdate();
   }
 }
 
@@ -1898,12 +1912,170 @@ function confirmResetCart() {
   closeCartModal();
 }
 
-// 13. Filter Kategori & Pencarian
+// 13. Filter Kategori, Scrollspy & Pencarian
+function getCategoryButtonByKey(cat) {
+  const buttonIdMap = {
+    all: 'catAllBtn',
+    gabin: 'catGabinBtn',
+    mambo: 'catMamboBtn',
+    bestseller: 'catBestSellerBtn'
+  };
+  const id = buttonIdMap[cat] || 'catAllBtn';
+  return document.getElementById(id);
+}
+
+function syncCategoryIndicatorPosition(options = {}) {
+  const scrollContainer = document.getElementById('categoryPillsScroll');
+  const container = document.getElementById('categoryPillsContainer');
+  const indicator = document.getElementById('catPillIndicator');
+  if (!container || !indicator) return;
+
+  const activeBtn = container.querySelector('.cat-pill.active');
+  if (!activeBtn) {
+    indicator.style.opacity = '0';
+    return;
+  }
+
+  container.classList.add('has-pill-indicator');
+
+  const applyBounds = () => {
+    indicator.style.width = `${activeBtn.offsetWidth}px`;
+    indicator.style.height = `${activeBtn.offsetHeight}px`;
+    indicator.style.transform = `translate3d(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px, 0)`;
+    indicator.style.opacity = '1';
+  };
+
+  if (options.immediate) {
+    indicator.style.transition = 'none';
+    applyBounds();
+    void indicator.offsetWidth;
+    indicator.style.transition = '';
+  } else {
+    applyBounds();
+  }
+
+  const scroller = scrollContainer || container;
+  if (options.scrollIntoView !== false && scroller.scrollWidth > scroller.clientWidth + 2) {
+    const targetScrollLeft = activeBtn.offsetLeft - (scroller.clientWidth - activeBtn.offsetWidth) / 2;
+    scroller.scrollTo({
+      left: Math.max(0, targetScrollLeft),
+      behavior: options.immediate ? 'auto' : 'smooth'
+    });
+  }
+}
+
+function setActiveCategoryPill(cat, btnElement, options = {}) {
+  const targetBtn = btnElement || getCategoryButtonByKey(cat);
+  document.querySelectorAll('.cat-pill').forEach(btn => {
+    const isTarget = btn === targetBtn;
+    btn.classList.toggle('active', isTarget);
+    btn.setAttribute('aria-pressed', isTarget ? 'true' : 'false');
+  });
+  activeSpyCategory = cat;
+  syncCategoryIndicatorPosition(options);
+}
+
+function updateCategoryScrollSpy() {
+  if (currentCategory !== 'all') return;
+  if (Date.now() < suppressScrollSpyUntil) return;
+
+  const headerEl = document.querySelector('header');
+  const headerBottom = headerEl ? headerEl.getBoundingClientRect().bottom : 130;
+  const visibleViewportHeight = Math.max(180, window.innerHeight - headerBottom);
+  const triggerY = headerBottom + Math.min(160, visibleViewportHeight * 0.28);
+  const scrollY = window.scrollY || window.pageYOffset || 0;
+
+  const firstVisibleGabin = document.querySelector('.product-card[data-category="gabin"]:not(.hidden)');
+  const firstVisibleMambo = document.querySelector('.product-card[data-category="mambo"]:not(.hidden)');
+  const mamboDivider = document.getElementById('mamboSectionDivider');
+  const mamboAnchor = (mamboDivider && !mamboDivider.classList.contains('hidden')) ? mamboDivider : firstVisibleMambo;
+
+  const isNearBottom = scrollY > 20 && (window.innerHeight + scrollY) >= (document.documentElement.scrollHeight - 48);
+  const isMamboInViewport = Boolean(firstVisibleMambo && firstVisibleMambo.getBoundingClientRect().top < (window.innerHeight - 60));
+
+  let nextVisualCat = 'all';
+  if (mamboAnchor && (mamboAnchor.getBoundingClientRect().top <= triggerY || (isNearBottom && isMamboInViewport))) {
+    nextVisualCat = 'mambo';
+  } else if (firstVisibleGabin && scrollY > 24 && firstVisibleGabin.getBoundingClientRect().top <= triggerY) {
+    nextVisualCat = 'gabin';
+  }
+
+  if (nextVisualCat !== activeSpyCategory) {
+    setActiveCategoryPill(nextVisualCat);
+  }
+}
+
+function scheduleCategoryScrollSpyUpdate() {
+  if (scrollSpyRafId !== null) return;
+  scrollSpyRafId = window.requestAnimationFrame(() => {
+    scrollSpyRafId = null;
+    updateCategoryScrollSpy();
+  });
+}
+
+function initCategoryScrollSpy() {
+  syncCategoryIndicatorPosition({ immediate: true, scrollIntoView: false });
+
+  if (scrollSpyInitialized) {
+    scheduleCategoryScrollSpyUpdate();
+    return;
+  }
+  scrollSpyInitialized = true;
+
+  window.addEventListener('scroll', () => {
+    scheduleCategoryScrollSpyUpdate();
+  }, { passive: true });
+
+  window.addEventListener('resize', () => {
+    syncCategoryIndicatorPosition({ immediate: true, scrollIntoView: false });
+    scheduleCategoryScrollSpyUpdate();
+  }, { passive: true });
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      syncCategoryIndicatorPosition({ immediate: true, scrollIntoView: false });
+    }).catch(() => {});
+  }
+
+  scheduleCategoryScrollSpyUpdate();
+}
+
+function scrollToCatalogTopIfNeeded(targetTop = 'catalog') {
+  const scrollY = window.scrollY || window.pageYOffset || 0;
+  if (targetTop === 'page') {
+    if (scrollY > 12) {
+      suppressScrollSpyUntil = Date.now() + 650;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.setTimeout(scheduleCategoryScrollSpyUpdate, 700);
+    }
+    return;
+  }
+
+  const catalogHeader = document.getElementById('catalogHeader') || document.getElementById('productGrid');
+  const headerEl = document.querySelector('header');
+  if (!catalogHeader) return;
+
+  const headerBottom = headerEl ? headerEl.getBoundingClientRect().bottom : 130;
+  const rect = catalogHeader.getBoundingClientRect();
+  if (rect.top < headerBottom + 8) {
+    const destination = Math.max(0, scrollY + rect.top - headerBottom - 12);
+    suppressScrollSpyUntil = Date.now() + 650;
+    window.scrollTo({ top: destination, behavior: 'smooth' });
+    window.setTimeout(scheduleCategoryScrollSpyUpdate, 700);
+  }
+}
+
 function setCategory(cat, btnElement) {
+  const wasCategory = currentCategory;
   currentCategory = cat;
-  document.querySelectorAll('.cat-pill').forEach(btn => btn.classList.remove('active'));
-  if (btnElement) btnElement.classList.add('active');
+  setActiveCategoryPill(cat, btnElement);
   applyFilters();
+
+  if (cat === 'all') {
+    scrollToCatalogTopIfNeeded('page');
+  } else if (wasCategory !== cat) {
+    scrollToCatalogTopIfNeeded('catalog');
+  }
 }
 
 function handleSearch(val) {
@@ -1929,10 +2101,9 @@ function clearSearch() {
   if (clearBtn) clearBtn.classList.add('hidden');
 
   currentCategory = 'all';
-  document.querySelectorAll('.cat-pill').forEach((btn, idx) => {
-    btn.classList.toggle('active', idx === 0);
-  });
+  setActiveCategoryPill('all');
   applyFilters();
+  scrollToCatalogTopIfNeeded('page');
 }
 
 function getTodayWIBIso() {
@@ -5022,6 +5193,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 1. Render UI & Product Grid langsung secara instan (FCP & LCP optimal tanpa jeda database)
   initProductGrid();
+  initCategoryScrollSpy();
   updateUI();
   updateStoreStatus();
   initPwaUI();
