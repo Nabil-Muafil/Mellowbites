@@ -650,6 +650,39 @@
           </div>
         </div>
 
+        <!-- BAR AKSI KLOTER PENGANTARAN (MUNCUL JIKA ADA DELIVERY AKTIF) -->
+        <div id="deliveryBatchActionBar"
+          class="hidden bg-gradient-to-r from-sky-50 via-white to-amber-50 p-3.5 rounded-2xl border border-sky-200/80 shadow-2xs space-y-2.5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm" aria-hidden="true">🛵</span>
+                <h3 class="font-extrabold text-xs sm:text-sm text-stone-900">Kloter Pengantaran Aktif</h3>
+                <span id="deliveryBatchCountBadge"
+                  class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-100 text-sky-800 border border-sky-200/80">
+                  0 Titik
+                </span>
+              </div>
+              <p class="text-[11px] text-stone-500 mt-0.5">
+                Urutkan rute kurir dari terdekat ke terjauh atau kabari seluruh pembeli kloter ini.
+              </p>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap sm:shrink-0">
+              <button type="button" id="btnOpenBatchRoute" onclick="openBatchDeliveryRoute()"
+                class="flex-1 sm:flex-initial px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-[11px] shadow-2xs active:scale-95 transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+                <span>🗺️</span>
+                <span id="btnOpenBatchRouteLabel">Buka Rute Kurir (0 Titik)</span>
+              </button>
+              <button type="button" id="btnOpenBatchWaModal" onclick="openBatchDeliveryWaModal()"
+                class="flex-1 sm:flex-initial px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shadow-2xs active:scale-95 transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+                <span>📢</span>
+                <span>Kabari Pembeli Kloter Ini</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
         <div id="adminOrderList" class="space-y-2.5">
           <div class="text-center py-8 text-xs text-stone-400">Memuat data pesanan...</div>
         </div>
@@ -1331,6 +1364,57 @@
         <button type="button" id="btnApplyProductCrop" onclick="applyProductCrop()"
           class="flex-1 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-extrabold text-xs shadow-sm active:scale-95 transition">
           ✓ Gunakan Foto (.webp)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL BROADCAST WA KLOTER PENGANTARAN -->
+  <div id="batchDeliveryWaModal"
+    class="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="absolute inset-0" onclick="closeBatchDeliveryWaModal()"></div>
+    <div
+      class="relative z-10 bg-white w-full max-w-lg max-h-[90vh] flex flex-col rounded-3xl shadow-2xl border border-stone-200 overflow-hidden">
+      <!-- Header Modal -->
+      <div class="px-5 py-4 border-b border-stone-200/80 bg-gradient-to-r from-brand-50/70 via-white to-emerald-50/60 flex items-start justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h3 class="font-extrabold text-sm sm:text-base text-stone-900">📢 Kabari Pembeli Kloter Ini</h3>
+            <span id="batchWaModalCountBadge"
+              class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
+              0 Pembeli
+            </span>
+          </div>
+          <p class="text-[11px] text-stone-500 mt-0.5">
+            Kirim pesan WhatsApp satu per satu ke pembeli yang masuk kloter pengantaran aktif.
+          </p>
+        </div>
+        <button type="button" onclick="closeBatchDeliveryWaModal()" aria-label="Tutup modal kloter pengantaran"
+          class="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 text-xs font-bold transition shrink-0">✕</button>
+      </div>
+
+      <!-- Aksi Massal Status -->
+      <div class="px-5 py-3 bg-stone-50 border-b border-stone-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
+        <span class="text-[11px] text-stone-600 font-semibold">
+          Siap berangkat? Perbarui status seluruh pesanan kloter:
+        </span>
+        <button type="button" id="btnBatchMarkDelivered" onclick="markBatchOrdersAsDelivered()"
+          class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-[11px] shadow-2xs active:scale-95 transition flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed">
+          <span>🛵</span>
+          <span>Ubah Semua Status ke Diantar</span>
+        </button>
+      </div>
+
+      <!-- Daftar Pembeli -->
+      <div id="batchDeliveryWaList" class="p-4 sm:p-5 overflow-y-auto space-y-2.5 flex-1">
+        <p class="text-xs text-stone-400 text-center py-6">Memuat daftar pembeli...</p>
+      </div>
+
+      <!-- Footer Modal -->
+      <div class="px-5 py-3 border-t border-stone-200/80 bg-stone-50 flex items-center justify-end shrink-0">
+        <button type="button" onclick="closeBatchDeliveryWaModal()"
+          class="px-4 py-2 rounded-xl bg-stone-200/80 hover:bg-stone-300/80 text-stone-700 font-bold text-xs transition">
+          Tutup
         </button>
       </div>
     </div>
@@ -3072,18 +3156,33 @@
       applyAdminOrderDateFilter('');
     }
 
+    function getOrderStatusSortPriority(status) {
+      const normalized = status || 'Menunggu Konfirmasi';
+      if (normalized === 'Menunggu Konfirmasi' || normalized === 'Pending') return 1;
+      if (normalized === 'Diproses / Diantar') return 2;
+      if (normalized === 'Selesai') return 3;
+      if (normalized === 'Dibatalkan') return 4;
+      return 5;
+    }
+
     function getFilteredAdminOrders(sourceOrders = adminOrdersCache) {
       const query = (document.getElementById('adminOrderSearch')?.value || '').toLowerCase().trim();
-      return (sourceOrders || []).filter(o => {
-        const matchDate = !selectedOrderDate || isOrderOnDate(o, selectedOrderDate);
-        const matchStatus = adminOrderStatusFilter === 'all' || o.status === adminOrderStatusFilter;
-        const matchMethod = adminOrderMethodFilter === 'all' || o.order_method === adminOrderMethodFilter;
-        const matchQuery = !query ||
-          (o.customer_name || '').toLowerCase().includes(query) ||
-          (o.order_number || '').toLowerCase().includes(query) ||
-          (o.customer_phone || '').toLowerCase().includes(query);
-        return matchDate && matchStatus && matchMethod && matchQuery;
-      });
+      return (sourceOrders || [])
+        .filter(o => {
+          const matchDate = !selectedOrderDate || isOrderOnDate(o, selectedOrderDate);
+          const matchStatus = adminOrderStatusFilter === 'all' || o.status === adminOrderStatusFilter;
+          const matchMethod = adminOrderMethodFilter === 'all' || o.order_method === adminOrderMethodFilter;
+          const matchQuery = !query ||
+            (o.customer_name || '').toLowerCase().includes(query) ||
+            (o.order_number || '').toLowerCase().includes(query) ||
+            (o.customer_phone || '').toLowerCase().includes(query);
+          return matchDate && matchStatus && matchMethod && matchQuery;
+        })
+        .sort((a, b) => {
+          const prioDiff = getOrderStatusSortPriority(a.status) - getOrderStatusSortPriority(b.status);
+          if (prioDiff !== 0) return prioDiff;
+          return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+        });
     }
 
     function setAdminOrderMethodFilter(method) {
@@ -3286,7 +3385,265 @@
       return { displayPhone, waUrl, waRawUrl };
     }
 
+    // --- 7b. Kloter Pengantaran Tunggal (Multi-Titik Google Maps & Broadcast WA) ---
+    const notifiedBatchOrderIds = new Set();
+
+    function calculateHaversineDistanceKm(lat1, lng1, lat2, lng2) {
+      const toRad = deg => (deg * Math.PI) / 180;
+      const R = 6371; // Radius bumi (km)
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    }
+
+    function getActiveDeliveryBatchOrders() {
+      const activeOrders = [];
+      for (const order of (adminOrdersCache || [])) {
+        if (!isOrderOnDate(order, selectedOrderDate)) continue;
+        if (order.order_method !== 'delivery') continue;
+
+        const status = order.status || 'Menunggu Konfirmasi';
+        const isActiveStatus =
+          status === 'Menunggu Konfirmasi' ||
+          status === 'Pending' ||
+          status === 'Diproses / Diantar';
+        if (!isActiveStatus) continue;
+
+        const loc = parseDeliveryInfo(order.delivery_address);
+        if (!loc || !loc.coords || !Number.isFinite(loc.coords.lat) || !Number.isFinite(loc.coords.lng)) {
+          continue;
+        }
+
+        const distanceKm = calculateHaversineDistanceKm(
+          STORE_COORDS.lat,
+          STORE_COORDS.lng,
+          loc.coords.lat,
+          loc.coords.lng
+        );
+
+        activeOrders.push({
+          order,
+          loc,
+          distanceKm
+        });
+      }
+
+      // Urutkan dari jarak terdekat ke terjauh dari titik toko
+      activeOrders.sort((a, b) => a.distanceKm - b.distanceKm);
+      return activeOrders;
+    }
+
+    function renderDeliveryBatchBar() {
+      const bar = document.getElementById('deliveryBatchActionBar');
+      const countBadge = document.getElementById('deliveryBatchCountBadge');
+      const routeLabel = document.getElementById('btnOpenBatchRouteLabel');
+      if (!bar) return;
+
+      const batchOrders = getActiveDeliveryBatchOrders();
+      const count = batchOrders.length;
+
+      if (count === 0) {
+        bar.classList.add('hidden');
+        return;
+      }
+
+      bar.classList.remove('hidden');
+      if (countBadge) countBadge.textContent = `${count} Titik`;
+      if (routeLabel) routeLabel.textContent = `Buka Rute Kurir (${count} Titik)`;
+    }
+
+    function openBatchDeliveryRoute() {
+      const batchOrders = getActiveDeliveryBatchOrders();
+      if (batchOrders.length === 0) {
+        showAdminToast('Tidak ada pesanan delivery aktif dengan koordinat lokasi');
+        return;
+      }
+
+      const origin = `${STORE_COORDS.lat},${STORE_COORDS.lng}`;
+      const farthest = batchOrders[batchOrders.length - 1];
+      const destination = `${farthest.loc.coords.lat},${farthest.loc.coords.lng}`;
+
+      // Maksimal 9 waypoints sebelum destination (batas URL Google Maps Directions)
+      const waypointEntries = batchOrders.slice(0, -1).slice(0, 9);
+      const waypointsStr = waypointEntries
+        .map(item => `${item.loc.coords.lat},${item.loc.coords.lng}`)
+        .join('|');
+
+      let mapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}&travelmode=driving`;
+      if (waypointsStr) {
+        mapsUrl += `&waypoints=${encodeURIComponent(waypointsStr)}`;
+      }
+
+      if (batchOrders.length > 10) {
+        showAdminToast('Menampilkan 9 titik singgah + 1 tujuan terjauh sesuai batas Google Maps');
+      }
+
+      window.open(mapsUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    function openBatchDeliveryWaModal() {
+      const modal = document.getElementById('batchDeliveryWaModal');
+      if (!modal) return;
+
+      renderBatchDeliveryWaList();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeBatchDeliveryWaModal() {
+      const modal = document.getElementById('batchDeliveryWaModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderBatchDeliveryWaList() {
+      const listEl = document.getElementById('batchDeliveryWaList');
+      const countBadge = document.getElementById('batchWaModalCountBadge');
+      const btnMarkAll = document.getElementById('btnBatchMarkDelivered');
+      if (!listEl) return;
+
+      const batchOrders = getActiveDeliveryBatchOrders();
+      if (countBadge) countBadge.textContent = `${batchOrders.length} Pembeli`;
+
+      if (batchOrders.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-stone-400 text-center py-6">Tidak ada pesanan delivery aktif pada kloter ini.</p>`;
+        if (btnMarkAll) btnMarkAll.disabled = true;
+        return;
+      }
+
+      const hasUnmarkedAsDelivering = batchOrders.some(item => (item.order.status || 'Menunggu Konfirmasi') !== 'Diproses / Diantar');
+      if (btnMarkAll) {
+        btnMarkAll.disabled = !hasUnmarkedAsDelivering;
+      }
+
+      listEl.innerHTML = batchOrders.map((item, idx) => {
+        const o = item.order;
+        const safeIdAttr = escapeAttr(String(o.id));
+        const isNotified = notifiedBatchOrderIds.has(String(o.id));
+        const waPhone = toWhatsAppPhone(o.customer_phone);
+        const status = o.status || 'Menunggu Konfirmasi';
+        const isDelivering = status === 'Diproses / Diantar';
+        const distLabel = `${item.distanceKm.toFixed(1)} km`;
+
+        return `
+          <div class="p-3 rounded-2xl border ${isNotified ? 'border-emerald-200 bg-emerald-50/40' : 'border-stone-200 bg-white'} shadow-2xs flex items-start justify-between gap-3 transition">
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="w-5 h-5 rounded-full bg-stone-100 text-stone-700 text-[10px] font-extrabold inline-flex items-center justify-center shrink-0">${idx + 1}</span>
+                <span class="font-extrabold text-xs text-stone-900 truncate">${escapeHtml(o.customer_name || 'Pelanggan')}</span>
+                <span class="font-mono font-bold text-[10px] text-brand-600">#${escapeHtml(o.order_number || '-')}</span>
+                <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-stone-100 text-stone-600">${distLabel}</span>
+              </div>
+              <p class="text-[11px] text-stone-500 line-clamp-2 leading-snug">
+                📍 ${escapeHtml(item.loc.cleanAddress || '-')}
+              </p>
+              <div class="flex items-center gap-1.5 flex-wrap pt-0.5">
+                <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold ${isDelivering ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-800'}">
+                  ${isDelivering ? '🛵 Diproses / Diantar' : '⏳ Menunggu Konfirmasi'}
+                </span>
+                ${isNotified ? `
+                  <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-100 text-emerald-800">
+                    ✅ Sudah Dikabari
+                  </span>
+                ` : ''}
+              </div>
+            </div>
+
+            <div class="shrink-0 pt-0.5">
+              ${waPhone ? `
+                <button type="button" onclick="sendBatchOrderWa('${safeIdAttr}')"
+                  class="px-3 py-2 rounded-xl font-bold text-[11px] transition active:scale-95 whitespace-nowrap ${isNotified
+                    ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300'
+                    : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs'
+                  }">
+                  ${isNotified ? '✅ Kirim Ulang' : '💬 Kirim WA'}
+                </button>
+              ` : `
+                <span class="inline-block px-2.5 py-1.5 rounded-xl bg-stone-100 text-stone-400 text-[10px] font-bold">
+                  No. HP Kosong
+                </span>
+              `}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function sendBatchOrderWa(orderId) {
+      const order = (adminOrdersCache || []).find(o => String(o.id) === String(orderId));
+      if (!order) {
+        showAdminToast('Data pesanan tidak ditemukan');
+        return;
+      }
+
+      const waPhone = toWhatsAppPhone(order.customer_phone);
+      if (!waPhone) {
+        showAdminToast('Nomor WhatsApp pembeli tidak valid');
+        return;
+      }
+
+      const customerName = (order.customer_name || 'Kak').trim();
+      const orderNumber = (order.order_number || '-').trim();
+      const message = `Halo Kak ${customerName}! \u{1F44B} Pesanan Mellowbites kamu (*#${orderNumber}*) sudah masuk kloter pengantaran dan *sedang meluncur* ke lokasi ya \u{1F6F5}\u{1F4A8} Mohon ditunggu dan stand by ya Kak biar esnya tetap aman & dingin \u{2744}\u{FE0F} Terima kasih!`;
+      const waUrl = `https://api.whatsapp.com/send?phone=${waPhone}&text=${encodeURIComponent(message)}`;
+
+      notifiedBatchOrderIds.add(String(order.id));
+      renderBatchDeliveryWaList();
+
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    async function markBatchOrdersAsDelivered() {
+      const batchOrders = getActiveDeliveryBatchOrders();
+      const idsToUpdate = batchOrders
+        .filter(item => (item.order.status || 'Menunggu Konfirmasi') !== 'Diproses / Diantar')
+        .map(item => item.order.id);
+
+      if (idsToUpdate.length === 0) {
+        showAdminToast('Semua pesanan di kloter ini sudah berstatus Diproses / Diantar');
+        return;
+      }
+
+      const btn = document.getElementById('btnBatchMarkDelivered');
+      const originalHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>⏳</span><span>Memperbarui...</span>';
+      }
+
+      try {
+        const { error } = await sbClient
+          .from('orders')
+          .update({ status: 'Diproses / Diantar' })
+          .in('id', idsToUpdate);
+
+        if (error) {
+          showAdminToast('Gagal mengubah status kloter: ' + error.message);
+          return;
+        }
+
+        await loadAdminOrders();
+        renderBatchDeliveryWaList();
+        showAdminToast(`Berhasil mengubah ${idsToUpdate.length} pesanan ke status Diproses / Diantar`);
+      } finally {
+        if (btn) {
+          btn.innerHTML = originalHtml;
+          const remaining = getActiveDeliveryBatchOrders().some(
+            item => (item.order.status || 'Menunggu Konfirmasi') !== 'Diproses / Diantar'
+          );
+          btn.disabled = !remaining;
+        }
+      }
+    }
+
     function renderFilteredAdminOrders() {
+      renderDeliveryBatchBar();
       const container = document.getElementById('adminOrderList');
       const query = (document.getElementById('adminOrderSearch')?.value || '').toLowerCase().trim();
       const filtered = getFilteredAdminOrders(adminOrdersCache);
