@@ -3849,9 +3849,9 @@
       adminOrdersCache = data;
       updateOrderStats();
 
-      const pendingCount = data.filter(o => o.status === 'Menunggu Konfirmasi').length;
-      if (pendingCount > 0) {
-        badge.textContent = pendingCount;
+      const activeCount = data.filter(o => o.status !== 'Selesai' && o.status !== 'Dibatalkan').length;
+      if (activeCount > 0) {
+        badge.textContent = activeCount;
         badge.classList.remove('hidden');
       } else {
         badge.classList.add('hidden');
