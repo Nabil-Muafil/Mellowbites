@@ -98,6 +98,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .cat-pill-indicator,
   .cat-pill {
     transition-duration: 0.01ms !important;

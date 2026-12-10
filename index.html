@@ -55,11 +55,32 @@
 
   <!-- Critical Inline CSS (Above-the-Fold) -->
   <style>
-    html { scroll-behavior: smooth; overflow-x: hidden; overflow-x: clip; }
-    body { -webkit-tap-highlight-color: transparent; overflow-x: hidden; overflow-x: clip; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .product-card { content-visibility: auto; contain-intrinsic-size: auto 260px; contain: layout style; }
+    html {
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+      overflow-x: clip;
+    }
+
+    body {
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+      overflow-x: clip;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .product-card {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 260px;
+      contain: layout style;
+    }
   </style>
 
   <!-- Compiled Tailwind CSS (Static & Minified) -->
@@ -67,7 +88,9 @@
 
   <!-- External Stylesheet (Non-blocking) -->
   <link rel="preload" as="style" href="css/style.css" onload="this.onload=null;this.rel='stylesheet'">
-  <noscript><link rel="stylesheet" href="css/style.css"></noscript>
+  <noscript>
+    <link rel="stylesheet" href="css/style.css">
+  </noscript>
 
   <!-- html2canvas CDN for Digital Receipt Image Export (Deferred) -->
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
@@ -457,21 +480,28 @@
         data-search="gabin ice bar - double choco"
         class="product-card group relative bg-white rounded-2xl p-3 border border-stone-200 shadow-xs flex flex-col justify-between transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-lg hover:border-brand-300">
         <div onclick="openProductDetailModal('gabin-double-choco')" class="cursor-pointer select-none">
-          <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-gradient-to-tr from-amber-950 via-amber-800 to-amber-700 mb-3 flex items-center justify-center">
-            <img src="img/Double Choco.webp" alt="Gabin Ice Bar - Double Choco" width="400" height="300"
-              loading="eager" fetchpriority="high" decoding="sync"
+          <div
+            class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-gradient-to-tr from-amber-950 via-amber-800 to-amber-700 mb-3 flex items-center justify-center">
+            <img src="img/Double Choco.webp" alt="Gabin Ice Bar - Double Choco" width="400" height="300" loading="eager"
+              fetchpriority="high" decoding="sync"
               class="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
               onerror="this.remove()" />
-            <div class="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/50 to-transparent pointer-events-none"></div>
-            <span class="absolute top-2 left-2 bg-amber-100 text-amber-900 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs z-10">Best Seller</span>
-            <span class="absolute bottom-2 left-2 bg-amber-400 text-amber-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-xs z-10 inline-flex items-center gap-0.5">
+            <div
+              class="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/50 to-transparent pointer-events-none">
+            </div>
+            <span
+              class="absolute top-2 left-2 bg-amber-100 text-amber-900 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs z-10">Best
+              Seller</span>
+            <span
+              class="absolute bottom-2 left-2 bg-amber-400 text-amber-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-xs z-10 inline-flex items-center gap-0.5">
               <span>⭐</span><span>Terlaris</span>
             </span>
             <div id="card-stock-badge-gabin-double-choco" class="absolute top-2 right-2 z-10 empty:hidden"></div>
             <div id="card-badge-gabin-double-choco"></div>
           </div>
           <div class="flex items-start justify-between gap-1 mb-1">
-            <h4 class="font-bold text-stone-900 text-sm leading-tight group-hover:text-brand-600 transition-colors">Gabin Ice Bar - Double Choco</h4>
+            <h4 class="font-bold text-stone-900 text-sm leading-tight group-hover:text-brand-600 transition-colors">
+              Gabin Ice Bar - Double Choco</h4>
             <span class="text-xs font-black text-brand-600 whitespace-nowrap">Rp 8.000</span>
           </div>
           <div id="card-rating-gabin-double-choco" class="mb-1.5 empty:hidden"></div>
@@ -489,18 +519,24 @@
         data-search="gabin ice bar - strawberry"
         class="product-card group relative bg-white rounded-2xl p-3 border border-stone-200 shadow-xs flex flex-col justify-between transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-lg hover:border-brand-300">
         <div onclick="openProductDetailModal('gabin-strawberry')" class="cursor-pointer select-none">
-          <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-gradient-to-tr from-rose-600 via-pink-500 to-rose-400 mb-3 flex items-center justify-center">
-            <img src="img/Strawberry.webp" alt="Gabin Ice Bar - Strawberry" width="400" height="300"
-              loading="eager" decoding="async"
+          <div
+            class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-gradient-to-tr from-rose-600 via-pink-500 to-rose-400 mb-3 flex items-center justify-center">
+            <img src="img/Strawberry.webp" alt="Gabin Ice Bar - Strawberry" width="400" height="300" loading="eager"
+              decoding="async"
               class="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
               onerror="this.remove()" />
-            <div class="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/50 to-transparent pointer-events-none"></div>
-            <span class="absolute top-2 left-2 bg-rose-100 text-rose-800 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs z-10">Fruity Segar</span>
+            <div
+              class="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/50 to-transparent pointer-events-none">
+            </div>
+            <span
+              class="absolute top-2 left-2 bg-rose-100 text-rose-800 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs z-10">Fruity
+              Segar</span>
             <div id="card-stock-badge-gabin-strawberry" class="absolute top-2 right-2 z-10 empty:hidden"></div>
             <div id="card-badge-gabin-strawberry"></div>
           </div>
           <div class="flex items-start justify-between gap-1 mb-1">
-            <h4 class="font-bold text-stone-900 text-sm leading-tight group-hover:text-brand-600 transition-colors">Gabin Ice Bar - Strawberry</h4>
+            <h4 class="font-bold text-stone-900 text-sm leading-tight group-hover:text-brand-600 transition-colors">
+              Gabin Ice Bar - Strawberry</h4>
             <span class="text-xs font-black text-brand-600 whitespace-nowrap">Rp 8.000</span>
           </div>
           <div id="card-rating-gabin-strawberry" class="mb-1.5 empty:hidden"></div>
@@ -518,21 +554,28 @@
         data-search="gabin ice bar - vanilla oreo"
         class="product-card group relative bg-white rounded-2xl p-3 border border-stone-200 shadow-xs flex flex-col justify-between transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-lg hover:border-brand-300">
         <div onclick="openProductDetailModal('gabin-vanilla-oreo')" class="cursor-pointer select-none">
-          <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-gradient-to-tr from-slate-800 via-stone-700 to-slate-600 mb-3 flex items-center justify-center">
-            <img src="img/vanilla oreo.webp" alt="Gabin Ice Bar - Vanilla Oreo" width="400" height="300"
-              loading="eager" decoding="async"
+          <div
+            class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-gradient-to-tr from-slate-800 via-stone-700 to-slate-600 mb-3 flex items-center justify-center">
+            <img src="img/vanilla oreo.webp" alt="Gabin Ice Bar - Vanilla Oreo" width="400" height="300" loading="eager"
+              decoding="async"
               class="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
               onerror="this.remove()" />
-            <div class="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/50 to-transparent pointer-events-none"></div>
-            <span class="absolute top-2 left-2 bg-slate-200 text-slate-800 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs z-10">Favorit Anak</span>
-            <span class="absolute bottom-2 left-2 bg-amber-400 text-amber-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-xs z-10 inline-flex items-center gap-0.5">
+            <div
+              class="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/50 to-transparent pointer-events-none">
+            </div>
+            <span
+              class="absolute top-2 left-2 bg-slate-200 text-slate-800 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs z-10">Favorit
+              Anak</span>
+            <span
+              class="absolute bottom-2 left-2 bg-amber-400 text-amber-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-xs z-10 inline-flex items-center gap-0.5">
               <span>⭐</span><span>Terlaris</span>
             </span>
             <div id="card-stock-badge-gabin-vanilla-oreo" class="absolute top-2 right-2 z-10 empty:hidden"></div>
             <div id="card-badge-gabin-vanilla-oreo"></div>
           </div>
           <div class="flex items-start justify-between gap-1 mb-1">
-            <h4 class="font-bold text-stone-900 text-sm leading-tight group-hover:text-brand-600 transition-colors">Gabin Ice Bar - Vanilla Oreo</h4>
+            <h4 class="font-bold text-stone-900 text-sm leading-tight group-hover:text-brand-600 transition-colors">
+              Gabin Ice Bar - Vanilla Oreo</h4>
             <span class="text-xs font-black text-brand-600 whitespace-nowrap">Rp 8.000</span>
           </div>
           <div id="card-rating-gabin-vanilla-oreo" class="mb-1.5 empty:hidden"></div>
@@ -550,21 +593,27 @@
         data-search="gabin ice bar - matcha regal"
         class="product-card group relative bg-white rounded-2xl p-3 border border-stone-200 shadow-xs flex flex-col justify-between transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-lg hover:border-brand-300">
         <div onclick="openProductDetailModal('gabin-matcha-regal')" class="cursor-pointer select-none">
-          <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-gradient-to-tr from-emerald-800 via-teal-700 to-emerald-600 mb-3 flex items-center justify-center">
-            <img src="img/Matcha regal.webp" alt="Gabin Ice Bar - Matcha Regal" width="400" height="300"
-              loading="eager" decoding="async"
+          <div
+            class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-gradient-to-tr from-emerald-800 via-teal-700 to-emerald-600 mb-3 flex items-center justify-center">
+            <img src="img/Matcha regal.webp" alt="Gabin Ice Bar - Matcha Regal" width="400" height="300" loading="eager"
+              decoding="async"
               class="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
               onerror="this.remove()" />
-            <div class="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/50 to-transparent pointer-events-none"></div>
-            <span class="absolute top-2 left-2 bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs z-10">Signature</span>
-            <span class="absolute bottom-2 left-2 bg-amber-400 text-amber-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-xs z-10 inline-flex items-center gap-0.5">
+            <div
+              class="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/50 to-transparent pointer-events-none">
+            </div>
+            <span
+              class="absolute top-2 left-2 bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs z-10">Signature</span>
+            <span
+              class="absolute bottom-2 left-2 bg-amber-400 text-amber-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-xs z-10 inline-flex items-center gap-0.5">
               <span>⭐</span><span>Terlaris</span>
             </span>
             <div id="card-stock-badge-gabin-matcha-regal" class="absolute top-2 right-2 z-10 empty:hidden"></div>
             <div id="card-badge-gabin-matcha-regal"></div>
           </div>
           <div class="flex items-start justify-between gap-1 mb-1">
-            <h4 class="font-bold text-stone-900 text-sm leading-tight group-hover:text-brand-600 transition-colors">Gabin Ice Bar - Matcha Regal</h4>
+            <h4 class="font-bold text-stone-900 text-sm leading-tight group-hover:text-brand-600 transition-colors">
+              Gabin Ice Bar - Matcha Regal</h4>
             <span class="text-xs font-black text-brand-600 whitespace-nowrap">Rp 8.000</span>
           </div>
           <div id="card-rating-gabin-matcha-regal" class="mb-1.5 empty:hidden"></div>
@@ -605,7 +654,8 @@
         <ul class="text-amber-900/90 leading-relaxed space-y-1">
           <li>
             <strong class="text-amber-950">🥪 Gabin Ice Bar:</strong> Simpan di freezer lemari es. Nikmati langsung
-            selagi dingin beku untuk sensasi <em>crispy ice cream sandwich</em>, atau diamkan 2 menit agar flanya semakin
+            selagi dingin beku untuk sensasi <em>crispy ice cream sandwich</em>, atau diamkan 2 menit agar flanya
+            semakin
             lembut &amp; lumer.
           </li>
           <li>
@@ -851,7 +901,8 @@
           class="p-3.5 rounded-2xl bg-gradient-to-r from-sky-50 via-blue-50 to-indigo-50/40 border border-sky-100 flex items-start gap-2.5">
           <span class="text-lg shrink-0 select-none">❄️</span>
           <div class="text-xs leading-relaxed">
-            <strong id="detailProdServingTitle" class="font-extrabold text-sky-950 block mb-0.5">Saran Penyajian:</strong>
+            <strong id="detailProdServingTitle" class="font-extrabold text-sky-950 block mb-0.5">Saran
+              Penyajian:</strong>
             <p id="detailProdServingTip" class="text-sky-900/90 text-[11px] leading-snug">
               Nikmati langsung saat dingin dari freezer untuk sensasi es krim padat lumer, atau diamkan 2–3 menit di
               suhu ruang agar fla lebih creamy lembut.
@@ -998,8 +1049,7 @@
                 <iframe
                   src="https://www.google.com/maps/embed?pb=!1m17!1m12!1m3!1d3955.2918063923044!2d112.21087267500239!3d-7.5431217924704805!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m2!1m1!2zN8KwMzInMzUuMiJTIDExMsKwMTInNDguNCJF!5e0!3m2!1sen!2sid!4v1795505391356!5m2!1sen!2sid"
                   class="w-full h-full border-0" allowfullscreen="" loading="lazy"
-                  referrerpolicy="strict-origin-when-cross-origin"
-                  title="Lokasi Kedai Mellowbites"></iframe>
+                  referrerpolicy="strict-origin-when-cross-origin" title="Lokasi Kedai Mellowbites"></iframe>
               </div>
             </div>
 
@@ -1056,12 +1106,10 @@
                 <div class="flex items-stretch gap-1.5">
                   <div class="relative flex-1">
                     <input type="text" id="mapSearchInput" placeholder="Cari nama jalan, perumahan, sekolah..."
-                      autocomplete="off"
-                      oninput="onMapSearchInput(this.value)"
+                      autocomplete="off" oninput="onMapSearchInput(this.value)"
                       onkeydown="if(event.key==='Enter'){ event.preventDefault(); searchMapLocation(); }"
                       class="w-full pl-9 pr-3 py-2 text-xs bg-white border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-200 text-stone-800 placeholder:text-stone-400">
-                    <svg
-                      class="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    <svg class="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                       fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
                         d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"></path>
@@ -1079,7 +1127,8 @@
                 </div>
               </div>
               <p class="text-[10px] text-stone-400 leading-relaxed">
-                Alamat tidak ditemukan? Pilih jalan/desa terdekat lalu geser pin langsung di peta, atau klik tombol <strong>Lokasi Saya</strong>.
+                Alamat tidak ditemukan? Pilih jalan/desa terdekat lalu geser pin langsung di peta, atau klik tombol
+                <strong>Lokasi Saya</strong>.
               </p>
 
               <!-- Kotak Peta Interaktif -->
@@ -1361,8 +1410,8 @@
         <div class="space-y-2.5 text-center">
           <div id="qrisDownloadArea"
             class="relative w-64 sm:w-72 mx-auto bg-white rounded-2xl p-3 border-2 border-stone-200 shadow-sm">
-            <img id="qrisImgElement" src="img/QRIS.webp" alt="QRIS Mellowbites" width="400" height="400"
-              loading="lazy" decoding="async" class="w-full h-auto object-contain mx-auto rounded-xl"
+            <img id="qrisImgElement" src="img/QRIS.webp" alt="QRIS Mellowbites" width="400" height="400" loading="lazy"
+              decoding="async" class="w-full h-auto object-contain mx-auto rounded-xl"
               onerror="this.classList.add('hidden'); document.getElementById('qrisSvgFallback').classList.remove('hidden');">
             <div id="qrisSvgFallback"
               class="hidden w-full aspect-square bg-gradient-to-tr from-stone-100 to-amber-50 rounded-xl flex flex-col items-center justify-center p-3 text-center border border-dashed border-stone-300">
@@ -1510,7 +1559,8 @@
       class="relative w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-stone-200 overflow-hidden max-h-[88dvh] flex flex-col">
       <div class="px-5 py-4 border-b border-stone-100 flex items-center justify-between gap-3 bg-amber-50/50 shrink-0">
         <div class="min-w-0">
-          <h3 id="prodReviewsModalTitle" class="font-extrabold text-stone-900 text-sm sm:text-base leading-tight truncate">
+          <h3 id="prodReviewsModalTitle"
+            class="font-extrabold text-stone-900 text-sm sm:text-base leading-tight truncate">
             Ulasan Pelanggan
           </h3>
           <div class="flex items-center gap-1.5 mt-0.5 text-[11px] font-bold text-amber-800">

@@ -68,6 +68,7 @@
     }
 
     @media print {
+
       html,
       body {
         position: static !important;
@@ -82,7 +83,7 @@
         overflow: visible !important;
       }
 
-      body > *:not(#adminReceiptModal) {
+      body>*:not(#adminReceiptModal) {
         display: none !important;
       }
 
@@ -187,13 +188,13 @@
         padding-bottom: 1px !important;
       }
 
-      #adminReceiptPaper .rcpt-meta-row > span:first-child,
-      #adminReceiptPaper .rcpt-total-line > span:first-child {
+      #adminReceiptPaper .rcpt-meta-row>span:first-child,
+      #adminReceiptPaper .rcpt-total-line>span:first-child {
         flex-shrink: 0 !important;
       }
 
       #adminReceiptPaper .rcpt-meta-val,
-      #adminReceiptPaper .rcpt-total-line > span:last-child {
+      #adminReceiptPaper .rcpt-total-line>span:last-child {
         text-align: right !important;
         word-break: break-word !important;
         overflow-wrap: anywhere !important;
@@ -523,26 +524,27 @@
         <!-- RINGKASAN OMZET, JUMLAH TERJUAL & REKAP PACKING -->
         <div class="space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <label for="adminOrderDateDisplay" class="text-[11px] font-bold text-stone-500">Filter Tanggal Rekap &amp; Omzet</label>
+            <label for="adminOrderDateDisplay" class="text-[11px] font-bold text-stone-500">Filter Tanggal Rekap &amp;
+              Omzet</label>
             <div class="flex items-center gap-1.5 w-full sm:w-auto">
               <div id="adminOrderDateWrap"
                 class="relative flex items-center flex-1 sm:flex-initial rounded-xl bg-white border border-stone-200 shadow-2xs focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-200 transition">
                 <input type="text" id="adminOrderDateDisplay" inputmode="numeric" maxlength="10"
-                  placeholder="dd/mm/yyyy" autocomplete="off"
-                  oninput="onAdminOrderDateTextInput(this)"
+                  placeholder="dd/mm/yyyy" autocomplete="off" oninput="onAdminOrderDateTextInput(this)"
                   onblur="onAdminOrderDateTextBlur(this)"
                   onkeydown="if (event.key === 'Enter') { event.preventDefault(); onAdminOrderDateTextBlur(this); }"
                   aria-label="Pilih tanggal riwayat pesanan (dd/mm/yyyy)"
                   class="w-full sm:w-[118px] pl-3 pr-9 py-1.5 bg-transparent text-stone-800 text-xs font-bold focus:outline-none">
-                <div class="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg hover:bg-stone-100 flex items-center justify-center text-stone-500 transition"
+                <div
+                  class="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg hover:bg-stone-100 flex items-center justify-center text-stone-500 transition"
                   title="Pilih dari kalender">
-                  <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+                    aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                       d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                   </svg>
                   <input type="date" id="adminOrderDateFilter" onchange="onAdminOrderDateChange(this.value)"
-                    onclick="openAdminDateCalendarPicker(this)"
-                    style="min-height: 0;"
+                    onclick="openAdminDateCalendarPicker(this)" style="min-height: 0;"
                     aria-label="Buka kalender tanggal riwayat pesanan"
                     class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
                 </div>
@@ -1007,7 +1009,8 @@
   <div id="addProductModal"
     class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs hidden items-center justify-center p-4">
     <div class="absolute inset-0" onclick="closeAddProductModal()"></div>
-    <div class="relative z-10 bg-white w-full max-w-sm max-h-[92vh] overflow-y-auto rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5">
+    <div
+      class="relative z-10 bg-white w-full max-w-sm max-h-[92vh] overflow-y-auto rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5">
       <div class="flex items-center justify-between">
         <h3 class="font-extrabold text-sm text-stone-900">Tambah Varian Baru</h3>
         <button type="button" onclick="closeAddProductModal()" aria-label="Tutup modal tambah varian"
@@ -1017,7 +1020,9 @@
       <div id="newProdImagePreviewBox" class="hidden">
         <div class="flex items-center justify-between mb-1">
           <p class="text-[10px] font-bold text-stone-500 uppercase tracking-wider">Pratinjau Foto (.webp)</p>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Siap diupload</span>
+          <span
+            class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Siap
+            diupload</span>
         </div>
         <div
           class="w-full h-32 rounded-xl border border-stone-200 overflow-hidden bg-stone-50 flex items-center justify-center">
@@ -1073,7 +1078,8 @@
           </div>
           <input type="file" id="newProdFile" accept="image/*" onchange="handleProductImageFileSelect(event, 'add')"
             class="w-full text-[11px] mt-1.5 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-brand-50 file:text-brand-700 file:font-bold file:cursor-pointer">
-          <p class="text-[10px] text-stone-400 mt-1">Pilih file foto untuk crop &amp; konversi otomatis ke .webp, atau kosongkan untuk logo web.</p>
+          <p class="text-[10px] text-stone-400 mt-1">Pilih file foto untuk crop &amp; konversi otomatis ke .webp, atau
+            kosongkan untuk logo web.</p>
         </div>
         <div class="grid grid-cols-2 gap-2 pt-0.5">
           <label for="newProdBestSeller"
@@ -1178,7 +1184,8 @@
 
           <!-- Items Table -->
           <div>
-            <div class="flex justify-between text-[10px] font-bold text-stone-400 uppercase tracking-wider mb-1.5 rcpt-items-head">
+            <div
+              class="flex justify-between text-[10px] font-bold text-stone-400 uppercase tracking-wider mb-1.5 rcpt-items-head">
               <span>Item Menu</span>
               <span>Subtotal</span>
             </div>
@@ -1247,7 +1254,8 @@
   <div id="editProductModal"
     class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs hidden items-center justify-center p-4">
     <div class="absolute inset-0" onclick="closeEditProductModal()"></div>
-    <div class="relative z-10 bg-white w-full max-w-sm max-h-[92vh] overflow-y-auto rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5">
+    <div
+      class="relative z-10 bg-white w-full max-w-sm max-h-[92vh] overflow-y-auto rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5">
       <div class="flex items-center justify-between">
         <h3 class="font-extrabold text-sm text-stone-900 flex items-center gap-2">
           <span>✏️</span> Edit Detail Varian
@@ -1258,8 +1266,11 @@
 
       <div id="editProdImagePreviewBox" class="hidden">
         <div class="flex items-center justify-between mb-1">
-          <p id="editProdPreviewLabel" class="text-[10px] font-bold text-stone-500 uppercase tracking-wider">Foto Saat Ini</p>
-          <span id="editProdWebpReadyBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Siap diupload (.webp)</span>
+          <p id="editProdPreviewLabel" class="text-[10px] font-bold text-stone-500 uppercase tracking-wider">Foto Saat
+            Ini</p>
+          <span id="editProdWebpReadyBadge"
+            class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Siap
+            diupload (.webp)</span>
         </div>
         <div
           class="w-full h-32 rounded-xl border border-stone-200 overflow-hidden bg-stone-50 flex items-center justify-center">
@@ -1317,7 +1328,8 @@
           <input type="file" id="editProdFile" accept="image/*" onchange="handleProductImageFileSelect(event, 'edit')"
             class="w-full text-[11px] mt-1.5 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-brand-50 file:text-brand-700 file:font-bold file:cursor-pointer">
           <input type="hidden" id="editProdCurrentImage">
-          <p class="text-[10px] text-stone-400 mt-1">Masukkan URL foto atau upload file baru. Jika dikosongkan tanpa upload file, otomatis memakai logo Mellowbites.</p>
+          <p class="text-[10px] text-stone-400 mt-1">Masukkan URL foto atau upload file baru. Jika dikosongkan tanpa
+            upload file, otomatis memakai logo Mellowbites.</p>
         </div>
         <div class="grid grid-cols-2 gap-2 pt-0.5">
           <label for="editProdBestSeller"
@@ -1359,7 +1371,8 @@
           class="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 text-xs font-bold transition">✕</button>
       </div>
 
-      <div class="w-full h-64 sm:h-72 rounded-2xl overflow-hidden bg-stone-900 border border-stone-200 flex items-center justify-center">
+      <div
+        class="w-full h-64 sm:h-72 rounded-2xl overflow-hidden bg-stone-900 border border-stone-200 flex items-center justify-center">
         <img id="productCropImage" src="" alt="Crop Foto Menu" class="block max-w-full max-h-full">
       </div>
 
@@ -1401,7 +1414,8 @@
     <div
       class="relative z-10 bg-white w-full max-w-lg max-h-[90vh] flex flex-col rounded-3xl shadow-2xl border border-stone-200 overflow-hidden">
       <!-- Header Modal -->
-      <div class="px-5 py-4 border-b border-stone-200/80 bg-gradient-to-r from-brand-50/70 via-white to-emerald-50/60 flex items-start justify-between gap-3 shrink-0">
+      <div
+        class="px-5 py-4 border-b border-stone-200/80 bg-gradient-to-r from-brand-50/70 via-white to-emerald-50/60 flex items-start justify-between gap-3 shrink-0">
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h3 class="font-extrabold text-sm sm:text-base text-stone-900">📢 Kabari Pembeli Kloter Ini</h3>
@@ -1419,7 +1433,8 @@
       </div>
 
       <!-- Aksi Massal Status -->
-      <div class="px-5 py-3 bg-stone-50 border-b border-stone-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
+      <div
+        class="px-5 py-3 bg-stone-50 border-b border-stone-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
         <span class="text-[11px] text-stone-600 font-semibold">
           Siap berangkat? Perbarui status seluruh pesanan kloter:
         </span>
@@ -1574,7 +1589,8 @@
         class="px-5 py-4 border-b border-stone-200/80 bg-gradient-to-r from-emerald-50/80 via-white to-brand-50/70 flex items-start justify-between gap-3 shrink-0">
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <span class="w-7 h-7 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm shrink-0">💰</span>
+            <span
+              class="w-7 h-7 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm shrink-0">💰</span>
             <h3 id="revenueChartModalTitle" class="font-extrabold text-sm sm:text-base text-stone-900">
               Grafik Omzet Penjualan
             </h3>
@@ -1612,15 +1628,18 @@
         <div class="grid grid-cols-3 gap-2">
           <div class="bg-white px-3 py-2 rounded-xl border border-stone-200/80">
             <p class="text-[10px] font-semibold text-stone-400">Total Omzet</p>
-            <p id="revenueChartTotalText" class="text-xs sm:text-sm font-extrabold text-emerald-600 mt-0.5 truncate">Rp 0</p>
+            <p id="revenueChartTotalText" class="text-xs sm:text-sm font-extrabold text-emerald-600 mt-0.5 truncate">Rp
+              0</p>
           </div>
           <div class="bg-white px-3 py-2 rounded-xl border border-stone-200/80">
             <p class="text-[10px] font-semibold text-stone-400">Pesanan Selesai</p>
-            <p id="revenueChartOrderCountText" class="text-xs sm:text-sm font-extrabold text-stone-800 mt-0.5 truncate">0 pesanan</p>
+            <p id="revenueChartOrderCountText" class="text-xs sm:text-sm font-extrabold text-stone-800 mt-0.5 truncate">
+              0 pesanan</p>
           </div>
           <div class="bg-white px-3 py-2 rounded-xl border border-stone-200/80">
             <p class="text-[10px] font-semibold text-stone-400">Rata-rata / Hari</p>
-            <p id="revenueChartAvgText" class="text-xs sm:text-sm font-extrabold text-brand-600 mt-0.5 truncate">Rp 0</p>
+            <p id="revenueChartAvgText" class="text-xs sm:text-sm font-extrabold text-brand-600 mt-0.5 truncate">Rp 0
+            </p>
           </div>
         </div>
       </div>
@@ -1661,13 +1680,15 @@
         class="px-5 py-4 border-b border-stone-200/80 bg-gradient-to-r from-brand-50/80 via-white to-amber-50/70 flex items-start justify-between gap-3 shrink-0">
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <span class="w-7 h-7 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center text-sm shrink-0">🥪</span>
+            <span
+              class="w-7 h-7 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center text-sm shrink-0">🥪</span>
             <h3 id="soldMenuChartModalTitle" class="font-extrabold text-sm sm:text-base text-stone-900">
               Proporsi Menu Terjual
             </h3>
           </div>
           <p class="text-[11px] text-stone-500 mt-1">
-            Total pcs &amp; persentase per varian dari seluruh pesanan berstatus <span class="font-bold text-emerald-700">Selesai</span>.
+            Total pcs &amp; persentase per varian dari seluruh pesanan berstatus <span
+              class="font-bold text-emerald-700">Selesai</span>.
           </p>
         </div>
         <button type="button" onclick="closeSoldMenuChartModal()" aria-label="Tutup grafik proporsi menu"
@@ -1680,15 +1701,18 @@
       <div class="px-5 py-3 bg-stone-50/80 border-b border-stone-200/80 grid grid-cols-3 gap-2 shrink-0">
         <div class="bg-white px-3 py-2 rounded-xl border border-stone-200/80">
           <p class="text-[10px] font-semibold text-stone-400">Total Terjual</p>
-          <p id="soldMenuTotalPcsText" class="text-xs sm:text-sm font-extrabold text-brand-600 mt-0.5 truncate">0 pcs</p>
+          <p id="soldMenuTotalPcsText" class="text-xs sm:text-sm font-extrabold text-brand-600 mt-0.5 truncate">0 pcs
+          </p>
         </div>
         <div class="bg-white px-3 py-2 rounded-xl border border-stone-200/80">
           <p class="text-[10px] font-semibold text-stone-400">Menu Terlaris</p>
-          <p id="soldMenuTopVariantText" class="text-xs sm:text-sm font-extrabold text-emerald-600 mt-0.5 truncate">-</p>
+          <p id="soldMenuTopVariantText" class="text-xs sm:text-sm font-extrabold text-emerald-600 mt-0.5 truncate">-
+          </p>
         </div>
         <div class="bg-white px-3 py-2 rounded-xl border border-stone-200/80">
           <p class="text-[10px] font-semibold text-stone-400">Jumlah Varian</p>
-          <p id="soldMenuVariantCountText" class="text-xs sm:text-sm font-extrabold text-stone-800 mt-0.5 truncate">0 varian</p>
+          <p id="soldMenuVariantCountText" class="text-xs sm:text-sm font-extrabold text-stone-800 mt-0.5 truncate">0
+            varian</p>
         </div>
       </div>
 
@@ -1700,7 +1724,8 @@
         <div id="soldMenuChartEmpty" class="hidden py-12 text-center space-y-1.5">
           <div class="text-2xl">🥪</div>
           <p class="text-xs font-bold text-stone-600">Belum ada menu terjual dari pesanan berstatus Selesai.</p>
-          <p class="text-[11px] text-stone-400">Proporsi tiap varian akan tampil setelah ada pesanan yang diselesaikan.</p>
+          <p class="text-[11px] text-stone-400">Proporsi tiap varian akan tampil setelah ada pesanan yang diselesaikan.
+          </p>
         </div>
         <div id="soldMenuChartContent" class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
           <div class="md:col-span-5 flex items-center justify-center">
@@ -1739,7 +1764,8 @@
         class="px-5 py-4 border-b border-stone-200/80 bg-gradient-to-r from-brand-50/80 via-white to-amber-50/70 flex items-start justify-between gap-3 shrink-0">
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <span class="w-7 h-7 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center text-sm shrink-0">🧾</span>
+            <span
+              class="w-7 h-7 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center text-sm shrink-0">🧾</span>
             <h3 id="manualOrderModalTitle" class="font-extrabold text-sm sm:text-base text-stone-900">
               Input Pesanan Manual
             </h3>
@@ -1763,7 +1789,8 @@
               <label for="manualOrderCustomerName" class="block font-bold text-stone-700 mb-1">
                 Nama Pembeli <span class="text-rose-500">*</span>
               </label>
-              <input type="text" id="manualOrderCustomerName" value="Pelanggan Offline" placeholder="Pelanggan Offline" required
+              <input type="text" id="manualOrderCustomerName" value="Pelanggan Offline" placeholder="Pelanggan Offline"
+                required
                 class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:bg-white focus:border-brand-500 focus:ring-1 focus:ring-brand-200">
             </div>
             <div>
@@ -1798,12 +1825,14 @@
             </div>
 
             <!-- Input Alamat & Ongkir jika Delivery -->
-            <div id="manualOrderDeliveryFields" class="hidden p-3 rounded-2xl bg-sky-50/60 border border-sky-200/80 space-y-2.5">
+            <div id="manualOrderDeliveryFields"
+              class="hidden p-3 rounded-2xl bg-sky-50/60 border border-sky-200/80 space-y-2.5">
               <div>
                 <label for="manualOrderAddress" class="block font-bold text-stone-700 mb-1">
                   Alamat Pengiriman <span class="text-rose-500">*</span>
                 </label>
-                <textarea id="manualOrderAddress" rows="2" placeholder="Masukkan alamat lengkap / patokan pengantaran..."
+                <textarea id="manualOrderAddress" rows="2"
+                  placeholder="Masukkan alamat lengkap / patokan pengantaran..."
                   class="w-full px-3 py-2 bg-white border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-200 resize-none"></textarea>
               </div>
               <div>
@@ -1820,14 +1849,14 @@
           <!-- d. Daftar Pilihan Menu & Qty -->
           <div class="space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-bold text-stone-700">Pilihan Menu (Stok Ready) <span class="text-rose-500">*</span></span>
+              <span class="font-bold text-stone-700">Pilihan Menu (Stok Ready) <span
+                  class="text-rose-500">*</span></span>
               <span id="manualOrderSelectedCountBadge"
                 class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-brand-100 text-brand-700">
                 0 pcs dipilih
               </span>
             </div>
-            <div id="manualOrderProductList"
-              class="space-y-2 max-h-56 overflow-y-auto pr-1 rounded-2xl">
+            <div id="manualOrderProductList" class="space-y-2 max-h-56 overflow-y-auto pr-1 rounded-2xl">
               <div class="text-center py-6 text-stone-400">Memuat daftar menu...</div>
             </div>
           </div>
@@ -3050,8 +3079,8 @@
           <div class="flex items-center gap-3">
             <div class="w-12 h-12 rounded-xl overflow-hidden shrink-0 ${isLogoThumb ? 'bg-[#fbf6ea] p-1' : 'bg-stone-100'} border border-stone-200 flex items-center justify-center">
               ${hasImg
-              ? `<img src="${safeImgUrl}" alt="${safeNameHtml}" class="w-full h-full ${isLogoThumb ? 'object-contain' : 'object-cover'} ${!statusMeta.isAvail ? 'grayscale-[60%]' : ''}" onerror="this.parentElement.innerHTML='<span class=\\'text-lg\\'>🧁</span>'">`
-              : '<span class="text-lg">🧁</span>'}
+          ? `<img src="${safeImgUrl}" alt="${safeNameHtml}" class="w-full h-full ${isLogoThumb ? 'object-contain' : 'object-cover'} ${!statusMeta.isAvail ? 'grayscale-[60%]' : ''}" onerror="this.parentElement.innerHTML='<span class=\\'text-lg\\'>🧁</span>'">`
+          : '<span class="text-lg">🧁</span>'}
             </div>
 
             <div class="min-w-0 flex-1">
@@ -3124,9 +3153,9 @@
             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-200/80 text-stone-700">${items.length} menu</span>
           </div>
           ${items.length > 0
-            ? `<div class="space-y-2.5">${items.map(renderAdminProductCard).join('')}</div>`
-            : `<div class="bg-white p-4 rounded-2xl border border-dashed border-stone-200 text-center text-xs text-stone-400">${emptyText}</div>`
-          }
+          ? `<div class="space-y-2.5">${items.map(renderAdminProductCard).join('')}</div>`
+          : `<div class="bg-white p-4 rounded-2xl border border-dashed border-stone-200 text-center text-xs text-stone-400">${emptyText}</div>`
+        }
         </div>
       `;
     }
@@ -4034,9 +4063,9 @@
               ${waPhone ? `
                 <button type="button" onclick="sendBatchOrderWa('${safeIdAttr}')"
                   class="px-3 py-2 rounded-xl font-bold text-[11px] transition active:scale-95 whitespace-nowrap ${isNotified
-                    ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300'
-                    : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs'
-                  }">
+              ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300'
+              : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs'
+            }">
                   ${isNotified ? '✅ Kirim Ulang' : '💬 Kirim WA'}
                 </button>
               ` : `
@@ -6541,9 +6570,9 @@
         adminMarkersGroup.addLayer(storePin);
         adminMarkersGroup.addLayer(custPin);
 
-      adminPreviewMap.invalidateSize();
-      adminPreviewMap.fitBounds(adminMarkersGroup.getBounds(), { padding: [35, 35], maxZoom: 16 });
-    }, 150);
+        adminPreviewMap.invalidateSize();
+        adminPreviewMap.fitBounds(adminMarkersGroup.getBounds(), { padding: [35, 35], maxZoom: 16 });
+      }, 150);
     }
 
     function closeAdminMapModal() {
