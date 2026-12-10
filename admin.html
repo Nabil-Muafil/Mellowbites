@@ -4040,6 +4040,13 @@
         const status = o.status || 'Menunggu Konfirmasi';
         const isDelivering = status === 'Diproses / Diantar';
         const distLabel = `${item.distanceKm.toFixed(1)} km`;
+        const payMethodLower = String(o.payment_method || '').trim().toLowerCase();
+        const isQrisPay = payMethodLower === 'qris';
+        const isTunaiPay = payMethodLower === 'tunai';
+        const payLabel = isQrisPay ? '📱 QRIS' : (isTunaiPay ? '💵 Tunai (COD)' : `💳 ${escapeHtml((o.payment_method || '-').toUpperCase())}`);
+        const payBadgeClass = isQrisPay
+          ? 'bg-brand-50 text-brand-800 border border-brand-200'
+          : (isTunaiPay ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-stone-100 text-stone-700 border border-stone-200');
 
         return `
           <div class="p-3 rounded-2xl border ${isNotified ? 'border-emerald-200 bg-emerald-50/40' : 'border-stone-200 bg-white'} shadow-2xs flex items-start justify-between gap-3 transition">
@@ -4056,6 +4063,9 @@
               <div class="flex items-center gap-1.5 flex-wrap pt-0.5">
                 <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold ${isDelivering ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-800'}">
                   ${isDelivering ? '🛵 Diproses / Diantar' : '⏳ Menunggu Konfirmasi'}
+                </span>
+                <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold ${payBadgeClass}">
+                  ${payLabel}
                 </span>
                 ${isNotified ? `
                   <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-100 text-emerald-800">
@@ -4190,6 +4200,15 @@
         const safeIdAttr = escapeAttr(String(o.id));
         const safeProofUrl = sanitizeUrl(o.payment_proof_url);
         const { displayPhone, waUrl: waCustomerUrl } = getCustomerContactInfo(o);
+        const payMethodLower = String(o.payment_method || '').trim().toLowerCase();
+        const isQrisPay = payMethodLower === 'qris';
+        const isTunaiPay = payMethodLower === 'tunai';
+        const paymentMethodText = isQrisPay
+          ? '📱 Metode: QRIS'
+          : (isTunaiPay ? '💵 Metode: Tunai (COD)' : `💳 Metode: ${escapeHtml((o.payment_method || '-').toUpperCase())}`);
+        const paymentBadgeClass = isQrisPay
+          ? 'bg-brand-50 text-brand-800 border-brand-200'
+          : (isTunaiPay ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-stone-100 text-stone-700 border-stone-200');
 
         const selectColorClass = isDone
           ? 'bg-emerald-100 text-emerald-800 border-emerald-300 hover:bg-emerald-200/70'
@@ -4245,7 +4264,12 @@
             : `🛵 Antar: <strong class="text-stone-700">${escapeHtml(loc.cleanAddress)}</strong>${loc.metaInfo ? ` <span class="text-brand-600 font-bold">(${escapeHtml(loc.metaInfo)})</span>` : ''}`
           }
            </span>
-           <span class="font-extrabold text-stone-900 uppercase">${escapeHtml(o.payment_method)} • ${formatRupiah(o.total_price)}</span>
+           <div class="flex items-center gap-1.5 flex-wrap">
+             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${paymentBadgeClass}">
+               ${paymentMethodText}
+             </span>
+             <span class="font-extrabold text-stone-900">${formatRupiah(o.total_price)}</span>
+           </div>
          </div>
 
          <div class="pt-1.5 border-t border-stone-100 flex items-center justify-end gap-2 flex-wrap">

@@ -2959,8 +2959,20 @@ function saveActiveQrisToStorage(data) {
       : {
         orderId: data.orderId || data.id || data.orderNumber || null,
         orderNumber: data.orderNumber || data.order_number || null,
+        customerName: data.customerName || null,
+        customerPhone: data.customerPhone || null,
+        orderMethod: data.orderMethod || null,
+        pickupTime: data.pickupTime || null,
+        deliveryAddress: data.deliveryAddress || null,
+        deliveryDistanceKm: data.deliveryDistanceKm ?? null,
+        deliveryFee: data.deliveryFee ?? 0,
+        deliveryRouteUrl: data.deliveryRouteUrl || null,
+        paymentMethod: data.paymentMethod || 'qris',
+        items: Array.isArray(data.items) ? data.items : null,
+        totalItems: data.totalItems != null ? Number(data.totalItems) : null,
+        subtotalPrice: data.subtotalPrice != null ? Number(data.subtotalPrice) : null,
         totalPrice: data.totalPrice != null ? Number(data.totalPrice) : null,
-        createdAt: data.createdAt || data.created_at || null
+        createdAt: data.createdAt || data.created_at || (data.timestamp ? new Date(data.timestamp).toISOString() : null)
       };
     if (!payload.orderId && !payload.orderNumber) return;
     localStorage.setItem(STORAGE_ACTIVE_QRIS_KEY, JSON.stringify(payload));
@@ -2979,6 +2991,7 @@ function getActiveQrisFromStorage() {
       const parsed = JSON.parse(trimmed);
       if (parsed && (parsed.orderNumber || parsed.order_number || parsed.orderId || parsed.id)) {
         return {
+          ...parsed,
           orderId: parsed.orderId || parsed.id || parsed.orderNumber || parsed.order_number,
           orderNumber: parsed.orderNumber || parsed.order_number || parsed.orderId || parsed.id,
           totalPrice: parsed.totalPrice != null ? Number(parsed.totalPrice) : null,
@@ -2991,6 +3004,22 @@ function getActiveQrisFromStorage() {
   } catch (_) {
     return null;
   }
+}
+
+function normalizeDraftQrisOrder(draft) {
+  if (!draft) return null;
+  const createdIso = draft.createdAt || draft.created_at || (draft.timestamp ? new Date(draft.timestamp).toISOString() : new Date().toISOString());
+  return {
+    ...draft,
+    orderNumber: draft.orderNumber || draft.order_number || draft.orderId,
+    paymentMethod: 'qris',
+    paymentProofUrl: null,
+    createdAt: createdIso,
+    timestamp: new Date(createdIso),
+    _isRecordedToBackend: false,
+    _recordPromise: null,
+    _lastInsertError: null
+  };
 }
 
 function clearActiveQrisFromStorage() {
@@ -3127,8 +3156,10 @@ async function handleActiveQrisExpired(orderNumber) {
     pendingQrisOrderMeta = null;
     activeQrisOrderCache = null;
 
-    showToast('Waktu pembayaran QRIS (15 menit) telah habis. Pesanan otomatis dibatalkan.', 4500, 'error');
-    await cekDanBatalkanQrisKadaluarsa();
+    showToast('Waktu pembayaran QRIS (15 menit) telah habis.', 4500, 'error');
+    if (orderNumber && typeof sbClient !== 'undefined' && sbClient) {
+      await cekDanBatalkanQrisKadaluarsa();
+    }
   } finally {
     isHandlingQrisExpiration = false;
   }
@@ -3275,71 +3306,60 @@ async function syncActiveQrisBannerFromSupabase() {
     return;
   }
 
-  if (typeof sbClient === 'undefined' || !sbClient) return;
+  // Jika draft QRIS lokal sudah kadaluarsa (> 15 menit), bersihkan langsung
+  if (active.createdAt && (getQrisDeadlineMs(active.createdAt) - Date.now() <= 0)) {
+    await handleActiveQrisExpired(active.orderNumber);
+    return;
+  }
 
   isCheckingActiveQris = true;
   try {
-    const { row, error } = await fetchActiveQrisOrderFromSupabase(active);
-    if (error) {
-      if (active.createdAt && (getQrisDeadlineMs(active.createdAt) - Date.now() <= 0)) {
-        clearActiveQrisFromStorage();
-        hideQrisFloatingBar();
-        activeQrisOrderCache = null;
+    // Jika pesanan sudah sempat tercatat ke Supabase, pastikan statusnya masih menunggu & belum ada bukti
+    if (typeof sbClient !== 'undefined' && sbClient) {
+      const { row, error } = await fetchActiveQrisOrderFromSupabase(active);
+      if (!error && row) {
+        const isStillWaiting = row.status === 'Menunggu Konfirmasi' && !row.payment_proof_url;
+        if (!isStillWaiting) {
+          clearActiveQrisFromStorage();
+          hideQrisFloatingBar();
+          activeQrisOrderCache = null;
+          if (isQrisStepModalOpen() && pendingQrisOrderMeta?.orderNumber === row.order_number) {
+            cancelQrisStepModal({ clearActive: true });
+            pendingQrisOrderMeta = null;
+            showToast(`Status pesanan ${row.order_number}: ${row.status}`);
+          }
+          return;
+        }
+        if (getQrisDeadlineMs(row.created_at) - Date.now() <= 0) {
+          await handleActiveQrisExpired(row.order_number);
+          return;
+        }
       }
-      return;
     }
 
-    if (!row) {
+    const hasDraftItems = Array.isArray(active.items) && active.items.length > 0 && active.customerName;
+    if (!hasDraftItems) {
+      // Tidak ada draft item yang cukup untuk melanjutkan upload bukti QRIS
       clearActiveQrisFromStorage();
       hideQrisFloatingBar();
       activeQrisOrderCache = null;
-      if (isQrisStepModalOpen() && pendingQrisOrderMeta?.orderNumber === active.orderNumber) {
-        cancelQrisStepModal({ clearActive: true });
-        pendingQrisOrderMeta = null;
-      }
       return;
     }
 
-    const isStillWaiting = row.status === 'Menunggu Konfirmasi' && !row.payment_proof_url;
-    if (!isStillWaiting) {
-      clearActiveQrisFromStorage();
-      hideQrisFloatingBar();
-      activeQrisOrderCache = null;
-      if (isQrisStepModalOpen() && pendingQrisOrderMeta?.orderNumber === row.order_number) {
-        cancelQrisStepModal({ clearActive: true });
-        pendingQrisOrderMeta = null;
-        showToast(`Status pesanan ${row.order_number}: ${row.status}`);
-      }
-      return;
-    }
-
-    const remainingMs = getQrisDeadlineMs(row.created_at) - Date.now();
-    if (remainingMs <= 0) {
-      await handleActiveQrisExpired(row.order_number);
-      return;
-    }
-
-    const syncedOrder = buildOrderFromSupabaseRow(row);
-    activeQrisOrderCache = syncedOrder;
-    saveActiveQrisToStorage({
-      orderId: row.id,
-      orderNumber: row.order_number,
-      totalPrice: row.total_price,
-      createdAt: row.created_at
-    });
+    const draftOrder = normalizeDraftQrisOrder(active);
+    activeQrisOrderCache = draftOrder;
 
     if (isQrisStepModalOpen()) {
       hideQrisFloatingBar();
-      if (pendingQrisOrderMeta && pendingQrisOrderMeta.orderNumber === row.order_number) {
-        pendingQrisOrderMeta = { ...pendingQrisOrderMeta, ...syncedOrder };
-        qrisCountdownDeadlineMs = getQrisDeadlineMs(row.created_at);
+      if (pendingQrisOrderMeta && pendingQrisOrderMeta.orderNumber === draftOrder.orderNumber) {
+        qrisCountdownDeadlineMs = getQrisDeadlineMs(draftOrder.createdAt);
         updateQrisCountdownDisplay();
       }
     } else {
-      showQrisFloatingBar(syncedOrder);
+      showQrisFloatingBar(draftOrder);
     }
   } catch (err) {
-    console.warn('Gagal memeriksa pesanan QRIS aktif:', err);
+    console.warn('Gagal memeriksa draft QRIS aktif:', err);
   } finally {
     isCheckingActiveQris = false;
   }
@@ -3353,45 +3373,35 @@ async function reopenActiveQrisModal() {
     return;
   }
 
+  const remainingMs = getQrisDeadlineMs(active.createdAt) - Date.now();
+  if (remainingMs <= 0) {
+    await handleActiveQrisExpired(active.orderNumber);
+    return;
+  }
+
   if (typeof sbClient !== 'undefined' && sbClient) {
     try {
       const { row, error } = await fetchActiveQrisOrderFromSupabase(active);
-      if (!error) {
-        if (!row || row.status !== 'Menunggu Konfirmasi' || row.payment_proof_url) {
-          clearActiveQrisFromStorage();
-          hideQrisFloatingBar();
-          activeQrisOrderCache = null;
-          showToast(row ? `Pesanan ${row.order_number} sudah berstatus "${row.status}".` : 'Pesanan QRIS sudah tidak ditemukan.');
-          return;
-        }
-        const remainingMs = getQrisDeadlineMs(row.created_at) - Date.now();
-        if (remainingMs <= 0) {
-          await handleActiveQrisExpired(row.order_number);
-          return;
-        }
-        const restoredOrder = buildOrderFromSupabaseRow(row);
-        saveActiveQrisToStorage({
-          orderId: row.id,
-          orderNumber: row.order_number,
-          totalPrice: row.total_price,
-          createdAt: row.created_at
-        });
-        openQrisStepModal(restoredOrder);
+      if (!error && row && (row.status !== 'Menunggu Konfirmasi' || row.payment_proof_url)) {
+        clearActiveQrisFromStorage();
+        hideQrisFloatingBar();
+        activeQrisOrderCache = null;
+        showToast(`Pesanan ${row.order_number} sudah tercatat dengan status "${row.status}".`);
         return;
       }
     } catch (_) { }
   }
 
-  const fallbackOrder = activeQrisOrderCache || pendingQrisOrderMeta;
-  if (fallbackOrder) {
-    const remainingMs = getQrisDeadlineMs(fallbackOrder.createdAt || fallbackOrder.timestamp) - Date.now();
-    if (remainingMs <= 0) {
-      await handleActiveQrisExpired(fallbackOrder.orderNumber);
-      return;
-    }
-    openQrisStepModal(fallbackOrder);
+  const candidate = (Array.isArray(active.items) && active.items.length > 0)
+    ? normalizeDraftQrisOrder(active)
+    : (activeQrisOrderCache || pendingQrisOrderMeta);
+
+  if (candidate && Array.isArray(candidate.items) && candidate.items.length > 0) {
+    openQrisStepModal(candidate);
   } else {
-    showToast('Gagal memuat detail pesanan QRIS, periksa koneksi internet');
+    clearActiveQrisFromStorage();
+    hideQrisFloatingBar();
+    showToast('Data draft QRIS sudah tidak lengkap, silakan checkout ulang.');
   }
 }
 
@@ -3426,45 +3436,14 @@ async function proceedCreateOrder() {
     };
 
     if (orderMeta.paymentMethod === 'qris') {
-      const qrisDraftOrder = {
+      // Tunda INSERT ke Supabase & pemotongan stok hingga bukti transfer berhasil di-upload
+      const createdIso = new Date().toISOString();
+      const qrisDraftOrder = normalizeDraftQrisOrder({
         ...orderMeta,
-        paymentProofUrl: null,
-        _isRecordedToBackend: false,
-        _recordPromise: null,
-        _lastInsertError: null,
-        _emailSent: false
-      };
-
-      const saved = await recordOrderToBackend(qrisDraftOrder, { skipEmail: true });
-      if (!saved && isSupabaseTriggerOrStockError(qrisDraftOrder._lastInsertError)) {
-        await handleCheckoutStockRejection(qrisDraftOrder, qrisDraftOrder._lastInsertError);
-        return;
-      }
-
-      const createdIso = qrisDraftOrder.createdAt || new Date().toISOString();
-      qrisDraftOrder.createdAt = createdIso;
-      qrisDraftOrder.timestamp = new Date(createdIso);
-
-      saveActiveQrisToStorage({
-        orderId: qrisDraftOrder.dbId || qrisDraftOrder.orderNumber,
-        orderNumber: qrisDraftOrder.orderNumber,
-        totalPrice: qrisDraftOrder.totalPrice,
         createdAt: createdIso
       });
 
-      if (qrisDraftOrder._isRecordedToBackend) {
-        const productIds = Object.keys(cart);
-        cart = {};
-        saveCartToStorage();
-        productIds.forEach(id => updateProductCardState(id));
-        updateUI();
-
-        syncFromSupabase().then(() => {
-          initProductGrid();
-          updateUI();
-        }).catch(() => { });
-      }
-
+      saveActiveQrisToStorage(qrisDraftOrder);
       closeConfirmModal();
       closeCartModal();
       openQrisStepModal(qrisDraftOrder);
@@ -3491,6 +3470,12 @@ async function submitQrisPaymentAndFinish() {
     return;
   }
 
+  const remainingMs = getQrisDeadlineMs(pendingQrisOrderMeta.createdAt || pendingQrisOrderMeta.timestamp) - Date.now();
+  if (remainingMs <= 0) {
+    await handleActiveQrisExpired(pendingQrisOrderMeta.orderNumber);
+    return;
+  }
+
   if (!qrisProofFile) {
     setFieldError('qrisProof', 'Silakan upload foto bukti transfer QRIS terlebih dahulu');
     document.getElementById('qrisProofInput')?.focus();
@@ -3505,77 +3490,14 @@ async function submitQrisPaymentAndFinish() {
   }
 
   try {
-    if (typeof sbClient !== 'undefined' && sbClient && pendingQrisOrderMeta._isRecordedToBackend) {
-      const { row: latestRow, error: checkErr } = await fetchActiveQrisOrderFromSupabase({
-        orderNumber: pendingQrisOrderMeta.orderNumber
-      });
-      if (!checkErr) {
-        if (!latestRow || latestRow.status !== 'Menunggu Konfirmasi') {
-          clearActiveQrisFromStorage();
-          hideQrisFloatingBar();
-          cancelQrisStepModal({ clearActive: true });
-          pendingQrisOrderMeta = null;
-          showToast(
-            latestRow
-              ? `Pesanan sudah berstatus "${latestRow.status}" dan tidak dapat dilanjutkan.`
-              : 'Pesanan QRIS tidak ditemukan atau sudah dibatalkan.',
-            4000,
-            'error'
-          );
-          return;
-        }
-        if (getQrisDeadlineMs(latestRow.created_at) - Date.now() <= 0) {
-          await handleActiveQrisExpired(latestRow.order_number);
-          return;
-        }
-      }
-    }
-
     const paymentProofUrl = await uploadQrisProofToSupabase(qrisProofFile, pendingQrisOrderMeta.orderNumber);
-
-    if (typeof sbClient !== 'undefined' && sbClient && pendingQrisOrderMeta._isRecordedToBackend) {
-      const { data: updatedRows, error: updErr } = await sbClient
-        .from('orders')
-        .update({ payment_proof_url: paymentProofUrl })
-        .eq('order_number', pendingQrisOrderMeta.orderNumber)
-        .eq('status', 'Menunggu Konfirmasi')
-        .select('id, status');
-
-      if (updErr) {
-        throw new Error('Gagal menyimpan bukti transfer ke pesanan: ' + updErr.message);
-      }
-      if (!updatedRows || updatedRows.length === 0) {
-        clearActiveQrisFromStorage();
-        hideQrisFloatingBar();
-        cancelQrisStepModal({ clearActive: true });
-        pendingQrisOrderMeta = null;
-        showToast('Pesanan sudah dibatalkan atau statusnya berubah.', 4000, 'error');
-        return;
-      }
-    }
-
-    markQrisOrderConfirmed(pendingQrisOrderMeta.orderNumber);
-    clearActiveQrisFromStorage();
-    hideQrisFloatingBar();
-    cancelQrisStepModal({ clearActive: true });
-
     const finalizedQrisOrder = {
       ...pendingQrisOrderMeta,
-      paymentProofUrl
+      paymentProofUrl,
+      timestamp: new Date()
     };
 
-    if (finalizedQrisOrder._isRecordedToBackend) {
-      saveCustomerOrderHistory(finalizedQrisOrder);
-      if (!finalizedQrisOrder._emailSent) {
-        sendOrderEmailNotification(finalizedQrisOrder);
-        finalizedQrisOrder._emailSent = true;
-      }
-    }
-
     await finalizeAndIssueReceipt(finalizedQrisOrder);
-
-    pendingQrisOrderMeta = null;
-    activeQrisOrderCache = null;
   } catch (err) {
     console.error('Gagal upload bukti QRIS:', err);
     showToast(err.message || 'Gagal mengunggah bukti transfer, coba lagi');
@@ -3710,6 +3632,23 @@ async function recordOrderToBackend(order, options = {}) {
       return true;
     }
 
+    let beforeStockMap = new Map();
+    const productIds = isQrisOrder(order) && Array.isArray(order.items)
+      ? order.items.map(i => i?.id).filter(Boolean)
+      : [];
+
+    if (productIds.length > 0) {
+      try {
+        const { data: beforeProds } = await sbClient
+          .from('products')
+          .select('id, stock')
+          .in('id', productIds);
+        if (Array.isArray(beforeProds)) {
+          beforeProds.forEach(p => beforeStockMap.set(String(p.id), p.stock));
+        }
+      } catch (_) { }
+    }
+
     let insertErr = null;
     let insertedRow = null;
     try {
@@ -3740,6 +3679,40 @@ async function recordOrderToBackend(order, options = {}) {
       console.warn('Gagal mencatat pesanan ke rekap admin:', insertErr);
       order._lastInsertError = insertErr;
       return false;
+    }
+
+    // Khusus QRIS: kurangi stok produk jika trigger database belum otomatis memotong stok saat insert
+    if (productIds.length > 0 && Array.isArray(order.items)) {
+      try {
+        const { data: afterProds } = await sbClient
+          .from('products')
+          .select('id, stock')
+          .in('id', productIds);
+        if (Array.isArray(afterProds)) {
+          for (const item of order.items) {
+            const qty = parseInt(item?.qty, 10);
+            if (!item?.id || isNaN(qty) || qty <= 0) continue;
+
+            const afterProd = afterProds.find(p => String(p.id) === String(item.id));
+            if (!afterProd) continue;
+
+            const hasStock = afterProd.stock !== null && afterProd.stock !== undefined && afterProd.stock !== '' && !isNaN(Number(afterProd.stock));
+            if (!hasStock) continue;
+
+            const beforeStock = Number(beforeStockMap.get(String(item.id)) ?? afterProd.stock);
+            const afterStock = Number(afterProd.stock);
+            if (afterStock >= beforeStock) {
+              const nextStock = Math.max(0, beforeStock - qty);
+              await sbClient
+                .from('products')
+                .update({ stock: nextStock, is_available: nextStock > 0 })
+                .eq('id', afterProd.id);
+            }
+          }
+        }
+      } catch (stockSyncErr) {
+        console.warn('Gagal sinkronisasi pengurangan stok QRIS:', stockSyncErr);
+      }
     }
 
     if (!insertedRow) {
@@ -3809,6 +3782,12 @@ async function finalizeAndIssueReceipt(finalOrder) {
       currentOrder = null;
       return;
     }
+    markQrisOrderConfirmed(currentOrder.orderNumber);
+    clearActiveQrisFromStorage();
+    hideQrisFloatingBar();
+    cancelQrisStepModal({ clearActive: true });
+    pendingQrisOrderMeta = null;
+    activeQrisOrderCache = null;
   }
 
   const productIds = Object.keys(cart);
@@ -3904,6 +3883,13 @@ window.addEventListener('beforeunload', (e) => {
   }
 });
 
+function handleReceiptBackdropClick() {
+  if (isQrisOrder(currentOrder) && !hasConfirmedWhatsApp) {
+    return;
+  }
+  closeReceiptModal();
+}
+
 function closeReceiptModal(force = false) {
   if (!force && !hasConfirmedWhatsApp) {
     showToast('⚠️ Wajib konfirmasi pesanan ke WhatsApp terlebih dahulu!');
@@ -3945,7 +3931,25 @@ function updateReceiptConfirmationState() {
   const icon = document.getElementById('rcptWaStatusIcon');
   const text = document.getElementById('rcptWaStatusText');
   const btnClose = document.getElementById('btnCloseReceipt');
+  const backdrop = document.getElementById('receiptModalBackdrop');
   const btnText = document.getElementById('btnSubmitWaText');
+  const isLockedQrisReceipt = isQrisOrder(currentOrder) && !hasConfirmedWhatsApp;
+
+  if (btnClose) {
+    if (isLockedQrisReceipt) {
+      btnClose.disabled = true;
+      btnClose.setAttribute('aria-disabled', 'true');
+      btnClose.classList.add('opacity-30', 'cursor-not-allowed', 'pointer-events-none');
+    } else {
+      btnClose.disabled = false;
+      btnClose.removeAttribute('aria-disabled');
+      btnClose.classList.remove('opacity-30', 'cursor-not-allowed', 'pointer-events-none');
+    }
+  }
+
+  if (backdrop) {
+    backdrop.classList.toggle('pointer-events-none', isLockedQrisReceipt);
+  }
 
   if (hasConfirmedWhatsApp) {
     if (statusBox) {

@@ -84,7 +84,7 @@
   </style>
 
   <!-- Compiled Tailwind CSS (Static & Minified) -->
-  <link rel="stylesheet" href="css/tailwind.min.css">
+  <link rel="stylesheet" href="css/tailwind.min.css?v=20261210-2">
 
   <!-- External Stylesheet (Non-blocking) -->
   <link rel="preload" as="style" href="css/style.css" onload="this.onload=null;this.rel='stylesheet'">
@@ -100,7 +100,7 @@
   <script src="js/supabase-config.js" defer></script>
 
   <!-- External Application Logic (Deferred) -->
-  <script src="js/main.js" defer></script>
+  <script src="js/main.js?v=20261210-2" defer></script>
 
   <!-- Schema.org Structured Data (Agentic AI & SEO Readiness) -->
   <script type="application/ld+json">
@@ -1667,7 +1667,7 @@
   <!-- DIGITAL RECEIPT MODAL (#receiptModal) -->
   <div id="receiptModal"
     class="fixed inset-0 z-50 bg-black/70 opacity-0 pointer-events-none transition-opacity duration-300 flex items-center justify-center p-3 sm:p-4">
-    <div class="absolute inset-0" onclick="closeReceiptModal()"></div>
+    <div id="receiptModalBackdrop" class="absolute inset-0" onclick="handleReceiptBackdropClick()"></div>
 
     <div id="receiptContentBox"
       class="relative z-10 w-full max-w-sm max-h-[95vh] flex flex-col bg-stone-100 rounded-3xl shadow-2xl overflow-hidden border border-stone-300 transform scale-95 transition-transform duration-300">
