@@ -3884,9 +3884,6 @@ window.addEventListener('beforeunload', (e) => {
 });
 
 function handleReceiptBackdropClick() {
-  if (isQrisOrder(currentOrder) && !hasConfirmedWhatsApp) {
-    return;
-  }
   closeReceiptModal();
 }
 
@@ -3933,22 +3930,15 @@ function updateReceiptConfirmationState() {
   const btnClose = document.getElementById('btnCloseReceipt');
   const backdrop = document.getElementById('receiptModalBackdrop');
   const btnText = document.getElementById('btnSubmitWaText');
-  const isLockedQrisReceipt = isQrisOrder(currentOrder) && !hasConfirmedWhatsApp;
 
   if (btnClose) {
-    if (isLockedQrisReceipt) {
-      btnClose.disabled = true;
-      btnClose.setAttribute('aria-disabled', 'true');
-      btnClose.classList.add('opacity-30', 'cursor-not-allowed', 'pointer-events-none');
-    } else {
-      btnClose.disabled = false;
-      btnClose.removeAttribute('aria-disabled');
-      btnClose.classList.remove('opacity-30', 'cursor-not-allowed', 'pointer-events-none');
-    }
+    btnClose.disabled = false;
+    btnClose.removeAttribute('aria-disabled');
+    btnClose.classList.remove('opacity-30', 'cursor-not-allowed', 'pointer-events-none');
   }
 
   if (backdrop) {
-    backdrop.classList.toggle('pointer-events-none', isLockedQrisReceipt);
+    backdrop.classList.remove('pointer-events-none');
   }
 
   if (hasConfirmedWhatsApp) {
