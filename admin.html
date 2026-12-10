@@ -500,7 +500,11 @@
       <section id="panelOrders" class="hidden space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="font-extrabold text-sm text-stone-800">Riwayat Checkout Pembeli</h3>
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" onclick="openManualOrderModal()"
+              class="px-3 py-1.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold transition flex items-center gap-1 shadow-2xs active:scale-95">
+              <span>+ Order Manual</span>
+            </button>
             <button type="button" onclick="exportOrdersToExcel()"
               class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-2xs active:scale-95">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1724,6 +1728,188 @@
     </div>
   </div>
 
+  <!-- MODAL INPUT PESANAN MANUAL (ADMIN) -->
+  <div id="manualOrderModal" role="dialog" aria-modal="true" aria-labelledby="manualOrderModalTitle"
+    class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4">
+    <div class="absolute inset-0" onclick="closeManualOrderModal()"></div>
+    <div
+      class="relative z-10 bg-white w-full max-w-lg max-h-[92vh] flex flex-col rounded-3xl shadow-2xl border border-stone-200 overflow-hidden">
+      <!-- Header -->
+      <div
+        class="px-5 py-4 border-b border-stone-200/80 bg-gradient-to-r from-brand-50/80 via-white to-amber-50/70 flex items-start justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center text-sm shrink-0">🧾</span>
+            <h3 id="manualOrderModalTitle" class="font-extrabold text-sm sm:text-base text-stone-900">
+              Input Pesanan Manual
+            </h3>
+          </div>
+          <p class="text-[11px] text-stone-500 mt-1">
+            Catat pesanan offline langsung di tempat atau order masuk via WhatsApp.
+          </p>
+        </div>
+        <button type="button" onclick="closeManualOrderModal()" aria-label="Tutup modal pesanan manual"
+          class="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 text-xs font-bold transition shrink-0">
+          ✕
+        </button>
+      </div>
+
+      <!-- Body Form -->
+      <form id="manualOrderForm" onsubmit="submitManualOrder(event)" class="flex-1 flex flex-col min-h-0">
+        <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1 text-xs">
+          <!-- a & b. Nama Pembeli & Nomor WhatsApp -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="manualOrderCustomerName" class="block font-bold text-stone-700 mb-1">
+                Nama Pembeli <span class="text-rose-500">*</span>
+              </label>
+              <input type="text" id="manualOrderCustomerName" value="Pelanggan Offline" placeholder="Pelanggan Offline" required
+                class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:bg-white focus:border-brand-500 focus:ring-1 focus:ring-brand-200">
+            </div>
+            <div>
+              <label for="manualOrderPhone" class="block font-bold text-stone-700 mb-1">
+                Nomor WhatsApp <span class="text-stone-400 font-medium">(opsional)</span>
+              </label>
+              <input type="tel" id="manualOrderPhone" inputmode="tel" placeholder="08xxxxxxxxxx"
+                class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:bg-white focus:border-brand-500 focus:ring-1 focus:ring-brand-200">
+            </div>
+          </div>
+
+          <!-- c. Metode Pesanan -->
+          <div class="space-y-2">
+            <span class="block font-bold text-stone-700">Metode Pesanan</span>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="cursor-pointer">
+                <input type="radio" name="manualOrderMethod" value="pickup" checked
+                  onchange="onManualOrderMethodChange(this.value)" class="peer sr-only">
+                <div
+                  class="px-3 py-2.5 rounded-xl border border-stone-200 bg-stone-50 text-stone-700 font-bold text-center peer-checked:bg-brand-50 peer-checked:border-brand-500 peer-checked:text-brand-700 peer-checked:ring-1 peer-checked:ring-brand-200 transition">
+                  🏬 Ambil Sendiri / Offline
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="manualOrderMethod" value="delivery"
+                  onchange="onManualOrderMethodChange(this.value)" class="peer sr-only">
+                <div
+                  class="px-3 py-2.5 rounded-xl border border-stone-200 bg-stone-50 text-stone-700 font-bold text-center peer-checked:bg-brand-50 peer-checked:border-brand-500 peer-checked:text-brand-700 peer-checked:ring-1 peer-checked:ring-brand-200 transition">
+                  🛵 Diantar (Delivery)
+                </div>
+              </label>
+            </div>
+
+            <!-- Input Alamat & Ongkir jika Delivery -->
+            <div id="manualOrderDeliveryFields" class="hidden p-3 rounded-2xl bg-sky-50/60 border border-sky-200/80 space-y-2.5">
+              <div>
+                <label for="manualOrderAddress" class="block font-bold text-stone-700 mb-1">
+                  Alamat Pengiriman <span class="text-rose-500">*</span>
+                </label>
+                <textarea id="manualOrderAddress" rows="2" placeholder="Masukkan alamat lengkap / patokan pengantaran..."
+                  class="w-full px-3 py-2 bg-white border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-200 resize-none"></textarea>
+              </div>
+              <div>
+                <label for="manualOrderDeliveryFee" class="block font-bold text-stone-700 mb-1">
+                  Ongkir Manual (Rp)
+                </label>
+                <input type="number" id="manualOrderDeliveryFee" value="0" min="0" step="500"
+                  oninput="if(this.value !== '' && Number(this.value) < 0) this.value = 0; recalcManualOrderTotal();"
+                  class="w-full px-3 py-2 bg-white border border-stone-200 rounded-xl font-bold focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-200">
+              </div>
+            </div>
+          </div>
+
+          <!-- d. Daftar Pilihan Menu & Qty -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-stone-700">Pilihan Menu (Stok Ready) <span class="text-rose-500">*</span></span>
+              <span id="manualOrderSelectedCountBadge"
+                class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-brand-100 text-brand-700">
+                0 pcs dipilih
+              </span>
+            </div>
+            <div id="manualOrderProductList"
+              class="space-y-2 max-h-56 overflow-y-auto pr-1 rounded-2xl">
+              <div class="text-center py-6 text-stone-400">Memuat daftar menu...</div>
+            </div>
+          </div>
+
+          <!-- e. Metode Pembayaran & f. Status Awal Pesanan -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1.5">
+              <span class="block font-bold text-stone-700">Metode Pembayaran</span>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="cursor-pointer">
+                  <input type="radio" name="manualOrderPayment" value="tunai" checked class="peer sr-only">
+                  <div
+                    class="px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 text-stone-700 font-extrabold text-center peer-checked:bg-emerald-50 peer-checked:border-emerald-500 peer-checked:text-emerald-700 peer-checked:ring-1 peer-checked:ring-emerald-200 transition">
+                    💵 TUNAI
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="manualOrderPayment" value="qris" class="peer sr-only">
+                  <div
+                    class="px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 text-stone-700 font-extrabold text-center peer-checked:bg-brand-50 peer-checked:border-brand-500 peer-checked:text-brand-700 peer-checked:ring-1 peer-checked:ring-brand-200 transition">
+                    📱 QRIS
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <span class="block font-bold text-stone-700">Status Awal Pesanan</span>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="cursor-pointer">
+                  <input type="radio" name="manualOrderStatus" value="Selesai" checked class="peer sr-only">
+                  <div
+                    class="px-2.5 py-2 rounded-xl border border-stone-200 bg-stone-50 text-stone-700 font-bold text-center text-[11px] peer-checked:bg-emerald-50 peer-checked:border-emerald-500 peer-checked:text-emerald-700 peer-checked:ring-1 peer-checked:ring-emerald-200 transition">
+                    ✅ Selesai
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="manualOrderStatus" value="Diproses / Diantar" class="peer sr-only">
+                  <div
+                    class="px-2.5 py-2 rounded-xl border border-stone-200 bg-stone-50 text-stone-700 font-bold text-center text-[11px] peer-checked:bg-sky-50 peer-checked:border-sky-500 peer-checked:text-sky-700 peer-checked:ring-1 peer-checked:ring-sky-200 transition">
+                    🛵 Diproses / Diantar
+                  </div>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <p id="manualOrderError"
+            class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 p-2.5 rounded-xl font-semibold"></p>
+        </div>
+
+        <!-- Footer & Ringkasan Total Harga -->
+        <div class="px-5 py-3.5 border-t border-stone-200/80 bg-stone-50 space-y-3 shrink-0">
+          <div class="space-y-1 text-xs">
+            <div id="manualOrderOngkirRow" class="hidden flex items-center justify-between text-stone-500">
+              <span>Ongkos Kirim</span>
+              <span id="manualOrderOngkirText" class="font-bold text-stone-700">Rp 0</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-[11px] font-bold text-stone-500 block">Total Bayar</span>
+                <span id="manualOrderTotalItemsText" class="text-[10px] text-stone-400">0 pcs</span>
+              </div>
+              <span id="manualOrderTotalPriceText" class="text-base sm:text-lg font-black text-brand-600">Rp 0</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeManualOrderModal()"
+              class="flex-1 py-2.5 rounded-xl bg-stone-200/80 hover:bg-stone-300/80 text-stone-700 font-bold text-xs transition">
+              Batal
+            </button>
+            <button type="submit" id="btnSubmitManualOrder"
+              class="flex-[2] py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-extrabold text-xs shadow-sm active:scale-95 transition">
+              Simpan Pesanan
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- TOAST KONFIRMASI STATUS PESANAN (#orderStatusToastOverlay) -->
   <div id="orderStatusToastOverlay" role="dialog" aria-modal="true" aria-labelledby="orderStatusToastTitle"
     class="fixed inset-0 z-[65] bg-black/35 backdrop-blur-[1px] opacity-0 pointer-events-none transition-opacity duration-200 flex items-end sm:items-start justify-center p-3 pb-4 sm:pt-12 sm:p-4">
@@ -1903,6 +2089,7 @@
           closeOrderStatusToast();
           closeRevenueChartModal();
           closeSoldMenuChartModal();
+          closeManualOrderModal();
         }
       });
 
@@ -5030,6 +5217,17 @@
             ` : ''}
 
             <div id="replyForm-${safeIdAttr}" class="hidden pt-1 space-y-2">
+              <div class="space-y-1.5">
+                <span class="block text-[10px] font-extrabold text-stone-500 uppercase tracking-wide">⚡ Quick Reply</span>
+                <div class="flex flex-wrap gap-1.5">
+                  ${ADMIN_REVIEW_QUICK_REPLIES.map((tpl, idx) => `
+                    <button type="button" onclick="applyAdminQuickReply('${safeIdAttr}', ${idx})"
+                      class="px-2.5 py-1 rounded-full bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200/80 text-[10px] font-bold transition text-left active:scale-95">
+                      ${escapeHtml(tpl)}
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
               <textarea id="replyInput-${safeIdAttr}" rows="2" placeholder="Tulis balasan untuk pelanggan..."
                 class="w-full px-3 py-2 rounded-xl border border-stone-200 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 resize-none">${escapeHtml(adminReply)}</textarea>
               <div class="flex items-center justify-end gap-2">
@@ -5087,6 +5285,25 @@
       renderAdminReviewSummary();
       populateAdminReviewFilter();
       renderFilteredAdminReviews();
+    }
+
+    const ADMIN_REVIEW_QUICK_REPLIES = [
+      'Terima kasih banyak Kak! Ditunggu repeat ordernya ya 🍦✨',
+      'Makasih review bintang 5-nya Kak, senang banget cocok sama rasanya! 🥰',
+      'Siap Kak, terima kasih masukannya. Bakal terus kita tingkatkan kualitasnya 🙏'
+    ];
+
+    function applyAdminQuickReply(reviewId, templateIndex) {
+      const text = ADMIN_REVIEW_QUICK_REPLIES[templateIndex];
+      const input = document.getElementById(`replyInput-${reviewId}`);
+      if (!text || !input) return;
+
+      input.value = text;
+      input.focus();
+      try {
+        const len = input.value.length;
+        input.setSelectionRange(len, len);
+      } catch (_) { }
     }
 
     function toggleAdminReplyForm(reviewId, show) {
@@ -6685,6 +6902,380 @@
         btnEl.classList.toggle('opacity-45', !isVisible);
         const nameEl = btnEl.querySelector('.legend-name');
         if (nameEl) nameEl.classList.toggle('line-through', !isVisible);
+      }
+    }
+
+    // --- 14. Input Pesanan Manual (+ Order Manual) ---
+    let manualOrderQuantities = {};
+
+    function generateAdminOrderNumber() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      const rand = Math.floor(1000 + Math.random() * 9000);
+      return `MB-${y}${m}${d}-${rand}`;
+    }
+
+    function getManualOrderAvailableProducts() {
+      return (adminProductsCache || []).filter(p => {
+        const stock = getParsedProductStock(p);
+        const isAvailFlag = p.is_available !== false && p.is_available !== 'false';
+        return isAvailFlag && stock > 0;
+      });
+    }
+
+    async function openManualOrderModal() {
+      const modal = document.getElementById('manualOrderModal');
+      if (!modal) return;
+
+      manualOrderQuantities = {};
+
+      const nameInput = document.getElementById('manualOrderCustomerName');
+      const phoneInput = document.getElementById('manualOrderPhone');
+      const addrInput = document.getElementById('manualOrderAddress');
+      const feeInput = document.getElementById('manualOrderDeliveryFee');
+      const errEl = document.getElementById('manualOrderError');
+
+      if (nameInput) nameInput.value = 'Pelanggan Offline';
+      if (phoneInput) phoneInput.value = '';
+      if (addrInput) addrInput.value = '';
+      if (feeInput) feeInput.value = '0';
+      if (errEl) {
+        errEl.textContent = '';
+        errEl.classList.add('hidden');
+      }
+
+      const pickupRadio = document.querySelector('input[name="manualOrderMethod"][value="pickup"]');
+      if (pickupRadio) pickupRadio.checked = true;
+      onManualOrderMethodChange('pickup');
+
+      const tunaiRadio = document.querySelector('input[name="manualOrderPayment"][value="tunai"]');
+      if (tunaiRadio) tunaiRadio.checked = true;
+
+      const doneRadio = document.querySelector('input[name="manualOrderStatus"][value="Selesai"]');
+      if (doneRadio) doneRadio.checked = true;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const listEl = document.getElementById('manualOrderProductList');
+      if (listEl && (!adminProductsCache || adminProductsCache.length === 0)) {
+        listEl.innerHTML = '<div class="text-center py-6 text-stone-400">Memuat daftar menu...</div>';
+      }
+
+      if (typeof sbClient !== 'undefined' && sbClient) {
+        await loadAdminProducts();
+      }
+
+      renderManualOrderProductList();
+      recalcManualOrderTotal();
+    }
+
+    function closeManualOrderModal() {
+      const modal = document.getElementById('manualOrderModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+      manualOrderQuantities = {};
+    }
+
+    function onManualOrderMethodChange(method) {
+      const deliveryWrap = document.getElementById('manualOrderDeliveryFields');
+      const addrInput = document.getElementById('manualOrderAddress');
+      const isDelivery = method === 'delivery';
+
+      if (deliveryWrap) {
+        deliveryWrap.classList.toggle('hidden', !isDelivery);
+      }
+      if (addrInput) {
+        addrInput.required = isDelivery;
+      }
+      recalcManualOrderTotal();
+    }
+
+    function renderManualOrderProductList() {
+      const container = document.getElementById('manualOrderProductList');
+      if (!container) return;
+
+      const availableProducts = getManualOrderAvailableProducts();
+      if (availableProducts.length === 0) {
+        container.innerHTML = `
+          <div class="p-4 rounded-2xl bg-stone-50 border border-dashed border-stone-200 text-center text-xs text-stone-500">
+            Semua menu sedang habis (stok 0). Tambahkan stok di tab <strong>Stok &amp; Menu</strong> terlebih dahulu.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = availableProducts.map(p => {
+        const pid = String(p.id);
+        const stock = getParsedProductStock(p);
+        const price = Number(p.price || 0);
+        const qty = Math.min(stock, Math.max(0, Number(manualOrderQuantities[pid] || 0)));
+        manualOrderQuantities[pid] = qty;
+        const safeIdAttr = escapeAttr(pid);
+        const catLabel = normalizeAdminProductCategory(p.category) === 'mambo' ? 'Es Mambo' : 'Gabin';
+
+        return `
+          <div class="p-2.5 rounded-2xl border ${qty > 0 ? 'border-brand-300 bg-brand-50/40' : 'border-stone-200 bg-white'} flex items-center justify-between gap-2.5 transition">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-extrabold text-xs text-stone-900 truncate">${escapeHtml(p.name)}</span>
+                <span class="px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-stone-100 text-stone-600">${catLabel}</span>
+              </div>
+              <div class="flex items-center gap-2 mt-0.5 text-[11px]">
+                <span class="font-bold text-brand-600">${formatRupiah(price)}</span>
+                <span class="text-stone-300">•</span>
+                <span class="font-semibold text-emerald-700">Stok: ${stock} pcs</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="adjustManualOrderQty('${safeIdAttr}', -1)"
+                ${qty <= 0 ? 'disabled' : ''}
+                aria-label="Kurangi jumlah ${escapeHtml(p.name)}"
+                class="w-7 h-7 rounded-lg border border-stone-200 bg-white hover:bg-rose-50 hover:text-rose-600 text-stone-700 font-black text-sm flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed active:scale-90 transition">
+                −
+              </button>
+              <span class="w-7 text-center text-xs font-extrabold text-stone-900">${qty}</span>
+              <button type="button" onclick="adjustManualOrderQty('${safeIdAttr}', 1)"
+                ${qty >= stock ? 'disabled' : ''}
+                aria-label="Tambah jumlah ${escapeHtml(p.name)}"
+                class="w-7 h-7 rounded-lg border border-stone-200 bg-white hover:bg-emerald-50 hover:text-emerald-600 text-stone-700 font-black text-sm flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed active:scale-90 transition">
+                +
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function adjustManualOrderQty(productId, delta) {
+      const product = (adminProductsCache || []).find(p => String(p.id) === String(productId));
+      if (!product) return;
+
+      const maxStock = getParsedProductStock(product);
+      const currentQty = Number(manualOrderQuantities[String(productId)] || 0);
+      const nextQty = Math.min(maxStock, Math.max(0, currentQty + delta));
+
+      manualOrderQuantities[String(productId)] = nextQty;
+      renderManualOrderProductList();
+      recalcManualOrderTotal();
+    }
+
+    function recalcManualOrderTotal() {
+      const method = document.querySelector('input[name="manualOrderMethod"]:checked')?.value || 'pickup';
+      const isDelivery = method === 'delivery';
+      const feeRaw = parseInt(document.getElementById('manualOrderDeliveryFee')?.value || '0', 10);
+      const deliveryFee = isDelivery && !isNaN(feeRaw) && feeRaw > 0 ? feeRaw : 0;
+
+      let subtotal = 0;
+      let totalItems = 0;
+
+      const availableProducts = getManualOrderAvailableProducts();
+      availableProducts.forEach(p => {
+        const qty = Number(manualOrderQuantities[String(p.id)] || 0);
+        if (qty > 0) {
+          subtotal += Number(p.price || 0) * qty;
+          totalItems += qty;
+        }
+      });
+
+      const totalPrice = subtotal + deliveryFee;
+
+      const badgeEl = document.getElementById('manualOrderSelectedCountBadge');
+      const itemsTextEl = document.getElementById('manualOrderTotalItemsText');
+      const priceTextEl = document.getElementById('manualOrderTotalPriceText');
+      const ongkirRowEl = document.getElementById('manualOrderOngkirRow');
+      const ongkirTextEl = document.getElementById('manualOrderOngkirText');
+
+      if (badgeEl) badgeEl.textContent = `${totalItems} pcs dipilih`;
+      if (itemsTextEl) itemsTextEl.textContent = `${totalItems} pcs`;
+      if (priceTextEl) priceTextEl.textContent = formatRupiah(totalPrice);
+      if (ongkirRowEl && ongkirTextEl) {
+        ongkirRowEl.classList.toggle('hidden', !isDelivery);
+        ongkirTextEl.textContent = formatRupiah(deliveryFee);
+      }
+    }
+
+    async function submitManualOrder(e) {
+      e.preventDefault();
+      if (typeof sbClient === 'undefined' || !sbClient) {
+        showAdminToast('Koneksi database Supabase belum siap.');
+        return;
+      }
+
+      const errEl = document.getElementById('manualOrderError');
+      const btn = document.getElementById('btnSubmitManualOrder');
+      const showFormErr = (msg) => {
+        if (errEl) {
+          errEl.textContent = msg;
+          errEl.classList.remove('hidden');
+        }
+        showAdminToast(msg);
+      };
+
+      if (errEl) errEl.classList.add('hidden');
+
+      const rawName = (document.getElementById('manualOrderCustomerName')?.value || '').trim();
+      const customerName = rawName || 'Pelanggan Offline';
+      const rawPhone = (document.getElementById('manualOrderPhone')?.value || '').trim();
+      const customerPhone = rawPhone ? (normalizeIndonesianPhone(rawPhone) || rawPhone) : null;
+      const orderMethod = document.querySelector('input[name="manualOrderMethod"]:checked')?.value || 'pickup';
+      const paymentMethod = document.querySelector('input[name="manualOrderPayment"]:checked')?.value || 'tunai';
+      const initialStatus = document.querySelector('input[name="manualOrderStatus"]:checked')?.value || 'Selesai';
+
+      const selectedItems = [];
+      let subtotal = 0;
+      let totalItems = 0;
+
+      for (const p of (adminProductsCache || [])) {
+        const qty = Number(manualOrderQuantities[String(p.id)] || 0);
+        if (qty > 0) {
+          const price = Number(p.price || 0);
+          const itemSubtotal = price * qty;
+          selectedItems.push({
+            id: p.id,
+            name: p.name,
+            price,
+            qty,
+            subtotal: itemSubtotal
+          });
+          subtotal += itemSubtotal;
+          totalItems += qty;
+        }
+      }
+
+      if (selectedItems.length === 0 || totalItems <= 0) {
+        showFormErr('Pilih minimal 1 menu dengan jumlah beli lebih dari 0.');
+        return;
+      }
+
+      let deliveryAddress = null;
+      let deliveryFee = 0;
+      let pickupTime = null;
+
+      if (orderMethod === 'delivery') {
+        const rawAddress = (document.getElementById('manualOrderAddress')?.value || '').trim();
+        if (!rawAddress) {
+          showFormErr('Alamat pengiriman wajib diisi untuk metode Delivery.');
+          document.getElementById('manualOrderAddress')?.focus();
+          return;
+        }
+        const feeVal = parseInt(document.getElementById('manualOrderDeliveryFee')?.value || '0', 10);
+        deliveryFee = !isNaN(feeVal) && feeVal > 0 ? feeVal : 0;
+        const safeCleanAddress = rawAddress.replace(/\[/g, '(').replace(/\]/g, ')');
+        deliveryAddress = `${safeCleanAddress} [Jarak: - | Ongkir: ${formatRupiah(deliveryFee)}]`;
+      } else {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        pickupTime = `Langsung di tempat (${hh}:${mm})`;
+      }
+
+      const totalPrice = subtotal + deliveryFee;
+      const orderNumber = generateAdminOrderNumber();
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan...';
+      }
+
+      try {
+        // 1. Cek stok terbaru sebelum insert untuk mencegah stok minus
+        const productIds = selectedItems.map(i => i.id);
+        const { data: beforeProducts, error: beforeErr } = await sbClient
+          .from('products')
+          .select('id, name, stock')
+          .in('id', productIds);
+
+        if (beforeErr || !Array.isArray(beforeProducts)) {
+          throw new Error(beforeErr?.message || 'Gagal memeriksa stok produk terbaru.');
+        }
+
+        const beforeStockMap = new Map();
+        for (const item of selectedItems) {
+          const prod = beforeProducts.find(p => String(p.id) === String(item.id));
+          if (!prod) {
+            throw new Error(`Produk "${item.name}" tidak ditemukan.`);
+          }
+          const currentStock = getParsedProductStock(prod);
+          if (currentStock < item.qty) {
+            throw new Error(`Stok "${item.name}" tersisa ${currentStock} pcs (tidak cukup untuk ${item.qty} pcs).`);
+          }
+          beforeStockMap.set(String(prod.id), currentStock);
+        }
+
+        // 2. Simpan pesanan ke tabel orders
+        const orderPayload = {
+          order_number: orderNumber,
+          customer_name: customerName,
+          customer_phone: customerPhone,
+          order_method: orderMethod,
+          pickup_time: pickupTime,
+          delivery_address: deliveryAddress,
+          payment_method: paymentMethod,
+          payment_proof_url: null,
+          items: selectedItems,
+          total_items: totalItems,
+          total_price: totalPrice,
+          status: initialStatus
+        };
+
+        const { error: insertErr } = await sbClient
+          .from('orders')
+          .insert([orderPayload]);
+
+        if (insertErr) {
+          throw new Error(insertErr.message || 'Gagal menyimpan pesanan manual.');
+        }
+
+        // 3. Kurangi stok produk jika trigger database belum otomatis memotong stok saat insert
+        const { data: afterProducts, error: afterErr } = await sbClient
+          .from('products')
+          .select('id, name, stock')
+          .in('id', productIds);
+
+        if (!afterErr && Array.isArray(afterProducts)) {
+          for (const item of selectedItems) {
+            const beforeStock = beforeStockMap.get(String(item.id));
+            const afterProd = afterProducts.find(p => String(p.id) === String(item.id));
+            if (beforeStock === undefined || !afterProd) continue;
+
+            const hasStock = afterProd.stock !== null && afterProd.stock !== undefined && afterProd.stock !== '' && !isNaN(Number(afterProd.stock));
+            if (!hasStock) continue;
+
+            const afterStock = Math.max(0, parseInt(afterProd.stock, 10));
+            if (afterStock >= beforeStock) {
+              const nextStock = Math.max(0, beforeStock - item.qty);
+              const { error: updErr } = await sbClient
+                .from('products')
+                .update({ stock: nextStock, is_available: nextStock > 0 })
+                .eq('id', afterProd.id);
+
+              if (updErr) {
+                console.warn(`Gagal memperbarui stok ${afterProd.name}:`, updErr);
+              }
+            }
+          }
+        }
+
+        chartCompletedOrdersCache = null;
+        closeManualOrderModal();
+        await Promise.all([loadAdminOrders(), loadAdminProducts()]);
+        showAdminToast(`Pesanan ${orderNumber} berhasil disimpan!`);
+      } catch (err) {
+        showFormErr(err.message || 'Terjadi kesalahan saat menyimpan pesanan.');
+        await loadAdminProducts();
+        renderManualOrderProductList();
+        recalcManualOrderTotal();
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Pesanan';
+        }
       }
     }
   </script>
