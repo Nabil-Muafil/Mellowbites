@@ -776,6 +776,26 @@
     <span>Ke Atas</span>
   </button>
 
+  <!-- FLOATING BAR LANJUTKAN PEMBAYARAN QRIS -->
+  <aside id="qrisFloatingBar" aria-live="polite"
+    class="hidden fixed bottom-[76px] sm:bottom-[78px] left-0 right-0 z-40 px-3 sm:px-4 pointer-events-none transition-all duration-300">
+    <div
+      class="max-w-3xl mx-auto pointer-events-auto rounded-2xl bg-gradient-to-r from-amber-50 via-brand-50 to-orange-50 backdrop-blur-md border border-brand-300/90 shadow-lg shadow-brand-900/10 px-3.5 py-2.5 flex items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-sm sm:text-base shrink-0" aria-hidden="true">⏳</span>
+        <p class="text-[11px] sm:text-xs font-bold text-stone-800 leading-tight">
+          Menunggu pembayaran QRIS (<span id="qrisFloatingOrderId"
+            class="font-mono font-extrabold text-brand-700">#MB-...</span>) • Sisa <span id="qrisFloatingTimer"
+            class="font-mono font-black text-rose-600 tabular-nums">15:00</span>
+        </p>
+      </div>
+      <button type="button" onclick="reopenActiveQrisModal()"
+        class="shrink-0 px-3.5 py-1.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-extrabold text-[11px] sm:text-xs shadow-sm shadow-brand-500/25 active:scale-95 transition whitespace-nowrap">
+        Buka QRIS
+      </button>
+    </div>
+  </aside>
+
   <!-- FLOATING BOTTOM BAR (CART SUMMARY) -->
   <aside id="floatingBar"
     class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-stone-200/90 shadow-float px-4 py-3 transition-all duration-300">

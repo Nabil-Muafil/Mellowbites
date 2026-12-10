@@ -7452,7 +7452,7 @@
       try {
         const { data: candidates, error } = await sbClient
           .from('orders')
-          .select('id, order_number, items, payment_method, status, created_at')
+          .select('id, order_number, items, payment_method, payment_proof_url, status, created_at')
           .eq('status', 'Menunggu Konfirmasi')
           .ilike('payment_method', 'qris');
 
@@ -7461,8 +7461,9 @@
         const nowMs = Date.now();
         const expiredOrders = candidates.filter(o => {
           if (!o?.created_at) return false;
+          if (o.payment_proof_url) return false;
           const createdMs = new Date(o.created_at).getTime();
-          return Number.isFinite(createdMs) && (nowMs - createdMs > ADMIN_QRIS_EXPIRY_MS);
+          return Number.isFinite(createdMs) && (nowMs - createdMs >= ADMIN_QRIS_EXPIRY_MS);
         });
 
         if (expiredOrders.length === 0) return;
