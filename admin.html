@@ -2437,6 +2437,12 @@
         subscribeRealtimeOrders();
         subscribeRealtimeReviews();
         checkAdminNotificationState();
+        cekDanBatalkanQrisKadaluarsa();
+        if (!window.__adminQrisExpiryTimer) {
+          window.__adminQrisExpiryTimer = setInterval(() => {
+            if (currentAdminUser) cekDanBatalkanQrisKadaluarsa();
+          }, 30000);
+        }
       }
     }
 
@@ -7432,6 +7438,101 @@
           btn.disabled = false;
           btn.textContent = 'Simpan Pesanan';
         }
+      }
+    }
+
+    // --- 15. Auto-Cancel Pesanan QRIS Kadaluarsa (> 15 Menit) ---
+    let isCheckingExpiredQrisAdmin = false;
+    const ADMIN_QRIS_EXPIRY_MS = 15 * 60 * 1000;
+
+    async function cekDanBatalkanQrisKadaluarsa() {
+      if (isCheckingExpiredQrisAdmin || typeof sbClient === 'undefined' || !sbClient) return;
+      isCheckingExpiredQrisAdmin = true;
+
+      try {
+        const { data: candidates, error } = await sbClient
+          .from('orders')
+          .select('id, order_number, items, payment_method, status, created_at')
+          .eq('status', 'Menunggu Konfirmasi')
+          .ilike('payment_method', 'qris');
+
+        if (error || !Array.isArray(candidates) || candidates.length === 0) return;
+
+        const nowMs = Date.now();
+        const expiredOrders = candidates.filter(o => {
+          if (!o?.created_at) return false;
+          const createdMs = new Date(o.created_at).getTime();
+          return Number.isFinite(createdMs) && (nowMs - createdMs > ADMIN_QRIS_EXPIRY_MS);
+        });
+
+        if (expiredOrders.length === 0) return;
+
+        let cancelledCount = 0;
+
+        for (const order of expiredOrders) {
+          const items = parseOrderItems(order.items);
+          const productIds = items.map(i => i?.id).filter(Boolean);
+          const beforeStockMap = new Map();
+
+          if (productIds.length > 0) {
+            const { data: beforeProds } = await sbClient
+              .from('products')
+              .select('id, stock')
+              .in('id', productIds);
+            if (Array.isArray(beforeProds)) {
+              beforeProds.forEach(p => beforeStockMap.set(String(p.id), p.stock));
+            }
+          }
+
+          const { data: updatedRows, error: updErr } = await sbClient
+            .from('orders')
+            .update({ status: 'Dibatalkan' })
+            .eq('id', order.id)
+            .eq('status', 'Menunggu Konfirmasi')
+            .select('id');
+
+          if (updErr || !updatedRows || updatedRows.length === 0) continue;
+          cancelledCount++;
+
+          if (productIds.length > 0) {
+            const { data: afterProds } = await sbClient
+              .from('products')
+              .select('id, stock')
+              .in('id', productIds);
+
+            if (Array.isArray(afterProds)) {
+              for (const item of items) {
+                const qty = parseInt(item?.qty, 10);
+                if (!item?.id || isNaN(qty) || qty <= 0) continue;
+
+                const afterProd = afterProds.find(p => String(p.id) === String(item.id));
+                if (!afterProd) continue;
+
+                const hasStock = afterProd.stock !== null && afterProd.stock !== undefined && afterProd.stock !== '' && !isNaN(Number(afterProd.stock));
+                if (!hasStock) continue;
+
+                const beforeStock = Number(beforeStockMap.get(String(item.id)) ?? afterProd.stock);
+                const afterStock = Number(afterProd.stock);
+                if (afterStock <= beforeStock) {
+                  const nextStock = Math.max(0, afterStock + qty);
+                  await sbClient
+                    .from('products')
+                    .update({ stock: nextStock, is_available: nextStock > 0 })
+                    .eq('id', afterProd.id);
+                }
+              }
+            }
+          }
+        }
+
+        if (cancelledCount > 0) {
+          await Promise.all([loadAdminOrders(), loadAdminProducts()]);
+          showAdminToast(`${cancelledCount} pesanan QRIS kadaluarsa (>15 menit) otomatis dibatalkan`);
+        }
+      } catch (err) {
+        console.warn('Gagal memeriksa QRIS kadaluarsa di admin:', err);
+      } finally {
+        isCheckingExpiredQrisAdmin = false;
       }
     }
   </script>

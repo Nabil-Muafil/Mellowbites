@@ -671,11 +671,15 @@ function updateProductCardState(productId) {
 
     const actionEl = document.getElementById(`card-action-${productId}`);
     if (actionEl) {
+      const waMsg = `Halo Mellowbites! Kabari aku ya kalau varian *${product?.name || 'ini'}* sudah restock/ready lagi \u{1F366}`;
+      const waHref = `https://api.whatsapp.com/send?phone=6285646409023&text=${encodeURIComponent(waMsg)}`;
       actionEl.innerHTML = `
-        <button type="button" disabled
-          class="px-3 py-1.5 rounded-xl bg-stone-100 text-stone-400 text-xs font-bold select-none cursor-not-allowed">
-          Habis
-        </button>
+        <a href="${waHref}" target="_blank" rel="noopener noreferrer"
+          onclick="event.stopPropagation()"
+          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300/80 text-[11px] font-bold active:scale-95 transition whitespace-nowrap">
+          <span>🔔</span>
+          <span>Kabari Kalau Ready</span>
+        </a>
       `;
     }
 
@@ -2915,6 +2919,62 @@ function renderConfirmModal(order) {
 }
 
 // 17c. Modal Langkah Pembayaran QRIS (#qrisStepModal)
+const QRIS_CONFIRMED_ORDERS_KEY = 'mellowbites_qris_confirmed_orders';
+const QRIS_EXPIRY_MS = 15 * 60 * 1000;
+let qrisCountdownInterval = null;
+let qrisCountdownDeadlineMs = 0;
+
+function getConfirmedQrisOrdersFromStorage() {
+  try {
+    const raw = localStorage.getItem(QRIS_CONFIRMED_ORDERS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function markQrisOrderConfirmed(orderNumber) {
+  if (!orderNumber) return;
+  try {
+    const list = getConfirmedQrisOrdersFromStorage();
+    if (!list.includes(orderNumber)) {
+      list.push(orderNumber);
+      localStorage.setItem(QRIS_CONFIRMED_ORDERS_KEY, JSON.stringify(list.slice(-50)));
+    }
+  } catch (_) { }
+}
+
+function stopQrisCountdownTimer() {
+  if (qrisCountdownInterval) {
+    clearInterval(qrisCountdownInterval);
+    qrisCountdownInterval = null;
+  }
+}
+
+function updateQrisCountdownDisplay() {
+  const timerEl = document.getElementById('qrisCountdownTimer');
+  if (!timerEl) return;
+  const remainingMs = Math.max(0, qrisCountdownDeadlineMs - Date.now());
+  const totalSec = Math.ceil(remainingMs / 1000);
+  const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
+  const secs = String(totalSec % 60).padStart(2, '0');
+  timerEl.textContent = `${mins}:${secs}`;
+
+  if (remainingMs <= 0) {
+    stopQrisCountdownTimer();
+    showToast('Waktu pembayaran QRIS (15 menit) telah habis.', 4000, 'error');
+    cancelQrisStepModal();
+  }
+}
+
+function startQrisCountdownTimer() {
+  stopQrisCountdownTimer();
+  qrisCountdownDeadlineMs = Date.now() + QRIS_EXPIRY_MS;
+  updateQrisCountdownDisplay();
+  qrisCountdownInterval = setInterval(updateQrisCountdownDisplay, 1000);
+}
+
 function openQrisStepModal(orderMeta) {
   pendingQrisOrderMeta = orderMeta;
   const modal = document.getElementById('qrisStepModal');
@@ -2930,6 +2990,7 @@ function openQrisStepModal(orderMeta) {
   if (amtEl) amtEl.textContent = formatRupiah(orderMeta.totalPrice);
 
   clearQrisProof();
+  startQrisCountdownTimer();
 
   modal.classList.remove('opacity-0', 'pointer-events-none');
   modal.classList.add('opacity-100');
@@ -2938,6 +2999,7 @@ function openQrisStepModal(orderMeta) {
 }
 
 function cancelQrisStepModal() {
+  stopQrisCountdownTimer();
   const modal = document.getElementById('qrisStepModal');
   const box = document.getElementById('qrisStepContentBox');
   if (!modal || !box) return;
@@ -3020,6 +3082,7 @@ async function submitQrisPaymentAndFinish() {
 
   try {
     const paymentProofUrl = await uploadQrisProofToSupabase(qrisProofFile, pendingQrisOrderMeta.orderNumber);
+    markQrisOrderConfirmed(pendingQrisOrderMeta.orderNumber);
     cancelQrisStepModal();
 
     await finalizeAndIssueReceipt({
@@ -5258,6 +5321,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // 2. Jalankan sinkronisasi awal Supabase & subscribe Realtime langsung tanpa jeda buatan
   initialSyncPromise = (async () => {
     try {
+      await cekDanBatalkanQrisKadaluarsa();
       await syncFromSupabase();
       // Perbarui tampilan jika ada sinkronisasi harga/stok terbaru dari database Supabase
       initProductGrid();
@@ -5265,6 +5329,10 @@ document.addEventListener('DOMContentLoaded', () => {
       updateStoreStatus();
     } catch (_) { }
   })();
+
+  setInterval(() => {
+    cekDanBatalkanQrisKadaluarsa();
+  }, 30000);
 
   if (sbClient && !storeSyncChannel) {
     try {
@@ -5364,3 +5432,103 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 });
+
+// 29. Auto-Cancel Pesanan QRIS Kadaluarsa (> 15 Menit) & Kembalikan Stok
+let isCheckingExpiredQrisMain = false;
+
+async function cekDanBatalkanQrisKadaluarsa() {
+  if (isCheckingExpiredQrisMain || typeof sbClient === 'undefined' || !sbClient) return;
+  isCheckingExpiredQrisMain = true;
+
+  try {
+    const { data: candidates, error } = await sbClient
+      .from('orders')
+      .select('id, order_number, items, payment_method, status, created_at')
+      .eq('status', 'Menunggu Konfirmasi')
+      .ilike('payment_method', 'qris');
+
+    if (error || !Array.isArray(candidates) || candidates.length === 0) return;
+
+    const nowMs = Date.now();
+    const confirmedList = getConfirmedQrisOrdersFromStorage();
+    const expiredOrders = candidates.filter(o => {
+      if (!o?.created_at) return false;
+      if (o.order_number && confirmedList.includes(o.order_number)) return false;
+      const createdMs = new Date(o.created_at).getTime();
+      return Number.isFinite(createdMs) && (nowMs - createdMs > QRIS_EXPIRY_MS);
+    });
+
+    if (expiredOrders.length === 0) return;
+
+    let cancelledAny = false;
+
+    for (const order of expiredOrders) {
+      const items = Array.isArray(order.items)
+        ? order.items
+        : (() => { try { return JSON.parse(order.items || '[]'); } catch (_) { return []; } })();
+
+      const productIds = items.map(i => i?.id).filter(Boolean);
+      const beforeStockMap = new Map();
+
+      if (productIds.length > 0) {
+        const { data: beforeProds } = await sbClient
+          .from('products')
+          .select('id, stock')
+          .in('id', productIds);
+        if (Array.isArray(beforeProds)) {
+          beforeProds.forEach(p => beforeStockMap.set(String(p.id), p.stock));
+        }
+      }
+
+      const { data: updatedRows, error: updErr } = await sbClient
+        .from('orders')
+        .update({ status: 'Dibatalkan' })
+        .eq('id', order.id)
+        .eq('status', 'Menunggu Konfirmasi')
+        .select('id');
+
+      if (updErr || !updatedRows || updatedRows.length === 0) continue;
+      cancelledAny = true;
+
+      if (productIds.length > 0) {
+        const { data: afterProds } = await sbClient
+          .from('products')
+          .select('id, stock')
+          .in('id', productIds);
+
+        if (Array.isArray(afterProds)) {
+          for (const item of items) {
+            const qty = parseInt(item?.qty, 10);
+            if (!item?.id || isNaN(qty) || qty <= 0) continue;
+
+            const afterProd = afterProds.find(p => String(p.id) === String(item.id));
+            if (!afterProd) continue;
+
+            const hasStock = afterProd.stock !== null && afterProd.stock !== undefined && afterProd.stock !== '' && !isNaN(Number(afterProd.stock));
+            if (!hasStock) continue;
+
+            const beforeStock = Number(beforeStockMap.get(String(item.id)) ?? afterProd.stock);
+            const afterStock = Number(afterProd.stock);
+            if (afterStock <= beforeStock) {
+              const nextStock = Math.max(0, afterStock + qty);
+              await sbClient
+                .from('products')
+                .update({ stock: nextStock, is_available: nextStock > 0 })
+                .eq('id', afterProd.id);
+            }
+          }
+        }
+      }
+    }
+
+    if (cancelledAny) {
+      await syncProductsFromSupabase();
+      initProductGrid();
+      updateUI();
+    }
+  } catch (err) {
+    console.warn('Gagal memeriksa QRIS kadaluarsa:', err);
+  } finally {
+    isCheckingExpiredQrisMain = false;
+  }
+}
