@@ -1938,6 +1938,22 @@
     Tersimpan
   </div>
 
+  <!-- UNDO TOAST NOTIFICATION (SETELAH HAPUS DATA) -->
+  <div id="adminUndoToast" role="status" aria-live="polite"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[75] max-w-[92vw] bg-stone-900 text-white text-xs font-semibold pl-4 pr-2.5 py-2 rounded-2xl shadow-2xl border border-stone-700/80 flex items-center gap-3 opacity-0 pointer-events-none translate-y-2 transition-all duration-200">
+    <span id="adminUndoToastText" class="truncate">Data dihapus</span>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button type="button" id="btnAdminUndoAction" onclick="undoLastDelete()"
+        class="px-2.5 py-1 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-extrabold text-[11px] active:scale-95 transition">
+        ↩ Undo
+      </button>
+      <button type="button" onclick="hideAdminUndoToast()" aria-label="Tutup notifikasi undo"
+        class="w-6 h-6 rounded-full hover:bg-white/10 text-stone-400 hover:text-white text-[11px] font-bold flex items-center justify-center transition">
+        ✕
+      </button>
+    </div>
+  </div>
+
   <!-- FLOATING NOTIFICATION BUBBLE CONTAINER (ORDER & REVIEW ALERTS) -->
   <div id="adminNotificationContainer"
     class="fixed top-4 right-4 z-[85] flex flex-col gap-2.5 max-w-sm w-[calc(100%-2rem)] sm:w-96 pointer-events-none">
@@ -2027,6 +2043,80 @@
       el.classList.remove('opacity-0');
       if (adminToastTimer) clearTimeout(adminToastTimer);
       adminToastTimer = setTimeout(() => el.classList.add('opacity-0'), durationMs);
+    }
+
+    let adminUndoTimer = null;
+    let lastDeletedSnapshot = null;
+
+    function showAdminUndoToast(label, snapshotConfig, durationMs = 7000) {
+      lastDeletedSnapshot = snapshotConfig;
+      const toastEl = document.getElementById('adminUndoToast');
+      const textEl = document.getElementById('adminUndoToastText');
+      const btnEl = document.getElementById('btnAdminUndoAction');
+      if (!toastEl || !textEl) return;
+
+      textEl.textContent = label;
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.textContent = '↩ Undo';
+      }
+
+      toastEl.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-2');
+      toastEl.classList.add('opacity-100', 'translate-y-0');
+
+      if (adminUndoTimer) clearTimeout(adminUndoTimer);
+      adminUndoTimer = setTimeout(() => {
+        hideAdminUndoToast();
+      }, durationMs);
+    }
+
+    function hideAdminUndoToast() {
+      const toastEl = document.getElementById('adminUndoToast');
+      if (toastEl) {
+        toastEl.classList.add('opacity-0', 'pointer-events-none', 'translate-y-2');
+        toastEl.classList.remove('opacity-100', 'translate-y-0');
+      }
+      if (adminUndoTimer) {
+        clearTimeout(adminUndoTimer);
+        adminUndoTimer = null;
+      }
+      lastDeletedSnapshot = null;
+    }
+
+    async function undoLastDelete() {
+      if (!lastDeletedSnapshot || typeof sbClient === 'undefined' || !sbClient) return;
+      const snapshot = lastDeletedSnapshot;
+      const btnEl = document.getElementById('btnAdminUndoAction');
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = 'Memulihkan...';
+      }
+      if (adminUndoTimer) {
+        clearTimeout(adminUndoTimer);
+        adminUndoTimer = null;
+      }
+
+      try {
+        const { error } = await sbClient
+          .from(snapshot.table)
+          .insert([snapshot.record]);
+
+        if (error) {
+          throw error;
+        }
+
+        hideAdminUndoToast();
+        if (typeof snapshot.onRestore === 'function') {
+          await snapshot.onRestore();
+        }
+        showAdminToast(snapshot.restoreMsg || 'Data berhasil dikembalikan!');
+      } catch (err) {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.textContent = '↩ Undo';
+        }
+        showAdminToast('Gagal memulihkan data: ' + (err.message || 'Kesalahan tidak diketahui'));
+      }
     }
 
     function formatRupiah(num) {
@@ -3226,6 +3316,7 @@
     async function confirmDeleteProduct() {
       if (!pendingDeleteProduct) return;
       const { id, name } = pendingDeleteProduct;
+      const productSnapshot = (adminProductsCache || []).find(p => String(p.id) === String(id));
       const btn = document.getElementById('btnConfirmDeleteProduct');
       if (btn) {
         btn.disabled = true;
@@ -3244,8 +3335,17 @@
       if (error) {
         showAdminToast('Gagal menghapus menu: ' + error.message);
       } else {
-        showAdminToast(`Menu "${name}" berhasil dihapus`);
         loadAdminProducts();
+        if (productSnapshot) {
+          showAdminUndoToast(`Menu "${name}" dihapus`, {
+            table: 'products',
+            record: { ...productSnapshot },
+            restoreMsg: `Menu "${name}" berhasil dikembalikan`,
+            onRestore: () => loadAdminProducts()
+          });
+        } else {
+          showAdminToast(`Menu "${name}" berhasil dihapus`);
+        }
       }
     }
 
@@ -4939,13 +5039,15 @@
 
     async function confirmDeleteOrder() {
       if (!pendingDeleteOrderId) return;
+      const deletingId = pendingDeleteOrderId;
+      const orderSnapshot = (adminOrdersCache || []).find(o => String(o.id) === String(deletingId));
       const btn = document.getElementById('btnConfirmDeleteOrder');
       if (btn) {
         btn.disabled = true;
         btn.textContent = 'Menghapus...';
       }
 
-      const { error } = await sbClient.from('orders').delete().eq('id', pendingDeleteOrderId);
+      const { error } = await sbClient.from('orders').delete().eq('id', deletingId);
 
       if (btn) {
         btn.disabled = false;
@@ -4957,8 +5059,22 @@
       if (error) {
         showAdminToast('Gagal menghapus pesanan: ' + error.message);
       } else {
-        showAdminToast('Data pesanan berhasil dihapus');
+        chartCompletedOrdersCache = null;
         loadAdminOrders();
+        if (orderSnapshot) {
+          const labelOrder = orderSnapshot.order_number || orderSnapshot.customer_name || 'Pesanan';
+          showAdminUndoToast(`Pesanan ${labelOrder} dihapus`, {
+            table: 'orders',
+            record: { ...orderSnapshot },
+            restoreMsg: `Pesanan ${labelOrder} berhasil dikembalikan`,
+            onRestore: () => {
+              chartCompletedOrdersCache = null;
+              return loadAdminOrders();
+            }
+          });
+        } else {
+          showAdminToast('Data pesanan berhasil dihapus');
+        }
       }
     }
 
@@ -5387,6 +5503,8 @@
 
     async function confirmDeleteReview() {
       if (!pendingDeleteReviewId) return;
+      const deletingId = pendingDeleteReviewId;
+      const reviewSnapshot = (adminReviewsCache || []).find(r => String(r.id) === String(deletingId));
       const btn = document.getElementById('btnConfirmDeleteReview');
       if (btn) {
         btn.disabled = true;
@@ -5396,7 +5514,7 @@
       const { error } = await sbClient
         .from('product_reviews')
         .delete()
-        .eq('id', pendingDeleteReviewId);
+        .eq('id', deletingId);
 
       if (btn) {
         btn.disabled = false;
@@ -5408,8 +5526,17 @@
       if (error) {
         showAdminToast('Gagal menghapus ulasan: ' + error.message);
       } else {
-        showAdminToast('Ulasan berhasil dihapus');
         loadAdminReviews();
+        if (reviewSnapshot) {
+          showAdminUndoToast('Ulasan pelanggan dihapus', {
+            table: 'product_reviews',
+            record: { ...reviewSnapshot },
+            restoreMsg: 'Ulasan pelanggan berhasil dikembalikan',
+            onRestore: () => loadAdminReviews()
+          });
+        } else {
+          showAdminToast('Ulasan berhasil dihapus');
+        }
       }
     }
 
