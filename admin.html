@@ -58,6 +58,9 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
+  <!-- Chart.js via CDN for Sales Recap Charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
   <style>
     @page {
       size: 58mm auto;
@@ -553,23 +556,41 @@
 
           <div class="grid grid-cols-2 gap-2.5">
             <!-- Kartu Omzet -->
-            <div class="bg-white p-3.5 rounded-2xl border border-stone-200 shadow-2xs">
+            <div role="button" tabindex="0" onclick="openRevenueChartModal()"
+              onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openRevenueChartModal(); }"
+              aria-label="Lihat Grafik Omzet Penjualan"
+              class="group bg-white p-3.5 rounded-2xl border border-stone-200 shadow-2xs cursor-pointer hover:shadow-md hover:border-emerald-300 active:scale-[0.99] transition focus:outline-none focus:ring-2 focus:ring-emerald-300">
               <div class="flex items-center gap-1.5 text-[11px] font-bold text-stone-500">
                 <span>💰</span>
                 <span>Omzet Penjualan</span>
               </div>
               <p id="statTotalRevenue" class="text-base sm:text-lg font-black text-emerald-600 mt-1">Rp 0</p>
-              <p id="statOrderCount" class="text-[10px] text-stone-400 mt-0.5">0 pesanan selesai</p>
+              <div class="flex flex-wrap items-center justify-between gap-1 mt-1">
+                <p id="statOrderCount" class="text-[10px] text-stone-400">0 pesanan selesai</p>
+                <span
+                  class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-1.5 py-0.5 rounded-md group-hover:bg-emerald-100 transition whitespace-nowrap">
+                  Lihat Grafik ↗
+                </span>
+              </div>
             </div>
 
             <!-- Kartu Jumlah Terjual -->
-            <div class="bg-white p-3.5 rounded-2xl border border-stone-200 shadow-2xs">
+            <div role="button" tabindex="0" onclick="openSoldMenuChartModal()"
+              onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openSoldMenuChartModal(); }"
+              aria-label="Lihat Grafik Proporsi Menu Terjual"
+              class="group bg-white p-3.5 rounded-2xl border border-stone-200 shadow-2xs cursor-pointer hover:shadow-md hover:border-brand-300 active:scale-[0.99] transition focus:outline-none focus:ring-2 focus:ring-brand-300">
               <div class="flex items-center gap-1.5 text-[11px] font-bold text-stone-500">
                 <span>🥪</span>
                 <span>Jumlah Terjual</span>
               </div>
               <p id="statTotalSold" class="text-base sm:text-lg font-black text-brand-600 mt-1">0 pcs</p>
-              <p id="statTopProduct" class="text-[10px] text-stone-400 truncate mt-0.5">Terlaris: -</p>
+              <div class="flex flex-wrap items-center justify-between gap-1 mt-1">
+                <p id="statTopProduct" class="text-[10px] text-stone-400 truncate max-w-full">Terlaris: -</p>
+                <span
+                  class="text-[10px] font-bold text-brand-700 bg-brand-50 border border-brand-200/80 px-1.5 py-0.5 rounded-md group-hover:bg-brand-100 transition whitespace-nowrap">
+                  Lihat Grafik ↗
+                </span>
+              </div>
             </div>
 
             <!-- Kartu Rekap Produksi / Packing (Full Width) -->
@@ -1538,6 +1559,171 @@
     </div>
   </div>
 
+  <!-- MODAL GRAFIK OMZET PENJUALAN -->
+  <div id="revenueChartModal" role="dialog" aria-modal="true" aria-labelledby="revenueChartModalTitle"
+    class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4">
+    <div class="absolute inset-0" onclick="closeRevenueChartModal()"></div>
+    <div
+      class="relative z-10 bg-white w-full max-w-2xl max-h-[92vh] flex flex-col rounded-3xl shadow-2xl border border-stone-200 overflow-hidden">
+      <!-- Header -->
+      <div
+        class="px-5 py-4 border-b border-stone-200/80 bg-gradient-to-r from-emerald-50/80 via-white to-brand-50/70 flex items-start justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm shrink-0">💰</span>
+            <h3 id="revenueChartModalTitle" class="font-extrabold text-sm sm:text-base text-stone-900">
+              Grafik Omzet Penjualan
+            </h3>
+          </div>
+          <p class="text-[11px] text-stone-500 mt-1">
+            Rekap total omzet harian dari pesanan berstatus <span class="font-bold text-emerald-700">Selesai</span>.
+          </p>
+        </div>
+        <button type="button" onclick="closeRevenueChartModal()" aria-label="Tutup grafik omzet"
+          class="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 text-xs font-bold transition shrink-0">
+          ✕
+        </button>
+      </div>
+
+      <!-- Filter Periode & Ringkasan -->
+      <div class="px-5 py-3 bg-stone-50/80 border-b border-stone-200/80 space-y-2.5 shrink-0">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[11px] font-bold text-stone-500">Periode Grafik:</span>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button type="button" id="btnRevPeriod7d" onclick="setRevenueChartPeriod('7d')"
+              class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-bold shadow-2xs transition">
+              7 Hari Terakhir
+            </button>
+            <button type="button" id="btnRevPeriod30d" onclick="setRevenueChartPeriod('30d')"
+              class="px-3 py-1.5 rounded-xl bg-white text-stone-600 border border-stone-200 hover:bg-stone-100 text-[11px] font-bold transition">
+              30 Hari Terakhir
+            </button>
+            <button type="button" id="btnRevPeriodAll" onclick="setRevenueChartPeriod('all')"
+              class="px-3 py-1.5 rounded-xl bg-white text-stone-600 border border-stone-200 hover:bg-stone-100 text-[11px] font-bold transition">
+              Semua Waktu
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bg-white px-3 py-2 rounded-xl border border-stone-200/80">
+            <p class="text-[10px] font-semibold text-stone-400">Total Omzet</p>
+            <p id="revenueChartTotalText" class="text-xs sm:text-sm font-extrabold text-emerald-600 mt-0.5 truncate">Rp 0</p>
+          </div>
+          <div class="bg-white px-3 py-2 rounded-xl border border-stone-200/80">
+            <p class="text-[10px] font-semibold text-stone-400">Pesanan Selesai</p>
+            <p id="revenueChartOrderCountText" class="text-xs sm:text-sm font-extrabold text-stone-800 mt-0.5 truncate">0 pesanan</p>
+          </div>
+          <div class="bg-white px-3 py-2 rounded-xl border border-stone-200/80">
+            <p class="text-[10px] font-semibold text-stone-400">Rata-rata / Hari</p>
+            <p id="revenueChartAvgText" class="text-xs sm:text-sm font-extrabold text-brand-600 mt-0.5 truncate">Rp 0</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Area Canvas Bar Chart -->
+      <div class="p-4 sm:p-5 overflow-y-auto flex-1">
+        <div id="revenueChartLoading" class="hidden py-14 text-center text-xs font-semibold text-stone-400">
+          Memuat grafik omzet penjualan...
+        </div>
+        <div id="revenueChartEmpty" class="hidden py-12 text-center space-y-1.5">
+          <div class="text-2xl">📊</div>
+          <p class="text-xs font-bold text-stone-600">Belum ada data omzet selesai pada periode ini.</p>
+          <p class="text-[11px] text-stone-400">Pesanan berstatus Selesai akan muncul di grafik ini.</p>
+        </div>
+        <div id="revenueChartCanvasWrap" class="relative w-full h-64 sm:h-72">
+          <canvas id="revenueChartCanvas"></canvas>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="px-5 py-3 border-t border-stone-200/80 bg-stone-50 flex items-center justify-end shrink-0">
+        <button type="button" onclick="closeRevenueChartModal()"
+          class="px-4 py-2 rounded-xl bg-stone-200/80 hover:bg-stone-300/80 text-stone-700 font-bold text-xs transition">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL GRAFIK PROPORSI MENU TERJUAL -->
+  <div id="soldMenuChartModal" role="dialog" aria-modal="true" aria-labelledby="soldMenuChartModalTitle"
+    class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4">
+    <div class="absolute inset-0" onclick="closeSoldMenuChartModal()"></div>
+    <div
+      class="relative z-10 bg-white w-full max-w-2xl max-h-[92vh] flex flex-col rounded-3xl shadow-2xl border border-stone-200 overflow-hidden">
+      <!-- Header -->
+      <div
+        class="px-5 py-4 border-b border-stone-200/80 bg-gradient-to-r from-brand-50/80 via-white to-amber-50/70 flex items-start justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center text-sm shrink-0">🥪</span>
+            <h3 id="soldMenuChartModalTitle" class="font-extrabold text-sm sm:text-base text-stone-900">
+              Proporsi Menu Terjual
+            </h3>
+          </div>
+          <p class="text-[11px] text-stone-500 mt-1">
+            Total pcs &amp; persentase per varian dari seluruh pesanan berstatus <span class="font-bold text-emerald-700">Selesai</span>.
+          </p>
+        </div>
+        <button type="button" onclick="closeSoldMenuChartModal()" aria-label="Tutup grafik proporsi menu"
+          class="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 text-xs font-bold transition shrink-0">
+          ✕
+        </button>
+      </div>
+
+      <!-- Ringkasan -->
+      <div class="px-5 py-3 bg-stone-50/80 border-b border-stone-200/80 grid grid-cols-3 gap-2 shrink-0">
+        <div class="bg-white px-3 py-2 rounded-xl border border-stone-200/80">
+          <p class="text-[10px] font-semibold text-stone-400">Total Terjual</p>
+          <p id="soldMenuTotalPcsText" class="text-xs sm:text-sm font-extrabold text-brand-600 mt-0.5 truncate">0 pcs</p>
+        </div>
+        <div class="bg-white px-3 py-2 rounded-xl border border-stone-200/80">
+          <p class="text-[10px] font-semibold text-stone-400">Menu Terlaris</p>
+          <p id="soldMenuTopVariantText" class="text-xs sm:text-sm font-extrabold text-emerald-600 mt-0.5 truncate">-</p>
+        </div>
+        <div class="bg-white px-3 py-2 rounded-xl border border-stone-200/80">
+          <p class="text-[10px] font-semibold text-stone-400">Jumlah Varian</p>
+          <p id="soldMenuVariantCountText" class="text-xs sm:text-sm font-extrabold text-stone-800 mt-0.5 truncate">0 varian</p>
+        </div>
+      </div>
+
+      <!-- Area Doughnut Chart + Legend -->
+      <div class="p-4 sm:p-5 overflow-y-auto flex-1">
+        <div id="soldMenuChartLoading" class="hidden py-14 text-center text-xs font-semibold text-stone-400">
+          Memuat proporsi menu terjual...
+        </div>
+        <div id="soldMenuChartEmpty" class="hidden py-12 text-center space-y-1.5">
+          <div class="text-2xl">🥪</div>
+          <p class="text-xs font-bold text-stone-600">Belum ada menu terjual dari pesanan berstatus Selesai.</p>
+          <p class="text-[11px] text-stone-400">Proporsi tiap varian akan tampil setelah ada pesanan yang diselesaikan.</p>
+        </div>
+        <div id="soldMenuChartContent" class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+          <div class="md:col-span-5 flex items-center justify-center">
+            <div class="relative w-full max-w-[240px] h-[230px]">
+              <canvas id="soldMenuChartCanvas"></canvas>
+            </div>
+          </div>
+          <div class="md:col-span-7 space-y-2">
+            <div class="flex items-center justify-between text-[11px] font-bold text-stone-500 px-0.5">
+              <span>Rincian Menu (Klik untuk sembunyikan/tampilkan)</span>
+              <span class="text-stone-400">Pcs • %</span>
+            </div>
+            <div id="soldMenuChartLegend" class="space-y-1.5 max-h-60 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="px-5 py-3 border-t border-stone-200/80 bg-stone-50 flex items-center justify-end shrink-0">
+        <button type="button" onclick="closeSoldMenuChartModal()"
+          class="px-4 py-2 rounded-xl bg-stone-200/80 hover:bg-stone-300/80 text-stone-700 font-bold text-xs transition">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST KONFIRMASI STATUS PESANAN (#orderStatusToastOverlay) -->
   <div id="orderStatusToastOverlay" role="dialog" aria-modal="true" aria-labelledby="orderStatusToastTitle"
     class="fixed inset-0 z-[65] bg-black/35 backdrop-blur-[1px] opacity-0 pointer-events-none transition-opacity duration-200 flex items-end sm:items-start justify-center p-3 pb-4 sm:pt-12 sm:p-4">
@@ -1715,6 +1901,8 @@
           closeDeleteReviewModal();
           closeAdminMapModal();
           closeOrderStatusToast();
+          closeRevenueChartModal();
+          closeSoldMenuChartModal();
         }
       });
 
@@ -6009,9 +6197,9 @@
         adminMarkersGroup.addLayer(storePin);
         adminMarkersGroup.addLayer(custPin);
 
-        adminPreviewMap.invalidateSize();
-        adminPreviewMap.fitBounds(adminMarkersGroup.getBounds(), { padding: [35, 35], maxZoom: 16 });
-      }, 150);
+      adminPreviewMap.invalidateSize();
+      adminPreviewMap.fitBounds(adminMarkersGroup.getBounds(), { padding: [35, 35], maxZoom: 16 });
+    }, 150);
     }
 
     function closeAdminMapModal() {
@@ -6023,6 +6211,481 @@
       modal.classList.remove('opacity-100');
       box.classList.add('scale-95');
       box.classList.remove('scale-100');
+    }
+
+    // --- 13. Modal Grafik Rekapitulasi Penjualan (Chart.js) ---
+    let revenueChartInstance = null;
+    let soldMenuChartInstance = null;
+    let currentRevenuePeriod = '7d';
+    let chartCompletedOrdersCache = null;
+
+    const CHART_WARM_GREEN_ORANGE_PALETTE = [
+      '#ea580c', // brand-600
+      '#10b981', // emerald-500
+      '#f59e0b', // amber-500
+      '#059669', // emerald-600
+      '#fb923c', // brand-400
+      '#84cc16', // lime-500
+      '#d97706', // amber-600
+      '#14b8a6', // teal-500
+      '#f97316', // brand-500
+      '#15803d', // green-700
+      '#eab308', // yellow-500
+      '#c2410c'  // brand-700
+    ];
+
+    async function fetchCompletedOrdersForCharts(forceRefresh = false) {
+      if (!forceRefresh && Array.isArray(chartCompletedOrdersCache)) {
+        return chartCompletedOrdersCache;
+      }
+
+      if (typeof sbClient !== 'undefined' && sbClient) {
+        try {
+          const allRows = [];
+          const pageSize = 1000;
+          let from = 0;
+
+          while (true) {
+            const { data, error } = await sbClient
+              .from('orders')
+              .select('id, created_at, total_price, items, total_items, status')
+              .eq('status', 'Selesai')
+              .order('created_at', { ascending: true })
+              .range(from, from + pageSize - 1);
+
+            if (error) throw error;
+            if (!data || data.length === 0) break;
+            allRows.push(...data);
+            if (data.length < pageSize) break;
+            from += pageSize;
+          }
+
+          chartCompletedOrdersCache = allRows;
+          return allRows;
+        } catch (err) {
+          console.warn('Gagal mengambil data pesanan selesai dari Supabase, memakai cache lokal:', err);
+        }
+      }
+
+      const fallback = (adminOrdersCache || []).filter(o => o.status === 'Selesai');
+      chartCompletedOrdersCache = fallback;
+      return fallback;
+    }
+
+    function formatChartShortDate(isoDate) {
+      if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return isoDate || '-';
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      const nowYear = new Date().getFullYear();
+      const monthLabel = months[m - 1] || '';
+      if (y !== nowYear) {
+        return `${String(d).padStart(2, '0')} ${monthLabel} '${String(y).slice(-2)}`;
+      }
+      return `${String(d).padStart(2, '0')} ${monthLabel}`;
+    }
+
+    function formatChartFullDate(isoDate) {
+      if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return isoDate || '-';
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const dateObj = new Date(y, m - 1, d);
+      const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      return `${days[dateObj.getDay()]}, ${String(d).padStart(2, '0')} ${months[m - 1]} ${y}`;
+    }
+
+    function updateRevenuePeriodButtonsUI() {
+      const btnMap = {
+        '7d': document.getElementById('btnRevPeriod7d'),
+        '30d': document.getElementById('btnRevPeriod30d'),
+        'all': document.getElementById('btnRevPeriodAll')
+      };
+
+      for (const [key, btn] of Object.entries(btnMap)) {
+        if (!btn) continue;
+        btn.className = key === currentRevenuePeriod
+          ? 'px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-bold shadow-2xs transition'
+          : 'px-3 py-1.5 rounded-xl bg-white text-stone-600 border border-stone-200 hover:bg-stone-100 text-[11px] font-bold transition';
+      }
+    }
+
+    function destroyRevenueChart() {
+      if (revenueChartInstance) {
+        revenueChartInstance.destroy();
+        revenueChartInstance = null;
+      }
+    }
+
+    function destroySoldMenuChart() {
+      if (soldMenuChartInstance) {
+        soldMenuChartInstance.destroy();
+        soldMenuChartInstance = null;
+      }
+    }
+
+    async function openRevenueChartModal() {
+      const modal = document.getElementById('revenueChartModal');
+      if (!modal) return;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      currentRevenuePeriod = '7d';
+      updateRevenuePeriodButtonsUI();
+
+      const loadingEl = document.getElementById('revenueChartLoading');
+      const emptyEl = document.getElementById('revenueChartEmpty');
+      const wrapEl = document.getElementById('revenueChartCanvasWrap');
+      if (loadingEl) loadingEl.classList.remove('hidden');
+      if (emptyEl) emptyEl.classList.add('hidden');
+      if (wrapEl) wrapEl.classList.add('hidden');
+
+      destroyRevenueChart();
+      const completedOrders = await fetchCompletedOrdersForCharts(true);
+
+      if (loadingEl) loadingEl.classList.add('hidden');
+      if (!modal.classList.contains('hidden')) {
+        renderRevenueChart(completedOrders, currentRevenuePeriod);
+      }
+    }
+
+    function closeRevenueChartModal() {
+      const modal = document.getElementById('revenueChartModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+      destroyRevenueChart();
+    }
+
+    async function setRevenueChartPeriod(period) {
+      currentRevenuePeriod = period;
+      updateRevenuePeriodButtonsUI();
+      const completedOrders = await fetchCompletedOrdersForCharts(false);
+      renderRevenueChart(completedOrders, currentRevenuePeriod);
+    }
+
+    function renderRevenueChart(completedOrders, period) {
+      const emptyEl = document.getElementById('revenueChartEmpty');
+      const wrapEl = document.getElementById('revenueChartCanvasWrap');
+      const canvas = document.getElementById('revenueChartCanvas');
+      const totalEl = document.getElementById('revenueChartTotalText');
+      const countEl = document.getElementById('revenueChartOrderCountText');
+      const avgEl = document.getElementById('revenueChartAvgText');
+
+      destroyRevenueChart();
+
+      if (typeof Chart === 'undefined') {
+        if (wrapEl) wrapEl.classList.add('hidden');
+        if (emptyEl) emptyEl.classList.remove('hidden');
+        showAdminToast('Library grafik (Chart.js) belum termuat');
+        return;
+      }
+
+      const revenueByDate = {};
+      const countByDate = {};
+
+      (completedOrders || []).forEach(order => {
+        const iso = getLocalIsoDate(order.created_at);
+        if (!iso) return;
+        revenueByDate[iso] = (revenueByDate[iso] || 0) + Number(order.total_price || 0);
+        countByDate[iso] = (countByDate[iso] || 0) + 1;
+      });
+
+      let dateKeys = [];
+      if (period === '7d' || period === '30d') {
+        const daysCount = period === '7d' ? 7 : 30;
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        for (let i = daysCount - 1; i >= 0; i--) {
+          const d = new Date(today);
+          d.setDate(today.getDate() - i);
+          dateKeys.push(getLocalIsoDate(d));
+        }
+      } else {
+        dateKeys = Object.keys(revenueByDate).sort((a, b) => a.localeCompare(b));
+      }
+
+      let periodRevenue = 0;
+      let periodOrders = 0;
+      const values = dateKeys.map(iso => {
+        const rev = revenueByDate[iso] || 0;
+        const cnt = countByDate[iso] || 0;
+        periodRevenue += rev;
+        periodOrders += cnt;
+        return rev;
+      });
+
+      const activeDaysDivisor = dateKeys.length > 0 ? dateKeys.length : 1;
+      const avgRevenue = Math.round(periodRevenue / activeDaysDivisor);
+
+      if (totalEl) totalEl.textContent = formatRupiah(periodRevenue);
+      if (countEl) countEl.textContent = `${periodOrders} pesanan`;
+      if (avgEl) avgEl.textContent = formatRupiah(avgRevenue);
+
+      if (dateKeys.length === 0 || periodOrders === 0) {
+        if (wrapEl) wrapEl.classList.add('hidden');
+        if (emptyEl) emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      if (emptyEl) emptyEl.classList.add('hidden');
+      if (wrapEl) wrapEl.classList.remove('hidden');
+      if (!canvas) return;
+
+      const labels = dateKeys.map(formatChartShortDate);
+      const dayMeta = dateKeys.map(iso => ({
+        iso,
+        fullDate: formatChartFullDate(iso),
+        count: countByDate[iso] || 0
+      }));
+
+      revenueChartInstance = new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Omzet Penjualan',
+              data: values,
+              backgroundColor: dateKeys.map((_, idx) => idx === dateKeys.length - 1 ? '#ea580c' : 'rgba(16, 185, 129, 0.85)'),
+              hoverBackgroundColor: dateKeys.map((_, idx) => idx === dateKeys.length - 1 ? '#c2410c' : '#059669'),
+              borderColor: dateKeys.map((_, idx) => idx === dateKeys.length - 1 ? '#c2410c' : '#059669'),
+              borderWidth: 1,
+              borderRadius: 8,
+              borderSkipped: false,
+              maxBarThickness: 36
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: 'index',
+            intersect: false
+          },
+          plugins: {
+            legend: {
+              display: false
+            },
+            tooltip: {
+              backgroundColor: '#1c1917',
+              titleColor: '#fafaf9',
+              bodyColor: '#ecfdf5',
+              padding: 10,
+              cornerRadius: 10,
+              displayColors: false,
+              callbacks: {
+                title: (items) => {
+                  const idx = items?.[0]?.dataIndex ?? 0;
+                  return dayMeta[idx]?.fullDate || items?.[0]?.label || '';
+                },
+                label: (ctx) => {
+                  const val = Number(ctx.parsed?.y || 0);
+                  const cnt = dayMeta[ctx.dataIndex]?.count || 0;
+                  return `Omzet: ${formatRupiah(val)} (${cnt} pesanan)`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: {
+                display: false
+              },
+              ticks: {
+                color: '#78716c',
+                font: {
+                  family: '"Plus Jakarta Sans", sans-serif',
+                  size: 10,
+                  weight: '600'
+                },
+                maxRotation: 45,
+                autoSkip: true,
+                maxTicksLimit: period === '30d' ? 10 : 12
+              }
+            },
+            y: {
+              beginAtZero: true,
+              border: {
+                display: false
+              },
+              grid: {
+                color: '#f5f5f4'
+              },
+              ticks: {
+                color: '#78716c',
+                font: {
+                  family: '"Plus Jakarta Sans", sans-serif',
+                  size: 10,
+                  weight: '600'
+                },
+                callback: (value) => formatRupiah(value)
+              }
+            }
+          }
+        }
+      });
+    }
+
+    async function openSoldMenuChartModal() {
+      const modal = document.getElementById('soldMenuChartModal');
+      if (!modal) return;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const loadingEl = document.getElementById('soldMenuChartLoading');
+      const emptyEl = document.getElementById('soldMenuChartEmpty');
+      const contentEl = document.getElementById('soldMenuChartContent');
+      if (loadingEl) loadingEl.classList.remove('hidden');
+      if (emptyEl) emptyEl.classList.add('hidden');
+      if (contentEl) contentEl.classList.add('hidden');
+
+      destroySoldMenuChart();
+      const completedOrders = await fetchCompletedOrdersForCharts(true);
+
+      if (loadingEl) loadingEl.classList.add('hidden');
+      if (!modal.classList.contains('hidden')) {
+        renderSoldMenuChart(completedOrders);
+      }
+    }
+
+    function closeSoldMenuChartModal() {
+      const modal = document.getElementById('soldMenuChartModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+      destroySoldMenuChart();
+    }
+
+    function renderSoldMenuChart(completedOrders) {
+      const emptyEl = document.getElementById('soldMenuChartEmpty');
+      const contentEl = document.getElementById('soldMenuChartContent');
+      const canvas = document.getElementById('soldMenuChartCanvas');
+      const legendEl = document.getElementById('soldMenuChartLegend');
+      const totalPcsEl = document.getElementById('soldMenuTotalPcsText');
+      const topVarEl = document.getElementById('soldMenuTopVariantText');
+      const varCountEl = document.getElementById('soldMenuVariantCountText');
+
+      destroySoldMenuChart();
+
+      if (typeof Chart === 'undefined') {
+        if (contentEl) contentEl.classList.add('hidden');
+        if (emptyEl) emptyEl.classList.remove('hidden');
+        showAdminToast('Library grafik (Chart.js) belum termuat');
+        return;
+      }
+
+      const menuTotals = {};
+      (completedOrders || []).forEach(order => {
+        const items = parseOrderItems(order.items);
+        items.forEach(item => {
+          const name = String(item.name || 'Varian').trim() || 'Varian';
+          const qty = Number(item.qty || 0);
+          if (qty > 0) {
+            menuTotals[name] = (menuTotals[name] || 0) + qty;
+          }
+        });
+      });
+
+      const sortedEntries = Object.entries(menuTotals).sort((a, b) => b[1] - a[1]);
+      const totalPcs = sortedEntries.reduce((sum, [, qty]) => sum + qty, 0);
+
+      if (totalPcsEl) totalPcsEl.textContent = `${totalPcs.toLocaleString('id-ID')} pcs`;
+      if (varCountEl) varCountEl.textContent = `${sortedEntries.length} varian`;
+      if (topVarEl) {
+        topVarEl.textContent = sortedEntries.length > 0
+          ? `${sortedEntries[0][0]} (${sortedEntries[0][1]} pcs)`
+          : '-';
+      }
+
+      if (sortedEntries.length === 0 || totalPcs === 0) {
+        if (contentEl) contentEl.classList.add('hidden');
+        if (emptyEl) emptyEl.classList.remove('hidden');
+        if (legendEl) legendEl.innerHTML = '';
+        return;
+      }
+
+      if (emptyEl) emptyEl.classList.add('hidden');
+      if (contentEl) contentEl.classList.remove('hidden');
+      if (!canvas) return;
+
+      const labels = sortedEntries.map(([name]) => name);
+      const dataValues = sortedEntries.map(([, qty]) => qty);
+      const colors = sortedEntries.map((_, idx) => CHART_WARM_GREEN_ORANGE_PALETTE[idx % CHART_WARM_GREEN_ORANGE_PALETTE.length]);
+
+      soldMenuChartInstance = new Chart(canvas.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels,
+          datasets: [
+            {
+              data: dataValues,
+              backgroundColor: colors,
+              borderColor: '#ffffff',
+              borderWidth: 2.5,
+              hoverOffset: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '60%',
+          plugins: {
+            legend: {
+              display: false
+            },
+            tooltip: {
+              backgroundColor: '#1c1917',
+              titleColor: '#fafaf9',
+              bodyColor: '#fff7ed',
+              padding: 10,
+              cornerRadius: 10,
+              callbacks: {
+                label: (ctx) => {
+                  const qty = Number(ctx.raw || 0);
+                  const pct = totalPcs > 0 ? ((qty / totalPcs) * 100).toFixed(1).replace('.', ',') : '0,0';
+                  return ` ${ctx.label}: ${qty.toLocaleString('id-ID')} pcs (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      if (legendEl) {
+        legendEl.innerHTML = sortedEntries.map(([name, qty], idx) => {
+          const pct = totalPcs > 0 ? ((qty / totalPcs) * 100).toFixed(1).replace('.', ',') : '0,0';
+          const color = colors[idx];
+          return `
+            <button type="button" onclick="toggleSoldMenuSlice(${idx}, this)"
+              class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-stone-50 hover:bg-stone-100 border border-stone-200/80 text-left transition">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-3 h-3 rounded-full shrink-0 border border-black/10" style="background-color: ${color};"></span>
+                <span class="legend-name text-xs font-bold text-stone-800 truncate">${escapeHtml(name)}</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-[11px] font-extrabold text-stone-700">${qty.toLocaleString('id-ID')} pcs</span>
+                <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-100/80 text-amber-900">${pct}%</span>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+    }
+
+    function toggleSoldMenuSlice(index, btnEl) {
+      if (!soldMenuChartInstance) return;
+      soldMenuChartInstance.toggleDataVisibility(index);
+      soldMenuChartInstance.update();
+      const isVisible = soldMenuChartInstance.getDataVisibility(index);
+      if (btnEl) {
+        btnEl.classList.toggle('opacity-45', !isVisible);
+        const nameEl = btnEl.querySelector('.legend-name');
+        if (nameEl) nameEl.classList.toggle('line-through', !isVisible);
+      }
     }
   </script>
 </body>
