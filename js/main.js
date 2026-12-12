@@ -3127,6 +3127,180 @@ function startQrisCountdownTimer(createdAt = null) {
   }
 }
 
+const STATIC_QRIS_PAYLOAD = 'TEMPEL_STRING_QRIS_GOPAY_MERCHANT_DISINI';
+let cachedDecodedStaticQris = '';
+let qrisRenderSeq = 0;
+
+function calculateCrc16Ccitt(input) {
+  let crc = 0xFFFF;
+  for (let i = 0; i < input.length; i++) {
+    crc ^= input.charCodeAt(i) << 8;
+    for (let j = 0; j < 8; j++) {
+      if ((crc & 0x8000) !== 0) {
+        crc = ((crc << 1) ^ 0x1021) & 0xFFFF;
+      } else {
+        crc = (crc << 1) & 0xFFFF;
+      }
+    }
+  }
+  return crc.toString(16).toUpperCase().padStart(4, '0');
+}
+
+function generateDynamicQris(staticPayload, amount) {
+  const raw = String(staticPayload || '').trim();
+  const numericAmount = Math.round(Number(amount || 0));
+  if (!raw || raw === 'TEMPEL_STRING_QRIS_GOPAY_MERCHANT_DISINI' || numericAmount <= 0) {
+    return '';
+  }
+
+  let payload = raw.replace('010211', '010212');
+  const crcTagIndex = payload.lastIndexOf('6304');
+  if (crcTagIndex === -1) return '';
+  payload = payload.slice(0, crcTagIndex + 4);
+
+  if (!payload.includes('5802ID')) return '';
+  const amountStr = String(numericAmount);
+  const amountTag = '54' + String(amountStr.length).padStart(2, '0') + amountStr;
+  payload = payload.replace('5802ID', amountTag + '5802ID');
+
+  const newCrc = calculateCrc16Ccitt(payload);
+  return payload + newCrc;
+}
+
+async function resolveStaticQrisPayload() {
+  const configured = String(STATIC_QRIS_PAYLOAD || '').trim();
+  if (configured && configured !== 'TEMPEL_STRING_QRIS_GOPAY_MERCHANT_DISINI') {
+    return configured;
+  }
+  if (cachedDecodedStaticQris) {
+    return cachedDecodedStaticQris;
+  }
+
+  try {
+    const img = new Image();
+    img.src = 'img/QRIS.webp';
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = reject;
+    });
+
+    let decoded = '';
+    if ('BarcodeDetector' in window) {
+      try {
+        const detector = new BarcodeDetector({ formats: ['qr_code'] });
+        const barcodes = await detector.detect(img);
+        if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+          decoded = String(barcodes[0].rawValue).trim();
+        }
+      } catch (_) { }
+    }
+
+    if (!decoded && typeof jsQR === 'function') {
+      const naturalW = img.naturalWidth || img.width;
+      const naturalH = img.naturalHeight || img.height;
+      if (naturalW > 0 && naturalH > 0) {
+        const maxDim = 900;
+        const scale = Math.min(1, maxDim / Math.max(naturalW, naturalH));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(naturalW * scale));
+        canvas.height = Math.max(1, Math.round(naturalH * scale));
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const code = jsQR(imgData.data, canvas.width, canvas.height, { inversionAttempts: 'attemptBoth' });
+          if (code && code.data) {
+            decoded = String(code.data).trim();
+          }
+        }
+      }
+    }
+
+    if (decoded && decoded.includes('5802ID') && decoded.includes('6304')) {
+      cachedDecodedStaticQris = decoded;
+      return decoded;
+    }
+  } catch (err) {
+    console.warn('Gagal membaca QRIS statis dari img/QRIS.webp:', err);
+  }
+  return '';
+}
+
+function renderQrCodeToElement(containerEl, qrString, size) {
+  if (!containerEl || !qrString || typeof QRCode === 'undefined') return false;
+  containerEl.innerHTML = '';
+  new QRCode(containerEl, {
+    text: qrString,
+    width: size,
+    height: size,
+    colorDark: '#1c1917',
+    colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.M
+  });
+  const renderedNode = containerEl.querySelector('img, canvas');
+  if (renderedNode) {
+    renderedNode.classList.add('mx-auto', 'rounded-lg', 'max-w-full', 'h-auto');
+  }
+  return true;
+}
+
+async function renderCustomerQrisCode(totalPrice) {
+  const seq = ++qrisRenderSeq;
+  const dynamicBadgeEl = document.getElementById('qrisDynamicBadge');
+  const dynamicBadgeTextEl = document.getElementById('qrisDynamicBadgeText');
+  const dynamicLoadingEl = document.getElementById('qrisDynamicLoading');
+  const dynamicWrap = document.getElementById('qrisDynamicWrap');
+  const imgEl = document.getElementById('qrisImgElement');
+  const fallbackEl = document.getElementById('qrisSvgFallback');
+  const instructionEl = document.getElementById('qrisStepInstructionAmount');
+
+  if (dynamicWrap) {
+    dynamicWrap.innerHTML = '';
+    dynamicWrap.classList.add('hidden');
+    dynamicWrap.classList.remove('flex');
+  }
+  if (dynamicBadgeEl) {
+    dynamicBadgeEl.classList.add('hidden');
+    dynamicBadgeEl.classList.remove('inline-flex');
+  }
+  if (fallbackEl) fallbackEl.classList.add('hidden');
+  if (imgEl) imgEl.classList.add('hidden');
+  if (dynamicLoadingEl) {
+    dynamicLoadingEl.classList.remove('hidden');
+    dynamicLoadingEl.classList.add('flex');
+  }
+
+  const staticPayload = await resolveStaticQrisPayload();
+  if (seq !== qrisRenderSeq) return;
+
+  if (dynamicLoadingEl) {
+    dynamicLoadingEl.classList.add('hidden');
+    dynamicLoadingEl.classList.remove('flex');
+  }
+
+  const dynamicPayload = generateDynamicQris(staticPayload, totalPrice);
+  if (dynamicWrap && dynamicPayload && renderQrCodeToElement(dynamicWrap, dynamicPayload, 232)) {
+    dynamicWrap.classList.remove('hidden');
+    dynamicWrap.classList.add('flex');
+    if (dynamicBadgeEl && dynamicBadgeTextEl) {
+      dynamicBadgeTextEl.textContent = `Scan QRIS • Otomatis ${formatRupiah(totalPrice)}`;
+      dynamicBadgeEl.classList.remove('hidden');
+      dynamicBadgeEl.classList.add('inline-flex');
+    }
+    if (instructionEl) {
+      instructionEl.innerHTML = `Nominal transfer <strong>terisi otomatis (${escapeHtml(formatRupiah(totalPrice))})</strong> saat kode QRIS dipindai.`;
+    }
+    return;
+  }
+
+  if (imgEl) {
+    imgEl.classList.remove('hidden');
+  }
+  if (instructionEl) {
+    instructionEl.innerHTML = 'Masukkan nominal transfer <strong>sama persis</strong> dengan total tagihan di atas.';
+  }
+}
+
 function openQrisStepModal(orderMeta) {
   pendingQrisOrderMeta = orderMeta;
   activeQrisOrderCache = orderMeta;
@@ -3144,6 +3318,7 @@ function openQrisStepModal(orderMeta) {
 
   clearQrisProof();
   hideQrisFloatingBar();
+  renderCustomerQrisCode(orderMeta.totalPrice);
 
   modal.classList.remove('opacity-0', 'pointer-events-none');
   modal.classList.add('opacity-100');
@@ -3155,6 +3330,7 @@ function openQrisStepModal(orderMeta) {
 
 function cancelQrisStepModal(options = {}) {
   const { clearActive = false } = options || {};
+  qrisRenderSeq++;
   stopQrisCountdownTimer();
   const modal = document.getElementById('qrisStepModal');
   const box = document.getElementById('qrisStepContentBox');
@@ -4001,10 +4177,12 @@ async function downloadReceiptPng() {
   }
 }
 
-// Unduh Gambar QRIS Statis Mellowbites
+// Unduh Gambar QRIS Mellowbites (Dinamis / Statis)
 async function downloadQrisImage() {
   const btn = document.getElementById('btnDownloadQris');
   const imgEl = document.getElementById('qrisImgElement');
+  const orderSuffix = pendingQrisOrderMeta?.orderNumber ? `-${pendingQrisOrderMeta.orderNumber}` : '';
+  const downloadFileName = `QRIS-Mellowbites${orderSuffix}.png`;
 
   if (imgEl && !imgEl.classList.contains('hidden') && imgEl.naturalWidth > 0) {
     try {
@@ -4013,7 +4191,7 @@ async function downloadQrisImage() {
       const blobUrl = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = blobUrl;
-      link.download = 'QRIS-Mellowbites.png';
+      link.download = downloadFileName;
       link.click();
       URL.revokeObjectURL(blobUrl);
       showToast('Gambar QRIS berhasil diunduh!');
@@ -4044,7 +4222,7 @@ async function downloadQrisImage() {
     });
 
     const link = document.createElement('a');
-    link.download = 'QRIS-Mellowbites.png';
+    link.download = downloadFileName;
     link.href = canvas.toDataURL('image/png', 1.0);
     link.click();
     showToast('Gambar QRIS berhasil diunduh!');
