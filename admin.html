@@ -7268,38 +7268,39 @@
       }
     }
 
-    async function onManualOrderMapsLinkInput(rawVal) {
-      const seq = ++manualOrderMapsLookupSeq;
-      const text = String(rawVal || '').trim();
-      const resultEl = document.getElementById('manualOrderMapsResult');
+    function extractShortMapsUrl(rawText) {
+      const text = String(rawText || '').trim();
+      if (!text) return null;
+      const match = text.match(/(?:https?:\/\/)?(?:maps\.app\.goo\.gl|goo\.gl\/maps)\/[^\s]+/i);
+      if (!match) return null;
+      const url = match[0];
+      return /^https?:\/\//i.test(url) ? url : `https://${url}`;
+    }
 
-      if (!text) {
-        manualOrderDeliveryCoords = null;
-        manualOrderDeliveryDistanceKm = null;
-        if (resultEl) {
-          resultEl.textContent = '';
-          resultEl.classList.add('hidden');
-        }
-        return;
+    async function expandShortMapsUrlViaSupabase(inputUrl) {
+      if (typeof sbClient === 'undefined' || !sbClient || !sbClient.functions) {
+        return null;
       }
-
-      const coords = extractCoordsFromMapsInput(text);
-      if (!coords) {
-        manualOrderDeliveryCoords = null;
-        manualOrderDeliveryDistanceKm = null;
-        if (resultEl) {
-          resultEl.classList.remove('hidden');
-          if (/maps\.app\.goo\.gl|goo\.gl\/maps/i.test(text)) {
-            resultEl.className = 'mt-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-amber-50 border border-amber-200 text-amber-800';
-            resultEl.textContent = 'Link pendek belum memuat koordinat. Buka link di browser lalu salin URL panjangnya (atau isi ongkir manual).';
-          } else {
-            resultEl.className = 'mt-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-stone-100 border border-stone-200 text-stone-600';
-            resultEl.textContent = 'Koordinat belum terdeteksi dari link ini. Pastikan URL memuat angka koordinat atau isi ongkir manual.';
-          }
+      try {
+        const { data, error } = await sbClient.functions.invoke('expand-maps-url', {
+          body: { url: inputUrl }
+        });
+        if (error || !data || data.success !== true) return null;
+        const lat = Number(data.lat);
+        const lng = Number(data.lng);
+        if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+          return {
+            lat: Number(lat.toFixed(6)),
+            lng: Number(lng.toFixed(6))
+          };
         }
-        return;
+      } catch (err) {
+        console.warn('Gagal memanggil expand-maps-url:', err);
       }
+      return null;
+    }
 
+    async function applyManualOrderCoords(coords, seq) {
       manualOrderDeliveryCoords = coords;
       const straightKm = calculateHaversineDistanceKm(STORE_COORDS.lat, STORE_COORDS.lng, coords.lat, coords.lng);
       const fallbackKm = Math.round(straightKm * ADMIN_DELIVERY_CONFIG.roadFactor * 10) / 10;
@@ -7328,6 +7329,59 @@
 
       if (seq === manualOrderMapsLookupSeq) {
         applyManualDeliveryDistanceAndFee(fallbackKm, false);
+      }
+    }
+
+    async function onManualOrderMapsLinkInput(rawVal) {
+      const seq = ++manualOrderMapsLookupSeq;
+      const text = String(rawVal || '').trim();
+      const resultEl = document.getElementById('manualOrderMapsResult');
+
+      if (!text) {
+        manualOrderDeliveryCoords = null;
+        manualOrderDeliveryDistanceKm = null;
+        if (resultEl) {
+          resultEl.textContent = '';
+          resultEl.classList.add('hidden');
+        }
+        return;
+      }
+
+      const directCoords = extractCoordsFromMapsInput(text);
+      if (directCoords) {
+        await applyManualOrderCoords(directCoords, seq);
+        return;
+      }
+
+      const shortUrl = extractShortMapsUrl(text);
+      if (shortUrl) {
+        manualOrderDeliveryCoords = null;
+        manualOrderDeliveryDistanceKm = null;
+        if (resultEl) {
+          resultEl.classList.remove('hidden');
+          resultEl.className = 'mt-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-sky-50 border border-sky-200 text-sky-700';
+          resultEl.innerHTML = `<span class="inline-flex items-center gap-1.5"><span class="inline-block w-3 h-3 border-2 border-sky-600 border-t-transparent rounded-full animate-spin shrink-0"></span><span>Mengekstrak koordinat...</span></span>`;
+        }
+
+        const expandedCoords = await expandShortMapsUrlViaSupabase(shortUrl);
+        if (seq !== manualOrderMapsLookupSeq) return;
+
+        if (expandedCoords) {
+          await applyManualOrderCoords(expandedCoords, seq);
+        } else if (resultEl) {
+          resultEl.classList.remove('hidden');
+          resultEl.className = 'mt-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-amber-50 border border-amber-200 text-amber-800';
+          resultEl.textContent = 'Koordinat tidak ditemukan dari link pendek ini. Jarak & ongkir bisa diisi manual di bawah.';
+        }
+        return;
+      }
+
+      manualOrderDeliveryCoords = null;
+      manualOrderDeliveryDistanceKm = null;
+      if (resultEl) {
+        resultEl.classList.remove('hidden');
+        resultEl.className = 'mt-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-stone-100 border border-stone-200 text-stone-600';
+        resultEl.textContent = 'Koordinat belum terdeteksi dari link ini. Jarak & ongkir bisa diisi manual di bawah.';
       }
     }
 
