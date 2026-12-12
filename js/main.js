@@ -1435,7 +1435,7 @@ async function expandShortMapsUrlViaSupabase(inputUrl) {
     return null;
   }
   try {
-    const { data, error } = await sbClient.functions.invoke('expand-maps-url', {
+    const { data, error } = await sbClient.functions.invoke('hyper-responder', {
       body: { url: inputUrl }
     });
     if (error || !data || data.success !== true) return null;
@@ -1448,7 +1448,7 @@ async function expandShortMapsUrlViaSupabase(inputUrl) {
       };
     }
   } catch (err) {
-    console.warn('Gagal memanggil expand-maps-url:', err);
+    console.warn('Gagal memanggil hyper-responder:', err);
   }
   return null;
 }
