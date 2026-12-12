@@ -1734,10 +1734,10 @@
 
   <!-- MODAL INPUT ORDER MANUAL (ADMIN) -->
   <div id="manualOrderModal" role="dialog" aria-modal="true" aria-labelledby="manualOrderModalTitle"
-    class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs hidden items-center justify-center p-2 sm:p-4">
+    class="fixed inset-0 z-50 bg-black/65 hidden items-center justify-center p-2 sm:p-4">
     <div class="absolute inset-0" onclick="closeManualOrderModal()"></div>
     <div
-      class="relative z-10 bg-white w-full max-w-4xl max-h-[94vh] flex flex-col rounded-3xl shadow-2xl border border-stone-200 overflow-hidden">
+      class="relative z-10 bg-white w-full max-w-4xl h-[92vh] max-h-[92vh] lg:h-[88vh] lg:max-h-[780px] flex flex-col rounded-3xl shadow-2xl border border-stone-200 overflow-hidden">
       <!-- Header -->
       <div
         class="px-4 sm:px-5 py-3.5 border-b border-stone-200/80 bg-gradient-to-r from-brand-50/80 via-white to-amber-50/70 flex items-center justify-between gap-3 shrink-0">
@@ -1767,8 +1767,9 @@
       </div>
 
       <!-- Body Form (2 Kolom pada Desktop) -->
-      <form id="manualOrderForm" onsubmit="submitManualOrder(event)" class="flex-1 flex flex-col min-h-0">
-        <div class="flex-1 overflow-y-auto lg:overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-0">
+      <form id="manualOrderForm" onsubmit="submitManualOrder(event)" novalidate class="flex-1 flex flex-col min-h-0">
+        <div id="manualOrderScrollBody" class="flex-1 min-h-0 overflow-y-auto overscroll-contain lg:overflow-hidden">
+          <div class="grid grid-cols-1 lg:grid-cols-12 lg:h-full lg:min-h-0">
           <!-- KOLOM KIRI: DAFTAR MENU -->
           <div class="lg:col-span-7 p-4 sm:p-5 lg:overflow-y-auto lg:border-r border-stone-200/80 space-y-3 bg-stone-50/40">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1845,23 +1846,17 @@
             <!-- Metode Pesanan -->
             <div class="space-y-2">
               <span class="block font-bold text-stone-700">Metode Pesanan</span>
-              <div class="grid grid-cols-2 gap-2">
-                <label class="cursor-pointer">
-                  <input type="radio" name="manualOrderMethod" value="pickup" checked
-                    onchange="onManualOrderMethodChange(this.value)" class="peer sr-only">
-                  <div
-                    class="px-2.5 py-2 rounded-xl border border-stone-200 bg-stone-50 text-stone-700 font-bold text-center text-[11px] peer-checked:bg-brand-50 peer-checked:border-brand-500 peer-checked:text-brand-700 peer-checked:ring-1 peer-checked:ring-brand-200 transition">
-                    🏬 Ambil / Offline
-                  </div>
-                </label>
-                <label class="cursor-pointer">
-                  <input type="radio" name="manualOrderMethod" value="delivery"
-                    onchange="onManualOrderMethodChange(this.value)" class="peer sr-only">
-                  <div
-                    class="px-2.5 py-2 rounded-xl border border-stone-200 bg-stone-50 text-stone-700 font-bold text-center text-[11px] peer-checked:bg-brand-50 peer-checked:border-brand-500 peer-checked:text-brand-700 peer-checked:ring-1 peer-checked:ring-brand-200 transition">
-                    🛵 Diantar (Delivery)
-                  </div>
-                </label>
+              <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Metode Pesanan">
+                <button type="button" id="btnManualMethodPickup" role="radio" aria-checked="true"
+                  onclick="setManualOrderMethod('pickup')"
+                  class="px-2.5 py-2 rounded-xl border border-brand-500 bg-brand-50 text-brand-700 ring-1 ring-brand-200 font-bold text-center text-[11px] transition active:scale-[0.98]">
+                  🏬 Ambil / Offline
+                </button>
+                <button type="button" id="btnManualMethodDelivery" role="radio" aria-checked="false"
+                  onclick="setManualOrderMethod('delivery')"
+                  class="px-2.5 py-2 rounded-xl border border-stone-200 bg-stone-50 text-stone-700 font-bold text-center text-[11px] transition active:scale-[0.98]">
+                  🛵 Diantar (Delivery)
+                </button>
               </div>
 
               <!-- Input Alamat, Link Maps & Ongkir jika Delivery -->
@@ -1897,57 +1892,45 @@
             <!-- Metode Pembayaran -->
             <div class="space-y-2">
               <span class="block font-bold text-stone-700">Metode Pembayaran</span>
-              <div class="grid grid-cols-2 gap-2">
-                <label class="cursor-pointer">
-                  <input type="radio" name="manualOrderPayment" value="tunai" checked
-                    onchange="onManualOrderPaymentChange(this.value)" class="peer sr-only">
-                  <div
-                    class="px-3 py-2.5 rounded-xl border border-stone-200 bg-stone-50 text-stone-700 font-extrabold text-center peer-checked:bg-emerald-50 peer-checked:border-emerald-500 peer-checked:text-emerald-700 peer-checked:ring-1 peer-checked:ring-emerald-200 transition">
-                    💵 TUNAI
-                  </div>
-                </label>
-                <label class="cursor-pointer">
-                  <input type="radio" name="manualOrderPayment" value="qris"
-                    onchange="onManualOrderPaymentChange(this.value)" class="peer sr-only">
-                  <div
-                    class="px-3 py-2.5 rounded-xl border border-stone-200 bg-stone-50 text-stone-700 font-extrabold text-center peer-checked:bg-brand-50 peer-checked:border-brand-500 peer-checked:text-brand-700 peer-checked:ring-1 peer-checked:ring-brand-200 transition">
-                    📱 QRIS
-                  </div>
-                </label>
+              <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Metode Pembayaran">
+                <button type="button" id="btnManualPaymentTunai" role="radio" aria-checked="true"
+                  onclick="setManualOrderPayment('tunai')"
+                  class="px-3 py-2.5 rounded-xl border border-emerald-500 bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 font-extrabold text-center transition active:scale-[0.98]">
+                  💵 TUNAI
+                </button>
+                <button type="button" id="btnManualPaymentQris" role="radio" aria-checked="false"
+                  onclick="setManualOrderPayment('qris')"
+                  class="px-3 py-2.5 rounded-xl border border-stone-200 bg-stone-50 text-stone-700 font-extrabold text-center transition active:scale-[0.98]">
+                  📱 QRIS
+                </button>
               </div>
 
               <!-- Pilihan Alur Pembayaran QRIS -->
               <div id="manualOrderQrisOptions" class="hidden p-3 rounded-2xl bg-brand-50/70 border border-brand-200 space-y-2">
                 <span class="block font-extrabold text-brand-900 text-[11px]">Pilih Tujuan Pembayaran QRIS:</span>
-                <div class="space-y-2">
-                  <label class="block cursor-pointer">
-                    <input type="radio" name="manualOrderQrisAction" value="show_qris" checked
-                      onchange="onManualOrderQrisActionChange()" class="peer sr-only">
-                    <div
-                      class="p-2.5 rounded-xl border border-stone-200 bg-white peer-checked:border-brand-500 peer-checked:bg-brand-50/80 peer-checked:ring-1 peer-checked:ring-brand-200 transition">
-                      <div class="font-extrabold text-stone-900 text-xs flex items-center gap-1.5">
-                        <span>📱</span>
-                        <span>Tampilkan QRIS</span>
-                      </div>
-                      <p class="text-[10px] text-stone-500 mt-0.5 leading-snug">
-                        Untuk pembeli yang datang langsung ke rumah (scan QRIS langsung di layar).
-                      </p>
+                <div class="space-y-2" role="radiogroup" aria-label="Pilih Tujuan Pembayaran QRIS">
+                  <button type="button" id="btnManualQrisShow" role="radio" aria-checked="true"
+                    onclick="setManualOrderQrisAction('show_qris')"
+                    class="w-full text-left p-2.5 rounded-xl border border-brand-500 bg-brand-50/80 ring-1 ring-brand-200 transition active:scale-[0.99]">
+                    <div class="font-extrabold text-stone-900 text-xs flex items-center gap-1.5">
+                      <span>📱</span>
+                      <span>Tampilkan QRIS</span>
                     </div>
-                  </label>
-                  <label class="block cursor-pointer">
-                    <input type="radio" name="manualOrderQrisAction" value="direct_recap"
-                      onchange="onManualOrderQrisActionChange()" class="peer sr-only">
-                    <div
-                      class="p-2.5 rounded-xl border border-stone-200 bg-white peer-checked:border-emerald-500 peer-checked:bg-emerald-50/70 peer-checked:ring-1 peer-checked:ring-emerald-200 transition">
-                      <div class="font-extrabold text-stone-900 text-xs flex items-center gap-1.5">
-                        <span>📋</span>
-                        <span>Langsung Masukkan ke Rekap Pesanan</span>
-                      </div>
-                      <p class="text-[10px] text-stone-500 mt-0.5 leading-snug">
-                        Untuk pembeli yang beli lewat WA langsung (sudah bayar / kirim bukti di chat).
-                      </p>
+                    <p class="text-[10px] text-stone-500 mt-0.5 leading-snug">
+                      Untuk pembeli yang datang langsung ke rumah (scan QRIS langsung di layar).
+                    </p>
+                  </button>
+                  <button type="button" id="btnManualQrisDirect" role="radio" aria-checked="false"
+                    onclick="setManualOrderQrisAction('direct_recap')"
+                    class="w-full text-left p-2.5 rounded-xl border border-stone-200 bg-white transition active:scale-[0.99]">
+                    <div class="font-extrabold text-stone-900 text-xs flex items-center gap-1.5">
+                      <span>📋</span>
+                      <span>Langsung Masukkan ke Rekap Pesanan</span>
                     </div>
-                  </label>
+                    <p class="text-[10px] text-stone-500 mt-0.5 leading-snug">
+                      Untuk pembeli yang beli lewat WA langsung (sudah bayar / kirim bukti di chat).
+                    </p>
+                  </button>
                 </div>
 
                 <!-- Upload Bukti Bayar (Untuk Order via WA Langsung) -->
@@ -2002,33 +1985,30 @@
             <!-- Status Awal Pesanan -->
             <div class="space-y-1.5">
               <span class="block font-bold text-stone-700">Status Awal Pesanan</span>
-              <div class="grid grid-cols-2 gap-2">
-                <label class="cursor-pointer">
-                  <input type="radio" name="manualOrderStatus" value="Selesai" checked class="peer sr-only">
-                  <div
-                    class="px-2.5 py-2 rounded-xl border border-stone-200 bg-stone-50 text-stone-700 font-bold text-center text-[11px] peer-checked:bg-emerald-50 peer-checked:border-emerald-500 peer-checked:text-emerald-700 peer-checked:ring-1 peer-checked:ring-emerald-200 transition">
-                    ✅ Selesai
-                  </div>
-                </label>
-                <label class="cursor-pointer">
-                  <input type="radio" name="manualOrderStatus" value="Diproses / Diantar" class="peer sr-only">
-                  <div
-                    class="px-2.5 py-2 rounded-xl border border-stone-200 bg-stone-50 text-stone-700 font-bold text-center text-[11px] peer-checked:bg-sky-50 peer-checked:border-sky-500 peer-checked:text-sky-700 peer-checked:ring-1 peer-checked:ring-sky-200 transition">
-                    📦 Diproses / Diantar
-                  </div>
-                </label>
+              <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Status Awal Pesanan">
+                <button type="button" id="btnManualStatusDone" role="radio" aria-checked="true"
+                  onclick="setManualOrderStatus('Selesai')"
+                  class="px-2.5 py-2 rounded-xl border border-emerald-500 bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 font-bold text-center text-[11px] transition active:scale-[0.98]">
+                  ✅ Selesai
+                </button>
+                <button type="button" id="btnManualStatusProcess" role="radio" aria-checked="false"
+                  onclick="setManualOrderStatus('Diproses / Diantar')"
+                  class="px-2.5 py-2 rounded-xl border border-stone-200 bg-stone-50 text-stone-700 font-bold text-center text-[11px] transition active:scale-[0.98]">
+                  📦 Diproses / Diantar
+                </button>
               </div>
             </div>
 
             <p id="manualOrderError"
               class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 p-2.5 rounded-xl font-semibold"></p>
           </div>
+          </div>
         </div>
 
         <!-- Footer & Ringkasan Total Harga -->
         <div class="px-4 sm:px-5 py-3 border-t border-stone-200/80 bg-stone-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
           <div class="space-y-0.5 text-xs">
-            <div id="manualOrderOngkirRow" class="hidden flex items-center justify-between sm:justify-start sm:gap-2 text-stone-500">
+            <div id="manualOrderOngkirRow" class="hidden items-center justify-between sm:justify-start sm:gap-2 text-stone-500">
               <span>Ongkos Kirim:</span>
               <span id="manualOrderOngkirText" class="font-bold text-stone-700">Rp 0</span>
             </div>
@@ -2058,10 +2038,10 @@
 
   <!-- MODAL TAMPILKAN QRIS ORDER MANUAL (#manualQrisModal) -->
   <div id="manualQrisModal" role="dialog" aria-modal="true" aria-labelledby="manualQrisModalTitle"
-    class="fixed inset-0 z-[60] bg-black/75 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4">
+    class="fixed inset-0 z-[60] bg-black/75 hidden items-center justify-center p-3 sm:p-4">
     <div class="absolute inset-0" onclick="closeManualQrisModal()"></div>
     <div
-      class="relative z-10 bg-white w-full max-w-md max-h-[94vh] flex flex-col rounded-3xl shadow-2xl border border-stone-200 overflow-hidden">
+      class="relative z-10 bg-white w-full max-w-md max-h-[92vh] flex flex-col rounded-3xl shadow-2xl border border-stone-200 overflow-hidden">
       <!-- Header -->
       <div class="px-5 py-3.5 bg-gradient-to-r from-brand-500 to-amber-500 text-white flex items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -2082,7 +2062,7 @@
       </div>
 
       <!-- Body -->
-      <div class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4 text-center">
+      <div id="manualQrisScrollBody" class="p-4 sm:p-5 overflow-y-auto overscroll-contain flex-1 min-h-0 space-y-4 text-center">
         <div class="p-3.5 rounded-2xl bg-brand-50 border border-brand-200 space-y-1">
           <span class="text-[11px] font-bold text-stone-600 block">Total yang Harus Dibayar:</span>
           <p id="manualQrisTotalAmount" class="text-2xl sm:text-3xl font-black text-brand-600 tracking-tight">Rp 0</p>
@@ -2091,11 +2071,11 @@
 
         <div class="w-64 sm:w-72 mx-auto bg-white rounded-2xl p-3 border-2 border-stone-200 shadow-sm space-y-2">
           <div id="manualQrisDynamicBadge"
-            class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold">
+            class="hidden items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold">
             <span>⚡</span>
             <span id="manualQrisDynamicBadgeText">Scan QRIS • Otomatis Rp 0</span>
           </div>
-          <div id="manualQrisDynamicWrap" class="hidden flex items-center justify-center"></div>
+          <div id="manualQrisDynamicWrap" class="hidden items-center justify-center"></div>
           <img id="manualQrisImg" src="img/QRIS.webp" alt="QRIS Mellowbites"
             class="w-full h-auto object-contain mx-auto rounded-xl"
             onerror="this.classList.add('hidden'); document.getElementById('manualQrisFallback').classList.remove('hidden');">
@@ -7195,6 +7175,10 @@
     let manualOrderQuantities = {};
     let manualOrderSearchQuery = '';
     let manualOrderCategoryFilter = 'all';
+    let manualOrderMethodState = 'pickup';
+    let manualOrderPaymentState = 'tunai';
+    let manualOrderQrisActionState = 'show_qris';
+    let manualOrderStatusState = 'Selesai';
     let pendingManualQrisDraft = null;
     let manualOrderProofFile = null;
     let manualOrderDeliveryCoords = null;
@@ -7599,16 +7583,22 @@
         }
 
         if (!decoded && typeof jsQR === 'function') {
-          const canvas = document.createElement('canvas');
-          canvas.width = img.naturalWidth || img.width;
-          canvas.height = img.naturalHeight || img.height;
-          const ctx = canvas.getContext('2d', { willReadFrequently: true });
-          if (ctx && canvas.width > 0 && canvas.height > 0) {
-            ctx.drawImage(img, 0, 0);
-            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            const code = jsQR(imgData.data, canvas.width, canvas.height, { inversionAttempts: 'attemptBoth' });
-            if (code && code.data) {
-              decoded = String(code.data).trim();
+          const naturalW = img.naturalWidth || img.width;
+          const naturalH = img.naturalHeight || img.height;
+          if (naturalW > 0 && naturalH > 0) {
+            const maxDim = 900;
+            const scale = Math.min(1, maxDim / Math.max(naturalW, naturalH));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(naturalW * scale));
+            canvas.height = Math.max(1, Math.round(naturalH * scale));
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            if (ctx) {
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+              const code = jsQR(imgData.data, canvas.width, canvas.height, { inversionAttempts: 'attemptBoth' });
+              if (code && code.data) {
+                decoded = String(code.data).trim();
+              }
             }
           }
         }
@@ -7691,21 +7681,82 @@
       recalcManualOrderTotal();
     }
 
-    function onManualOrderPaymentChange(payment) {
-      const isQris = payment === 'qris';
+    function applyRadioButtonCardState(btnId, isActive, activeClass, inactiveClass) {
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
+      btn.setAttribute('aria-checked', isActive ? 'true' : 'false');
+      btn.className = isActive ? activeClass : inactiveClass;
+    }
+
+    function setManualOrderMethod(method) {
+      manualOrderMethodState = method === 'delivery' ? 'delivery' : 'pickup';
+      const isDelivery = manualOrderMethodState === 'delivery';
+
+      const base = 'px-2.5 py-2 rounded-xl border font-bold text-center text-[11px] transition active:scale-[0.98]';
+      const active = `${base} border-brand-500 bg-brand-50 text-brand-700 ring-1 ring-brand-200`;
+      const inactive = `${base} border-stone-200 bg-stone-50 text-stone-700`;
+
+      applyRadioButtonCardState('btnManualMethodPickup', !isDelivery, active, inactive);
+      applyRadioButtonCardState('btnManualMethodDelivery', isDelivery, active, inactive);
+
+      const deliveryWrap = document.getElementById('manualOrderDeliveryFields');
+      const addrInput = document.getElementById('manualOrderAddress');
+      if (deliveryWrap) {
+        deliveryWrap.classList.toggle('hidden', !isDelivery);
+      }
+      if (addrInput) {
+        addrInput.required = isDelivery;
+      }
+      recalcManualOrderTotal();
+    }
+
+    function setManualOrderPayment(payment) {
+      manualOrderPaymentState = payment === 'qris' ? 'qris' : 'tunai';
+      const isQris = manualOrderPaymentState === 'qris';
+
+      const base = 'px-3 py-2.5 rounded-xl border font-extrabold text-center transition active:scale-[0.98]';
+      applyRadioButtonCardState(
+        'btnManualPaymentTunai',
+        !isQris,
+        `${base} border-emerald-500 bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200`,
+        `${base} border-stone-200 bg-stone-50 text-stone-700`
+      );
+      applyRadioButtonCardState(
+        'btnManualPaymentQris',
+        isQris,
+        `${base} border-brand-500 bg-brand-50 text-brand-700 ring-1 ring-brand-200`,
+        `${base} border-stone-200 bg-stone-50 text-stone-700`
+      );
+
       const qrisWrap = document.getElementById('manualOrderQrisOptions');
       if (qrisWrap) qrisWrap.classList.toggle('hidden', !isQris);
       if (!isQris) {
         clearManualProof('all');
       }
-      onManualOrderQrisActionChange();
+      setManualOrderQrisAction(manualOrderQrisActionState);
     }
 
-    function onManualOrderQrisActionChange() {
-      const payment = document.querySelector('input[name="manualOrderPayment"]:checked')?.value || 'tunai';
-      const qrisAction = document.querySelector('input[name="manualOrderQrisAction"]:checked')?.value || 'show_qris';
+    function setManualOrderQrisAction(action) {
+      manualOrderQrisActionState = action === 'direct_recap' ? 'direct_recap' : 'show_qris';
+      const isDirect = manualOrderQrisActionState === 'direct_recap';
+
+      const base = 'w-full text-left p-2.5 rounded-xl border transition active:scale-[0.99]';
+      const inactive = `${base} border-stone-200 bg-white`;
+      applyRadioButtonCardState(
+        'btnManualQrisShow',
+        !isDirect,
+        `${base} border-brand-500 bg-brand-50/80 ring-1 ring-brand-200`,
+        inactive
+      );
+      applyRadioButtonCardState(
+        'btnManualQrisDirect',
+        isDirect,
+        `${base} border-emerald-500 bg-emerald-50/70 ring-1 ring-emerald-200`,
+        inactive
+      );
+
       const directProofWrap = document.getElementById('manualOrderDirectProofSection');
-      const showDirectProof = payment === 'qris' && qrisAction === 'direct_recap';
+      const showDirectProof = manualOrderPaymentState === 'qris' && isDirect;
       if (directProofWrap) {
         directProofWrap.classList.toggle('hidden', !showDirectProof);
       }
@@ -7715,14 +7766,32 @@
       updateManualOrderActionUI();
     }
 
+    function setManualOrderStatus(status) {
+      manualOrderStatusState = status === 'Diproses / Diantar' ? 'Diproses / Diantar' : 'Selesai';
+      const isProcess = manualOrderStatusState === 'Diproses / Diantar';
+
+      const base = 'px-2.5 py-2 rounded-xl border font-bold text-center text-[11px] transition active:scale-[0.98]';
+      const inactive = `${base} border-stone-200 bg-stone-50 text-stone-700`;
+      applyRadioButtonCardState(
+        'btnManualStatusDone',
+        !isProcess,
+        `${base} border-emerald-500 bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200`,
+        inactive
+      );
+      applyRadioButtonCardState(
+        'btnManualStatusProcess',
+        isProcess,
+        `${base} border-sky-500 bg-sky-50 text-sky-700 ring-1 ring-sky-200`,
+        inactive
+      );
+    }
+
     function updateManualOrderActionUI() {
       const btn = document.getElementById('btnSubmitManualOrder');
       if (!btn || btn.disabled) return;
 
-      const payment = document.querySelector('input[name="manualOrderPayment"]:checked')?.value || 'tunai';
-      if (payment === 'qris') {
-        const qrisAction = document.querySelector('input[name="manualOrderQrisAction"]:checked')?.value || 'show_qris';
-        if (qrisAction === 'direct_recap') {
+      if (manualOrderPaymentState === 'qris') {
+        if (manualOrderQrisActionState === 'direct_recap') {
           btn.textContent = 'Masukkan ke Rekap Pesanan';
           btn.className = 'flex-[2] py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-sm active:scale-95 transition';
         } else {
@@ -7752,6 +7821,7 @@
       const mapsResultEl = document.getElementById('manualOrderMapsResult');
       const feeInput = document.getElementById('manualOrderDeliveryFee');
       const errEl = document.getElementById('manualOrderError');
+      const scrollBody = document.getElementById('manualOrderScrollBody');
 
       manualOrderDeliveryCoords = null;
       manualOrderDeliveryDistanceKm = null;
@@ -7773,24 +7843,14 @@
       }
 
       setManualOrderCategory('all');
-
-      const pickupRadio = document.querySelector('input[name="manualOrderMethod"][value="pickup"]');
-      if (pickupRadio) pickupRadio.checked = true;
-      onManualOrderMethodChange('pickup');
-
-      const tunaiRadio = document.querySelector('input[name="manualOrderPayment"][value="tunai"]');
-      if (tunaiRadio) tunaiRadio.checked = true;
-
-      const showQrisRadio = document.querySelector('input[name="manualOrderQrisAction"][value="show_qris"]');
-      if (showQrisRadio) showQrisRadio.checked = true;
-
-      onManualOrderPaymentChange('tunai');
-
-      const doneRadio = document.querySelector('input[name="manualOrderStatus"][value="Selesai"]');
-      if (doneRadio) doneRadio.checked = true;
+      setManualOrderMethod('pickup');
+      manualOrderQrisActionState = 'show_qris';
+      setManualOrderPayment('tunai');
+      setManualOrderStatus('Selesai');
 
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+      if (scrollBody) scrollBody.scrollTop = 0;
 
       const listEl = document.getElementById('manualOrderProductList');
       if (listEl && (!adminProductsCache || adminProductsCache.length === 0)) {
@@ -7818,20 +7878,6 @@
       manualOrderDeliveryCoords = null;
       manualOrderDeliveryDistanceKm = null;
       manualOrderMapsLookupSeq++;
-    }
-
-    function onManualOrderMethodChange(method) {
-      const deliveryWrap = document.getElementById('manualOrderDeliveryFields');
-      const addrInput = document.getElementById('manualOrderAddress');
-      const isDelivery = method === 'delivery';
-
-      if (deliveryWrap) {
-        deliveryWrap.classList.toggle('hidden', !isDelivery);
-      }
-      if (addrInput) {
-        addrInput.required = isDelivery;
-      }
-      recalcManualOrderTotal();
     }
 
     function renderManualOrderProductList() {
@@ -7963,8 +8009,7 @@
     }
 
     function recalcManualOrderTotal() {
-      const method = document.querySelector('input[name="manualOrderMethod"]:checked')?.value || 'pickup';
-      const isDelivery = method === 'delivery';
+      const isDelivery = manualOrderMethodState === 'delivery';
       const feeRaw = parseInt(document.getElementById('manualOrderDeliveryFee')?.value || '0', 10);
       const deliveryFee = isDelivery && !isNaN(feeRaw) && feeRaw > 0 ? feeRaw : 0;
 
@@ -8007,6 +8052,7 @@
       if (priceTextEl) priceTextEl.textContent = formatRupiah(totalPrice);
       if (ongkirRowEl && ongkirTextEl) {
         ongkirRowEl.classList.toggle('hidden', !isDelivery);
+        ongkirRowEl.classList.toggle('flex', isDelivery);
         ongkirTextEl.textContent = formatRupiah(deliveryFee);
       }
 
@@ -8030,10 +8076,10 @@
       const customerName = rawName || 'Pelanggan Offline';
       const rawPhone = (document.getElementById('manualOrderPhone')?.value || '').trim();
       const customerPhone = rawPhone ? (normalizeIndonesianPhone(rawPhone) || rawPhone) : null;
-      const orderMethod = document.querySelector('input[name="manualOrderMethod"]:checked')?.value || 'pickup';
-      const paymentMethod = document.querySelector('input[name="manualOrderPayment"]:checked')?.value || 'tunai';
-      const qrisAction = document.querySelector('input[name="manualOrderQrisAction"]:checked')?.value || 'show_qris';
-      const initialStatus = document.querySelector('input[name="manualOrderStatus"]:checked')?.value || 'Selesai';
+      const orderMethod = manualOrderMethodState;
+      const paymentMethod = manualOrderPaymentState;
+      const qrisAction = manualOrderQrisActionState;
+      const initialStatus = manualOrderStatusState;
 
       const selectedItems = [];
       let subtotal = 0;
@@ -8066,10 +8112,14 @@
       let pickupTime = null;
 
       if (orderMethod === 'delivery') {
-        const rawAddress = (document.getElementById('manualOrderAddress')?.value || '').trim();
+        const addrEl = document.getElementById('manualOrderAddress');
+        const rawAddress = (addrEl?.value || '').trim();
         if (!rawAddress) {
           showManualOrderError('Alamat pengiriman wajib diisi untuk metode Delivery.');
-          document.getElementById('manualOrderAddress')?.focus();
+          if (addrEl) {
+            addrEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            addrEl.focus({ preventScroll: true });
+          }
           return null;
         }
         const feeVal = parseInt(document.getElementById('manualOrderDeliveryFee')?.value || '0', 10);
@@ -8164,9 +8214,11 @@
       const dynamicPayload = generateDynamicQris(staticPayload || STATIC_QRIS_PAYLOAD, draft.totalPrice);
       if (dynamicWrap && dynamicPayload && renderQrCodeToElement(dynamicWrap, dynamicPayload, 232)) {
         dynamicWrap.classList.remove('hidden');
+        dynamicWrap.classList.add('flex');
         if (dynamicBadgeEl && dynamicBadgeTextEl) {
           dynamicBadgeTextEl.textContent = `Scan QRIS • Otomatis ${formatRupiah(draft.totalPrice)}`;
           dynamicBadgeEl.classList.remove('hidden');
+          dynamicBadgeEl.classList.add('inline-flex');
         }
         if (imgEl) imgEl.classList.add('hidden');
         if (fallbackEl) fallbackEl.classList.add('hidden');
@@ -8175,8 +8227,12 @@
         if (dynamicWrap) {
           dynamicWrap.innerHTML = '';
           dynamicWrap.classList.add('hidden');
+          dynamicWrap.classList.remove('flex');
         }
-        if (dynamicBadgeEl) dynamicBadgeEl.classList.add('hidden');
+        if (dynamicBadgeEl) {
+          dynamicBadgeEl.classList.add('hidden');
+          dynamicBadgeEl.classList.remove('inline-flex');
+        }
         if (imgEl && fallbackEl) {
           imgEl.classList.remove('hidden');
           fallbackEl.classList.add('hidden');
@@ -8184,8 +8240,10 @@
         if (staticNoticeEl) staticNoticeEl.classList.remove('hidden');
       }
 
+      const qrisScrollBody = document.getElementById('manualQrisScrollBody');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+      if (qrisScrollBody) qrisScrollBody.scrollTop = 0;
     }
 
     function closeManualQrisModal() {

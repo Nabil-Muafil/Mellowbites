@@ -4,33 +4,7 @@
  * ============================================================
  */
 
-// 1. Tailwind CDN Configuration
-if (typeof tailwind !== 'undefined') {
-  tailwind.config = {
-    theme: {
-      extend: {
-        fontFamily: {
-          sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-        },
-        colors: {
-          brand: {
-            50: '#fff7ed',
-            100: '#ffedd5',
-            200: '#fed7aa',
-            300: '#fdba74',
-            400: '#fb923c',
-            500: '#f97316',
-            600: '#ea580c',
-            700: '#c2410c',
-            800: '#9a3412',
-          }
-        }
-      }
-    }
-  };
-}
-
-// 2. Data Default Menu (Fallback Lokal)
+// 1. Data Default Menu (Fallback Lokal)
 let PRODUCTS = [
   {
     id: 'gabin-double-choco',
@@ -213,7 +187,6 @@ const DELIVERY_CONFIG = {
 
 // State Peta & Ongkir
 let deliveryMap = null;
-let storeMarker = null;
 let customerMarker = null;
 let userGpsCircle = null;
 let customerCoords = null;     // { lat, lng }
@@ -381,12 +354,6 @@ function isValidIndonesianPhone(rawPhone) {
   if (!trimmed || /[^\d\s+\-().]/.test(trimmed)) return false;
   const normalized = normalizeIndonesianPhone(trimmed);
   return /^08[1-9]\d{7,11}$/.test(normalized);
-}
-
-function toWhatsAppPhone(rawPhone) {
-  const normalized = normalizeIndonesianPhone(rawPhone);
-  if (!/^08[1-9]\d{7,11}$/.test(normalized)) return '';
-  return '62' + normalized.slice(1);
 }
 
 // 6. Utility: Gambar Ilustrasi Gabin SVG (Fallback jika foto offline/loading)
@@ -1392,136 +1359,6 @@ function locateCustomerGPS(showAlertOnDenied = true) {
 
 // Pencarian Alamat / Tempat pada Peta (Gratis via Nominatim OSM)
 let mapSearchDebounceTimer = null;
-let customerMapsLookupSeq = 0;
-
-function extractCoordsFromMapsInput(rawText) {
-  const text = String(rawText || '').trim();
-  if (!text) return null;
-
-  let decoded = text;
-  try {
-    decoded = decodeURIComponent(text);
-  } catch (_) { }
-
-  const patterns = [
-    /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/,
-    /[?&](?:q|query|ll|destination|daddr)=(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/,
-    /\/search\/(-?\d+(?:\.\d+)?)\s*,\s*\+?(-?\d+(?:\.\d+)?)/,
-    /@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/,
-    /^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/
-  ];
-
-  for (const re of patterns) {
-    const match = decoded.match(re) || text.match(re);
-    if (!match) continue;
-    const lat = parseFloat(match[1]);
-    const lng = parseFloat(match[2]);
-    if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
-      return {
-        lat: Number(lat.toFixed(6)),
-        lng: Number(lng.toFixed(6))
-      };
-    }
-  }
-  return null;
-}
-
-function extractShortMapsUrl(rawText) {
-  const text = String(rawText || '').trim();
-  if (!text) return null;
-  const match = text.match(/(?:https?:\/\/)?(?:maps\.app\.goo\.gl|goo\.gl\/maps)\/[^\s]+/i);
-  if (!match) return null;
-  const url = match[0];
-  return /^https?:\/\//i.test(url) ? url : `https://${url}`;
-}
-
-async function expandShortMapsUrlViaSupabase(inputUrl) {
-  if (typeof sbClient === 'undefined' || !sbClient || !sbClient.functions) {
-    return null;
-  }
-  try {
-    const { data, error } = await sbClient.functions.invoke('hyper-responder', {
-      body: { url: inputUrl }
-    });
-    if (error || !data || data.success !== true) return null;
-    const lat = Number(data.lat);
-    const lng = Number(data.lng);
-    if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
-      return {
-        lat: Number(lat.toFixed(6)),
-        lng: Number(lng.toFixed(6))
-      };
-    }
-  } catch (err) {
-    console.warn('Gagal memanggil hyper-responder:', err);
-  }
-  return null;
-}
-
-function applyCustomerMapsCoords(coords) {
-  const statusEl = document.getElementById('deliveryLocationStatus');
-  if (statusEl) {
-    statusEl.innerHTML = '📍 Titik lokasi diambil dari link Google Maps. Geser pin merah jika posisi belum pas.';
-  }
-  setCustomerDeliveryPin(coords.lat, coords.lng, true);
-}
-
-async function onCustomerMapsLinkInput(rawVal) {
-  const seq = ++customerMapsLookupSeq;
-  const text = String(rawVal || '').trim();
-  const statusBox = document.getElementById('deliveryMapsLinkStatus');
-
-  if (!text) {
-    if (statusBox) {
-      statusBox.textContent = '';
-      statusBox.classList.add('hidden');
-    }
-    return;
-  }
-
-  const directCoords = extractCoordsFromMapsInput(text);
-  if (directCoords) {
-    if (statusBox) {
-      statusBox.classList.remove('hidden');
-      statusBox.className = 'text-[11px] font-semibold px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700';
-      statusBox.textContent = '📍 Koordinat ditemukan! Pin peta & ongkir otomatis diperbarui.';
-    }
-    applyCustomerMapsCoords(directCoords);
-    return;
-  }
-
-  const shortUrl = extractShortMapsUrl(text);
-  if (shortUrl) {
-    if (statusBox) {
-      statusBox.classList.remove('hidden');
-      statusBox.className = 'text-[11px] font-semibold px-2.5 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-700';
-      statusBox.innerHTML = `<span class="inline-flex items-center gap-1.5"><span class="inline-block w-3 h-3 border-2 border-sky-600 border-t-transparent rounded-full animate-spin shrink-0"></span><span>Mengekstrak koordinat...</span></span>`;
-    }
-
-    const expandedCoords = await expandShortMapsUrlViaSupabase(shortUrl);
-    if (seq !== customerMapsLookupSeq) return;
-
-    if (expandedCoords) {
-      if (statusBox) {
-        statusBox.classList.remove('hidden');
-        statusBox.className = 'text-[11px] font-semibold px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700';
-        statusBox.textContent = '📍 Koordinat ditemukan! Pin peta & ongkir otomatis diperbarui.';
-      }
-      applyCustomerMapsCoords(expandedCoords);
-    } else if (statusBox) {
-      statusBox.classList.remove('hidden');
-      statusBox.className = 'text-[11px] font-semibold px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800';
-      statusBox.textContent = 'Koordinat tidak ditemukan dari link ini. Silakan pilih titik langsung di peta / Lokasi Saya, atau isi jarak & alamat secara manual.';
-    }
-    return;
-  }
-
-  if (statusBox) {
-    statusBox.classList.remove('hidden');
-    statusBox.className = 'text-[11px] font-semibold px-2.5 py-1.5 rounded-xl bg-stone-100 border border-stone-200 text-stone-600';
-    statusBox.textContent = 'Koordinat belum terdeteksi. Silakan pilih titik di peta atau isi detail alamat secara manual.';
-  }
-}
 
 function onMapSearchInput(value) {
   const resultsBox = document.getElementById('mapSearchResults');
@@ -1530,12 +1367,6 @@ function onMapSearchInput(value) {
   if (mapSearchDebounceTimer) {
     clearTimeout(mapSearchDebounceTimer);
     mapSearchDebounceTimer = null;
-  }
-
-  if (extractCoordsFromMapsInput(query) || extractShortMapsUrl(query)) {
-    if (resultsBox) resultsBox.classList.add('hidden');
-    onCustomerMapsLinkInput(query);
-    return;
   }
 
   if (query.length < 3) {
@@ -1746,12 +1577,6 @@ async function searchMapLocation(isAuto = false) {
   const btn = document.getElementById('btnMapSearch');
   const query = (input?.value || '').trim();
 
-  if (extractCoordsFromMapsInput(query) || extractShortMapsUrl(query)) {
-    if (resultsBox) resultsBox.classList.add('hidden');
-    await onCustomerMapsLinkInput(query);
-    return;
-  }
-
   if (query.length < 3) {
     if (!isAuto) {
       showToast('Ketik minimal 3 huruf nama jalan/tempat');
@@ -1862,11 +1687,6 @@ document.addEventListener('click', (e) => {
     resultsBox.classList.add('hidden');
   }
 });
-
-function getPayableTotal(baseTotal) {
-  if (!baseTotal || baseTotal <= 0) return 0;
-  return baseTotal;
-}
 
 function handleQrisProofChange(event) {
   const file = event.target?.files?.[0];
@@ -3188,67 +3008,6 @@ function formatQrisCountdownMmSs(remainingMs) {
 function isQrisStepModalOpen() {
   const modal = document.getElementById('qrisStepModal');
   return Boolean(modal && !modal.classList.contains('pointer-events-none'));
-}
-
-function parseDeliveryAddressFromDb(rawAddress) {
-  if (!rawAddress) {
-    return { address: null, distanceKm: null, fee: 0, routeUrl: null };
-  }
-  let text = String(rawAddress).trim();
-  let routeUrl = null;
-  const routeMatch = text.match(/\s*•\s*Rute Maps:\s*(https?:\/\/\S+)\s*$/i);
-  if (routeMatch) {
-    routeUrl = routeMatch[1];
-    text = text.slice(0, routeMatch.index).trim();
-  }
-  let distanceKm = null;
-  let fee = 0;
-  const metaMatch = text.match(/\s*\[Jarak:\s*([^|\]]+?)\s*km\s*\|\s*Ongkir:\s*([^\]]+)\]\s*$/i);
-  if (metaMatch) {
-    const parsedDist = parseFloat(metaMatch[1].replace(',', '.'));
-    if (Number.isFinite(parsedDist)) distanceKm = parsedDist;
-    const feeDigits = metaMatch[2].replace(/\D/g, '');
-    fee = feeDigits ? parseInt(feeDigits, 10) : 0;
-    text = text.slice(0, metaMatch.index).trim();
-  }
-  return { address: text, distanceKm, fee, routeUrl };
-}
-
-function buildOrderFromSupabaseRow(row) {
-  if (!row) return null;
-  const historyMatch = getCustomerOrderHistory().find(o => o.orderNumber === row.order_number);
-  const parsedItems = Array.isArray(row.items)
-    ? row.items
-    : (() => { try { return JSON.parse(row.items || '[]'); } catch (_) { return []; } })();
-  const parsedDelivery = parseDeliveryAddressFromDb(row.delivery_address);
-  const itemsSubtotal = parsedItems.reduce((sum, i) => sum + (Number(i?.subtotal) || (Number(i?.price) || 0) * (Number(i?.qty) || 0)), 0);
-  const totalPrice = Number(row.total_price ?? historyMatch?.totalPrice ?? itemsSubtotal);
-  const deliveryFee = historyMatch?.deliveryFee ?? parsedDelivery.fee ?? 0;
-
-  return {
-    ...(historyMatch || {}),
-    dbId: row.id,
-    orderNumber: row.order_number,
-    customerName: row.customer_name || historyMatch?.customerName || 'Pembeli',
-    customerPhone: row.customer_phone || historyMatch?.customerPhone || '',
-    orderMethod: row.order_method || historyMatch?.orderMethod || 'pickup',
-    pickupTime: row.pickup_time || historyMatch?.pickupTime || null,
-    deliveryAddress: historyMatch?.deliveryAddress || parsedDelivery.address || null,
-    deliveryDistanceKm: historyMatch?.deliveryDistanceKm ?? parsedDelivery.distanceKm ?? null,
-    deliveryFee: deliveryFee,
-    deliveryRouteUrl: historyMatch?.deliveryRouteUrl || parsedDelivery.routeUrl || null,
-    paymentMethod: String(row.payment_method || historyMatch?.paymentMethod || 'qris').toLowerCase(),
-    paymentProofUrl: row.payment_proof_url || null,
-    items: parsedItems.length > 0 ? parsedItems : (historyMatch?.items || []),
-    totalItems: Number(row.total_items ?? historyMatch?.totalItems ?? 0),
-    subtotalPrice: historyMatch?.subtotalPrice ?? Math.max(0, totalPrice - deliveryFee),
-    totalPrice: totalPrice,
-    status: row.status || 'Menunggu Konfirmasi',
-    createdAt: row.created_at,
-    timestamp: row.created_at ? new Date(row.created_at) : new Date(),
-    _isRecordedToBackend: true,
-    _emailSent: Boolean(historyMatch?._emailSent)
-  };
 }
 
 function stopQrisCountdownTimer() {
