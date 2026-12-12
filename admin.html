@@ -61,6 +61,10 @@
   <!-- Chart.js via CDN for Sales Recap Charts -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 
+  <!-- QRCode.js & jsQR via CDN for Dynamic QRIS Generation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+
   <style>
     @page {
       size: 58mm auto;
@@ -68,7 +72,6 @@
     }
 
     @media print {
-
       html,
       body {
         position: static !important;
@@ -83,7 +86,7 @@
         overflow: visible !important;
       }
 
-      body>*:not(#adminReceiptModal) {
+      body > *:not(#adminReceiptModal) {
         display: none !important;
       }
 
@@ -188,13 +191,13 @@
         padding-bottom: 1px !important;
       }
 
-      #adminReceiptPaper .rcpt-meta-row>span:first-child,
-      #adminReceiptPaper .rcpt-total-line>span:first-child {
+      #adminReceiptPaper .rcpt-meta-row > span:first-child,
+      #adminReceiptPaper .rcpt-total-line > span:first-child {
         flex-shrink: 0 !important;
       }
 
       #adminReceiptPaper .rcpt-meta-val,
-      #adminReceiptPaper .rcpt-total-line>span:last-child {
+      #adminReceiptPaper .rcpt-total-line > span:last-child {
         text-align: right !important;
         word-break: break-word !important;
         overflow-wrap: anywhere !important;
@@ -524,27 +527,26 @@
         <!-- RINGKASAN OMZET, JUMLAH TERJUAL & REKAP PACKING -->
         <div class="space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <label for="adminOrderDateDisplay" class="text-[11px] font-bold text-stone-500">Filter Tanggal Rekap &amp;
-              Omzet</label>
+            <label for="adminOrderDateDisplay" class="text-[11px] font-bold text-stone-500">Filter Tanggal Rekap &amp; Omzet</label>
             <div class="flex items-center gap-1.5 w-full sm:w-auto">
               <div id="adminOrderDateWrap"
                 class="relative flex items-center flex-1 sm:flex-initial rounded-xl bg-white border border-stone-200 shadow-2xs focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-200 transition">
                 <input type="text" id="adminOrderDateDisplay" inputmode="numeric" maxlength="10"
-                  placeholder="dd/mm/yyyy" autocomplete="off" oninput="onAdminOrderDateTextInput(this)"
+                  placeholder="dd/mm/yyyy" autocomplete="off"
+                  oninput="onAdminOrderDateTextInput(this)"
                   onblur="onAdminOrderDateTextBlur(this)"
                   onkeydown="if (event.key === 'Enter') { event.preventDefault(); onAdminOrderDateTextBlur(this); }"
                   aria-label="Pilih tanggal riwayat pesanan (dd/mm/yyyy)"
                   class="w-full sm:w-[118px] pl-3 pr-9 py-1.5 bg-transparent text-stone-800 text-xs font-bold focus:outline-none">
-                <div
-                  class="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg hover:bg-stone-100 flex items-center justify-center text-stone-500 transition"
+                <div class="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg hover:bg-stone-100 flex items-center justify-center text-stone-500 transition"
                   title="Pilih dari kalender">
-                  <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                    aria-hidden="true">
+                  <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                       d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                   </svg>
                   <input type="date" id="adminOrderDateFilter" onchange="onAdminOrderDateChange(this.value)"
-                    onclick="openAdminDateCalendarPicker(this)" style="min-height: 0;"
+                    onclick="openAdminDateCalendarPicker(this)"
+                    style="min-height: 0;"
                     aria-label="Buka kalender tanggal riwayat pesanan"
                     class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
                 </div>
@@ -646,7 +648,7 @@
             </button>
             <button type="button" id="filterOrderProcessing" onclick="setAdminOrderFilter('Diproses / Diantar')"
               class="px-3 py-1.5 rounded-xl bg-stone-100 text-stone-600 hover:bg-stone-200 transition whitespace-nowrap">
-              🛵 Diproses / Diantar
+              📦 Diproses / Diantar
             </button>
             <button type="button" id="filterOrderDone" onclick="setAdminOrderFilter('Selesai')"
               class="px-3 py-1.5 rounded-xl bg-stone-100 text-stone-600 hover:bg-stone-200 transition whitespace-nowrap">
@@ -1009,8 +1011,7 @@
   <div id="addProductModal"
     class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs hidden items-center justify-center p-4">
     <div class="absolute inset-0" onclick="closeAddProductModal()"></div>
-    <div
-      class="relative z-10 bg-white w-full max-w-sm max-h-[92vh] overflow-y-auto rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5">
+    <div class="relative z-10 bg-white w-full max-w-sm max-h-[92vh] overflow-y-auto rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5">
       <div class="flex items-center justify-between">
         <h3 class="font-extrabold text-sm text-stone-900">Tambah Varian Baru</h3>
         <button type="button" onclick="closeAddProductModal()" aria-label="Tutup modal tambah varian"
@@ -1020,9 +1021,7 @@
       <div id="newProdImagePreviewBox" class="hidden">
         <div class="flex items-center justify-between mb-1">
           <p class="text-[10px] font-bold text-stone-500 uppercase tracking-wider">Pratinjau Foto (.webp)</p>
-          <span
-            class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Siap
-            diupload</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Siap diupload</span>
         </div>
         <div
           class="w-full h-32 rounded-xl border border-stone-200 overflow-hidden bg-stone-50 flex items-center justify-center">
@@ -1078,8 +1077,7 @@
           </div>
           <input type="file" id="newProdFile" accept="image/*" onchange="handleProductImageFileSelect(event, 'add')"
             class="w-full text-[11px] mt-1.5 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-brand-50 file:text-brand-700 file:font-bold file:cursor-pointer">
-          <p class="text-[10px] text-stone-400 mt-1">Pilih file foto untuk crop &amp; konversi otomatis ke .webp, atau
-            kosongkan untuk logo web.</p>
+          <p class="text-[10px] text-stone-400 mt-1">Pilih file foto untuk crop &amp; konversi otomatis ke .webp, atau kosongkan untuk logo web.</p>
         </div>
         <div class="grid grid-cols-2 gap-2 pt-0.5">
           <label for="newProdBestSeller"
@@ -1184,8 +1182,7 @@
 
           <!-- Items Table -->
           <div>
-            <div
-              class="flex justify-between text-[10px] font-bold text-stone-400 uppercase tracking-wider mb-1.5 rcpt-items-head">
+            <div class="flex justify-between text-[10px] font-bold text-stone-400 uppercase tracking-wider mb-1.5 rcpt-items-head">
               <span>Item Menu</span>
               <span>Subtotal</span>
             </div>
@@ -1254,8 +1251,7 @@
   <div id="editProductModal"
     class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs hidden items-center justify-center p-4">
     <div class="absolute inset-0" onclick="closeEditProductModal()"></div>
-    <div
-      class="relative z-10 bg-white w-full max-w-sm max-h-[92vh] overflow-y-auto rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5">
+    <div class="relative z-10 bg-white w-full max-w-sm max-h-[92vh] overflow-y-auto rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5">
       <div class="flex items-center justify-between">
         <h3 class="font-extrabold text-sm text-stone-900 flex items-center gap-2">
           <span>✏️</span> Edit Detail Varian
@@ -1266,11 +1262,8 @@
 
       <div id="editProdImagePreviewBox" class="hidden">
         <div class="flex items-center justify-between mb-1">
-          <p id="editProdPreviewLabel" class="text-[10px] font-bold text-stone-500 uppercase tracking-wider">Foto Saat
-            Ini</p>
-          <span id="editProdWebpReadyBadge"
-            class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Siap
-            diupload (.webp)</span>
+          <p id="editProdPreviewLabel" class="text-[10px] font-bold text-stone-500 uppercase tracking-wider">Foto Saat Ini</p>
+          <span id="editProdWebpReadyBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Siap diupload (.webp)</span>
         </div>
         <div
           class="w-full h-32 rounded-xl border border-stone-200 overflow-hidden bg-stone-50 flex items-center justify-center">
@@ -1328,8 +1321,7 @@
           <input type="file" id="editProdFile" accept="image/*" onchange="handleProductImageFileSelect(event, 'edit')"
             class="w-full text-[11px] mt-1.5 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-brand-50 file:text-brand-700 file:font-bold file:cursor-pointer">
           <input type="hidden" id="editProdCurrentImage">
-          <p class="text-[10px] text-stone-400 mt-1">Masukkan URL foto atau upload file baru. Jika dikosongkan tanpa
-            upload file, otomatis memakai logo Mellowbites.</p>
+          <p class="text-[10px] text-stone-400 mt-1">Masukkan URL foto atau upload file baru. Jika dikosongkan tanpa upload file, otomatis memakai logo Mellowbites.</p>
         </div>
         <div class="grid grid-cols-2 gap-2 pt-0.5">
           <label for="editProdBestSeller"
@@ -1371,8 +1363,7 @@
           class="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 text-xs font-bold transition">✕</button>
       </div>
 
-      <div
-        class="w-full h-64 sm:h-72 rounded-2xl overflow-hidden bg-stone-900 border border-stone-200 flex items-center justify-center">
+      <div class="w-full h-64 sm:h-72 rounded-2xl overflow-hidden bg-stone-900 border border-stone-200 flex items-center justify-center">
         <img id="productCropImage" src="" alt="Crop Foto Menu" class="block max-w-full max-h-full">
       </div>
 
@@ -1414,8 +1405,7 @@
     <div
       class="relative z-10 bg-white w-full max-w-lg max-h-[90vh] flex flex-col rounded-3xl shadow-2xl border border-stone-200 overflow-hidden">
       <!-- Header Modal -->
-      <div
-        class="px-5 py-4 border-b border-stone-200/80 bg-gradient-to-r from-brand-50/70 via-white to-emerald-50/60 flex items-start justify-between gap-3 shrink-0">
+      <div class="px-5 py-4 border-b border-stone-200/80 bg-gradient-to-r from-brand-50/70 via-white to-emerald-50/60 flex items-start justify-between gap-3 shrink-0">
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h3 class="font-extrabold text-sm sm:text-base text-stone-900">📢 Kabari Pembeli Kloter Ini</h3>
@@ -1433,8 +1423,7 @@
       </div>
 
       <!-- Aksi Massal Status -->
-      <div
-        class="px-5 py-3 bg-stone-50 border-b border-stone-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
+      <div class="px-5 py-3 bg-stone-50 border-b border-stone-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
         <span class="text-[11px] text-stone-600 font-semibold">
           Siap berangkat? Perbarui status seluruh pesanan kloter:
         </span>
@@ -1589,8 +1578,7 @@
         class="px-5 py-4 border-b border-stone-200/80 bg-gradient-to-r from-emerald-50/80 via-white to-brand-50/70 flex items-start justify-between gap-3 shrink-0">
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <span
-              class="w-7 h-7 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm shrink-0">💰</span>
+            <span class="w-7 h-7 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm shrink-0">💰</span>
             <h3 id="revenueChartModalTitle" class="font-extrabold text-sm sm:text-base text-stone-900">
               Grafik Omzet Penjualan
             </h3>
@@ -1628,18 +1616,15 @@
         <div class="grid grid-cols-3 gap-2">
           <div class="bg-white px-3 py-2 rounded-xl border border-stone-200/80">
             <p class="text-[10px] font-semibold text-stone-400">Total Omzet</p>
-            <p id="revenueChartTotalText" class="text-xs sm:text-sm font-extrabold text-emerald-600 mt-0.5 truncate">Rp
-              0</p>
+            <p id="revenueChartTotalText" class="text-xs sm:text-sm font-extrabold text-emerald-600 mt-0.5 truncate">Rp 0</p>
           </div>
           <div class="bg-white px-3 py-2 rounded-xl border border-stone-200/80">
             <p class="text-[10px] font-semibold text-stone-400">Pesanan Selesai</p>
-            <p id="revenueChartOrderCountText" class="text-xs sm:text-sm font-extrabold text-stone-800 mt-0.5 truncate">
-              0 pesanan</p>
+            <p id="revenueChartOrderCountText" class="text-xs sm:text-sm font-extrabold text-stone-800 mt-0.5 truncate">0 pesanan</p>
           </div>
           <div class="bg-white px-3 py-2 rounded-xl border border-stone-200/80">
             <p class="text-[10px] font-semibold text-stone-400">Rata-rata / Hari</p>
-            <p id="revenueChartAvgText" class="text-xs sm:text-sm font-extrabold text-brand-600 mt-0.5 truncate">Rp 0
-            </p>
+            <p id="revenueChartAvgText" class="text-xs sm:text-sm font-extrabold text-brand-600 mt-0.5 truncate">Rp 0</p>
           </div>
         </div>
       </div>
@@ -1680,15 +1665,13 @@
         class="px-5 py-4 border-b border-stone-200/80 bg-gradient-to-r from-brand-50/80 via-white to-amber-50/70 flex items-start justify-between gap-3 shrink-0">
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <span
-              class="w-7 h-7 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center text-sm shrink-0">🥪</span>
+            <span class="w-7 h-7 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center text-sm shrink-0">🥪</span>
             <h3 id="soldMenuChartModalTitle" class="font-extrabold text-sm sm:text-base text-stone-900">
               Proporsi Menu Terjual
             </h3>
           </div>
           <p class="text-[11px] text-stone-500 mt-1">
-            Total pcs &amp; persentase per varian dari seluruh pesanan berstatus <span
-              class="font-bold text-emerald-700">Selesai</span>.
+            Total pcs &amp; persentase per varian dari seluruh pesanan berstatus <span class="font-bold text-emerald-700">Selesai</span>.
           </p>
         </div>
         <button type="button" onclick="closeSoldMenuChartModal()" aria-label="Tutup grafik proporsi menu"
@@ -1701,18 +1684,15 @@
       <div class="px-5 py-3 bg-stone-50/80 border-b border-stone-200/80 grid grid-cols-3 gap-2 shrink-0">
         <div class="bg-white px-3 py-2 rounded-xl border border-stone-200/80">
           <p class="text-[10px] font-semibold text-stone-400">Total Terjual</p>
-          <p id="soldMenuTotalPcsText" class="text-xs sm:text-sm font-extrabold text-brand-600 mt-0.5 truncate">0 pcs
-          </p>
+          <p id="soldMenuTotalPcsText" class="text-xs sm:text-sm font-extrabold text-brand-600 mt-0.5 truncate">0 pcs</p>
         </div>
         <div class="bg-white px-3 py-2 rounded-xl border border-stone-200/80">
           <p class="text-[10px] font-semibold text-stone-400">Menu Terlaris</p>
-          <p id="soldMenuTopVariantText" class="text-xs sm:text-sm font-extrabold text-emerald-600 mt-0.5 truncate">-
-          </p>
+          <p id="soldMenuTopVariantText" class="text-xs sm:text-sm font-extrabold text-emerald-600 mt-0.5 truncate">-</p>
         </div>
         <div class="bg-white px-3 py-2 rounded-xl border border-stone-200/80">
           <p class="text-[10px] font-semibold text-stone-400">Jumlah Varian</p>
-          <p id="soldMenuVariantCountText" class="text-xs sm:text-sm font-extrabold text-stone-800 mt-0.5 truncate">0
-            varian</p>
+          <p id="soldMenuVariantCountText" class="text-xs sm:text-sm font-extrabold text-stone-800 mt-0.5 truncate">0 varian</p>
         </div>
       </div>
 
@@ -1724,8 +1704,7 @@
         <div id="soldMenuChartEmpty" class="hidden py-12 text-center space-y-1.5">
           <div class="text-2xl">🥪</div>
           <p class="text-xs font-bold text-stone-600">Belum ada menu terjual dari pesanan berstatus Selesai.</p>
-          <p class="text-[11px] text-stone-400">Proporsi tiap varian akan tampil setelah ada pesanan yang diselesaikan.
-          </p>
+          <p class="text-[11px] text-stone-400">Proporsi tiap varian akan tampil setelah ada pesanan yang diselesaikan.</p>
         </div>
         <div id="soldMenuChartContent" class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
           <div class="md:col-span-5 flex items-center justify-center">
@@ -1753,136 +1732,274 @@
     </div>
   </div>
 
-  <!-- MODAL INPUT PESANAN MANUAL (ADMIN) -->
+  <!-- MODAL INPUT ORDER MANUAL (ADMIN) -->
   <div id="manualOrderModal" role="dialog" aria-modal="true" aria-labelledby="manualOrderModalTitle"
-    class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4">
+    class="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs hidden items-center justify-center p-2 sm:p-4">
     <div class="absolute inset-0" onclick="closeManualOrderModal()"></div>
     <div
-      class="relative z-10 bg-white w-full max-w-lg max-h-[92vh] flex flex-col rounded-3xl shadow-2xl border border-stone-200 overflow-hidden">
+      class="relative z-10 bg-white w-full max-w-4xl max-h-[94vh] flex flex-col rounded-3xl shadow-2xl border border-stone-200 overflow-hidden">
       <!-- Header -->
       <div
-        class="px-5 py-4 border-b border-stone-200/80 bg-gradient-to-r from-brand-50/80 via-white to-amber-50/70 flex items-start justify-between gap-3 shrink-0">
+        class="px-4 sm:px-5 py-3.5 border-b border-stone-200/80 bg-gradient-to-r from-brand-50/80 via-white to-amber-50/70 flex items-center justify-between gap-3 shrink-0">
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <span
-              class="w-7 h-7 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center text-sm shrink-0">🧾</span>
-            <h3 id="manualOrderModalTitle" class="font-extrabold text-sm sm:text-base text-stone-900">
-              Input Pesanan Manual
-            </h3>
+            <span class="w-8 h-8 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center text-base shrink-0">🧾</span>
+            <div class="min-w-0">
+              <h3 id="manualOrderModalTitle" class="font-extrabold text-sm sm:text-base text-stone-900 leading-tight">
+                Order Manual
+              </h3>
+              <p class="text-[11px] text-stone-500 truncate">
+                Catat pesanan pembeli datang langsung ke rumah atau order lewat WhatsApp.
+              </p>
+            </div>
           </div>
-          <p class="text-[11px] text-stone-500 mt-1">
-            Catat pesanan offline langsung di tempat atau order masuk via WhatsApp.
-          </p>
         </div>
-        <button type="button" onclick="closeManualOrderModal()" aria-label="Tutup modal pesanan manual"
-          class="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 text-xs font-bold transition shrink-0">
-          ✕
-        </button>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="resetManualOrderCart()"
+            class="px-2.5 py-1.5 rounded-xl bg-stone-100 hover:bg-rose-50 hover:text-rose-600 text-stone-600 text-[11px] font-bold transition">
+            Reset Item
+          </button>
+          <button type="button" onclick="closeManualOrderModal()" aria-label="Tutup modal order manual"
+            class="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-500 text-xs font-bold transition shrink-0">
+            ✕
+          </button>
+        </div>
       </div>
 
-      <!-- Body Form -->
+      <!-- Body Form (2 Kolom pada Desktop) -->
       <form id="manualOrderForm" onsubmit="submitManualOrder(event)" class="flex-1 flex flex-col min-h-0">
-        <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1 text-xs">
-          <!-- a & b. Nama Pembeli & Nomor WhatsApp -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label for="manualOrderCustomerName" class="block font-bold text-stone-700 mb-1">
-                Nama Pembeli <span class="text-rose-500">*</span>
-              </label>
-              <input type="text" id="manualOrderCustomerName" value="Pelanggan Offline" placeholder="Pelanggan Offline"
-                required
-                class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:bg-white focus:border-brand-500 focus:ring-1 focus:ring-brand-200">
-            </div>
-            <div>
-              <label for="manualOrderPhone" class="block font-bold text-stone-700 mb-1">
-                Nomor WhatsApp <span class="text-stone-400 font-medium">(opsional)</span>
-              </label>
-              <input type="tel" id="manualOrderPhone" inputmode="tel" placeholder="08xxxxxxxxxx"
-                class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:bg-white focus:border-brand-500 focus:ring-1 focus:ring-brand-200">
-            </div>
-          </div>
-
-          <!-- c. Metode Pesanan -->
-          <div class="space-y-2">
-            <span class="block font-bold text-stone-700">Metode Pesanan</span>
-            <div class="grid grid-cols-2 gap-2">
-              <label class="cursor-pointer">
-                <input type="radio" name="manualOrderMethod" value="pickup" checked
-                  onchange="onManualOrderMethodChange(this.value)" class="peer sr-only">
-                <div
-                  class="px-3 py-2.5 rounded-xl border border-stone-200 bg-stone-50 text-stone-700 font-bold text-center peer-checked:bg-brand-50 peer-checked:border-brand-500 peer-checked:text-brand-700 peer-checked:ring-1 peer-checked:ring-brand-200 transition">
-                  🏬 Ambil Sendiri / Offline
-                </div>
-              </label>
-              <label class="cursor-pointer">
-                <input type="radio" name="manualOrderMethod" value="delivery"
-                  onchange="onManualOrderMethodChange(this.value)" class="peer sr-only">
-                <div
-                  class="px-3 py-2.5 rounded-xl border border-stone-200 bg-stone-50 text-stone-700 font-bold text-center peer-checked:bg-brand-50 peer-checked:border-brand-500 peer-checked:text-brand-700 peer-checked:ring-1 peer-checked:ring-brand-200 transition">
-                  🛵 Diantar (Delivery)
-                </div>
-              </label>
-            </div>
-
-            <!-- Input Alamat & Ongkir jika Delivery -->
-            <div id="manualOrderDeliveryFields"
-              class="hidden p-3 rounded-2xl bg-sky-50/60 border border-sky-200/80 space-y-2.5">
-              <div>
-                <label for="manualOrderAddress" class="block font-bold text-stone-700 mb-1">
-                  Alamat Pengiriman <span class="text-rose-500">*</span>
-                </label>
-                <textarea id="manualOrderAddress" rows="2"
-                  placeholder="Masukkan alamat lengkap / patokan pengantaran..."
-                  class="w-full px-3 py-2 bg-white border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-200 resize-none"></textarea>
+        <div class="flex-1 overflow-y-auto lg:overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-0">
+          <!-- KOLOM KIRI: DAFTAR MENU -->
+          <div class="lg:col-span-7 p-4 sm:p-5 lg:overflow-y-auto lg:border-r border-stone-200/80 space-y-3 bg-stone-50/40">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="relative flex-1">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 text-xs pointer-events-none">🔍</span>
+                <input type="search" id="manualOrderSearchInput" placeholder="Cari varian menu..."
+                  oninput="setManualOrderSearch(this.value)"
+                  class="w-full pl-8 pr-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-200">
               </div>
-              <div>
-                <label for="manualOrderDeliveryFee" class="block font-bold text-stone-700 mb-1">
-                  Ongkir Manual (Rp)
-                </label>
-                <input type="number" id="manualOrderDeliveryFee" value="0" min="0" step="500"
-                  oninput="if(this.value !== '' && Number(this.value) < 0) this.value = 0; recalcManualOrderTotal();"
-                  class="w-full px-3 py-2 bg-white border border-stone-200 rounded-xl font-bold focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-200">
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-manual-cat="all" onclick="setManualOrderCategory('all')"
+                  class="manual-cat-btn px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-brand-500 text-white shadow-2xs transition">
+                  Semua
+                </button>
+                <button type="button" data-manual-cat="gabin" onclick="setManualOrderCategory('gabin')"
+                  class="manual-cat-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-white border border-stone-200 text-stone-600 hover:bg-stone-100 transition">
+                  🥪 Gabin
+                </button>
+                <button type="button" data-manual-cat="mambo" onclick="setManualOrderCategory('mambo')"
+                  class="manual-cat-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-white border border-stone-200 text-stone-600 hover:bg-stone-100 transition">
+                  🍧 Es Mambo
+                </button>
               </div>
             </div>
-          </div>
 
-          <!-- d. Daftar Pilihan Menu & Qty -->
-          <div class="space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-bold text-stone-700">Pilihan Menu (Stok Ready) <span
-                  class="text-rose-500">*</span></span>
+            <div class="flex items-center justify-between gap-2 text-[11px]">
+              <span class="font-bold text-stone-600">Ketuk menu untuk menambah ke pesanan</span>
               <span id="manualOrderSelectedCountBadge"
                 class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-brand-100 text-brand-700">
                 0 pcs dipilih
               </span>
             </div>
-            <div id="manualOrderProductList" class="space-y-2 max-h-56 overflow-y-auto pr-1 rounded-2xl">
-              <div class="text-center py-6 text-stone-400">Memuat daftar menu...</div>
+
+            <div id="manualOrderProductList"
+              class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="col-span-full text-center py-6 text-xs text-stone-400">Memuat daftar menu...</div>
             </div>
           </div>
 
-          <!-- e. Metode Pembayaran & f. Status Awal Pesanan -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="space-y-1.5">
+          <!-- KOLOM KANAN: KERANJANG, DATA PEMBELI & PEMBAYARAN -->
+          <div class="lg:col-span-5 p-4 sm:p-5 lg:overflow-y-auto space-y-3.5 text-xs bg-white border-t lg:border-t-0 border-stone-200/80">
+            <!-- Keranjang Ringkas -->
+            <div class="rounded-2xl border border-stone-200/90 bg-stone-50/70 p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-extrabold text-stone-800 flex items-center gap-1.5">
+                  <span>🛒</span>
+                  <span>Keranjang Pesanan</span>
+                </span>
+                <span id="manualOrderCartSubtotalBadge" class="text-[11px] font-extrabold text-brand-600">Rp 0</span>
+              </div>
+              <div id="manualOrderCartSummary" class="space-y-1.5 max-h-36 overflow-y-auto pr-0.5">
+                <p class="text-[11px] text-stone-400 italic py-1">Ketuk menu di sebelah kiri untuk menambahkan pesanan.</p>
+              </div>
+            </div>
+
+            <!-- Nama Pembeli & No WA -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label for="manualOrderCustomerName" class="block font-bold text-stone-700 mb-1">
+                  Nama Pembeli <span class="text-rose-500">*</span>
+                </label>
+                <input type="text" id="manualOrderCustomerName" value="Pelanggan Offline" placeholder="Masukkan nama pembeli" required
+                  class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:bg-white focus:border-brand-500 focus:ring-1 focus:ring-brand-200">
+              </div>
+              <div>
+                <label for="manualOrderPhone" class="block font-bold text-stone-700 mb-1">
+                  Nomor WA <span class="text-stone-400 font-medium">(opsional)</span>
+                </label>
+                <input type="tel" id="manualOrderPhone" inputmode="tel" placeholder="08xxxxxxxxxx"
+                  class="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:outline-none focus:bg-white focus:border-brand-500 focus:ring-1 focus:ring-brand-200">
+              </div>
+            </div>
+
+            <!-- Metode Pesanan -->
+            <div class="space-y-2">
+              <span class="block font-bold text-stone-700">Metode Pesanan</span>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="cursor-pointer">
+                  <input type="radio" name="manualOrderMethod" value="pickup" checked
+                    onchange="onManualOrderMethodChange(this.value)" class="peer sr-only">
+                  <div
+                    class="px-2.5 py-2 rounded-xl border border-stone-200 bg-stone-50 text-stone-700 font-bold text-center text-[11px] peer-checked:bg-brand-50 peer-checked:border-brand-500 peer-checked:text-brand-700 peer-checked:ring-1 peer-checked:ring-brand-200 transition">
+                    🏬 Ambil / Offline
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="manualOrderMethod" value="delivery"
+                    onchange="onManualOrderMethodChange(this.value)" class="peer sr-only">
+                  <div
+                    class="px-2.5 py-2 rounded-xl border border-stone-200 bg-stone-50 text-stone-700 font-bold text-center text-[11px] peer-checked:bg-brand-50 peer-checked:border-brand-500 peer-checked:text-brand-700 peer-checked:ring-1 peer-checked:ring-brand-200 transition">
+                    🛵 Diantar (Delivery)
+                  </div>
+                </label>
+              </div>
+
+              <!-- Input Alamat, Link Maps & Ongkir jika Delivery -->
+              <div id="manualOrderDeliveryFields" class="hidden p-3 rounded-2xl bg-sky-50/60 border border-sky-200/80 space-y-2.5">
+                <div>
+                  <label for="manualOrderAddress" class="block font-bold text-stone-700 mb-1">
+                    Alamat Pengiriman <span class="text-rose-500">*</span>
+                  </label>
+                  <textarea id="manualOrderAddress" rows="2" placeholder="Masukkan alamat lengkap / patokan pengantaran..."
+                    class="w-full px-3 py-2 bg-white border border-stone-200 rounded-xl focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-200 resize-none"></textarea>
+                </div>
+                <div>
+                  <label for="manualOrderMapsLink" class="block font-bold text-stone-700 mb-1">
+                    Link Google Maps <span class="text-stone-400 font-medium">(opsional, hitung ongkir otomatis)</span>
+                  </label>
+                  <input type="text" id="manualOrderMapsLink"
+                    placeholder="Tempel link Google Maps lokasi pembeli (cth: https://maps.google.com/?q=-7.54,112.21)"
+                    oninput="onManualOrderMapsLinkInput(this.value)"
+                    class="w-full px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-200">
+                  <div id="manualOrderMapsResult" class="hidden mt-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold"></div>
+                </div>
+                <div>
+                  <label for="manualOrderDeliveryFee" class="block font-bold text-stone-700 mb-1">
+                    Ongkir (Rp) <span class="text-stone-400 font-medium">(otomatis dari Maps / isi manual)</span>
+                  </label>
+                  <input type="number" id="manualOrderDeliveryFee" value="0" min="0" step="500"
+                    oninput="if(this.value !== '' && Number(this.value) < 0) this.value = 0; recalcManualOrderTotal();"
+                    class="w-full px-3 py-2 bg-white border border-stone-200 rounded-xl font-bold focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-200">
+                </div>
+              </div>
+            </div>
+
+            <!-- Metode Pembayaran -->
+            <div class="space-y-2">
               <span class="block font-bold text-stone-700">Metode Pembayaran</span>
               <div class="grid grid-cols-2 gap-2">
                 <label class="cursor-pointer">
-                  <input type="radio" name="manualOrderPayment" value="tunai" checked class="peer sr-only">
+                  <input type="radio" name="manualOrderPayment" value="tunai" checked
+                    onchange="onManualOrderPaymentChange(this.value)" class="peer sr-only">
                   <div
-                    class="px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 text-stone-700 font-extrabold text-center peer-checked:bg-emerald-50 peer-checked:border-emerald-500 peer-checked:text-emerald-700 peer-checked:ring-1 peer-checked:ring-emerald-200 transition">
+                    class="px-3 py-2.5 rounded-xl border border-stone-200 bg-stone-50 text-stone-700 font-extrabold text-center peer-checked:bg-emerald-50 peer-checked:border-emerald-500 peer-checked:text-emerald-700 peer-checked:ring-1 peer-checked:ring-emerald-200 transition">
                     💵 TUNAI
                   </div>
                 </label>
                 <label class="cursor-pointer">
-                  <input type="radio" name="manualOrderPayment" value="qris" class="peer sr-only">
+                  <input type="radio" name="manualOrderPayment" value="qris"
+                    onchange="onManualOrderPaymentChange(this.value)" class="peer sr-only">
                   <div
-                    class="px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 text-stone-700 font-extrabold text-center peer-checked:bg-brand-50 peer-checked:border-brand-500 peer-checked:text-brand-700 peer-checked:ring-1 peer-checked:ring-brand-200 transition">
+                    class="px-3 py-2.5 rounded-xl border border-stone-200 bg-stone-50 text-stone-700 font-extrabold text-center peer-checked:bg-brand-50 peer-checked:border-brand-500 peer-checked:text-brand-700 peer-checked:ring-1 peer-checked:ring-brand-200 transition">
                     📱 QRIS
                   </div>
                 </label>
               </div>
+
+              <!-- Pilihan Alur Pembayaran QRIS -->
+              <div id="manualOrderQrisOptions" class="hidden p-3 rounded-2xl bg-brand-50/70 border border-brand-200 space-y-2">
+                <span class="block font-extrabold text-brand-900 text-[11px]">Pilih Tujuan Pembayaran QRIS:</span>
+                <div class="space-y-2">
+                  <label class="block cursor-pointer">
+                    <input type="radio" name="manualOrderQrisAction" value="show_qris" checked
+                      onchange="onManualOrderQrisActionChange()" class="peer sr-only">
+                    <div
+                      class="p-2.5 rounded-xl border border-stone-200 bg-white peer-checked:border-brand-500 peer-checked:bg-brand-50/80 peer-checked:ring-1 peer-checked:ring-brand-200 transition">
+                      <div class="font-extrabold text-stone-900 text-xs flex items-center gap-1.5">
+                        <span>📱</span>
+                        <span>Tampilkan QRIS</span>
+                      </div>
+                      <p class="text-[10px] text-stone-500 mt-0.5 leading-snug">
+                        Untuk pembeli yang datang langsung ke rumah (scan QRIS langsung di layar).
+                      </p>
+                    </div>
+                  </label>
+                  <label class="block cursor-pointer">
+                    <input type="radio" name="manualOrderQrisAction" value="direct_recap"
+                      onchange="onManualOrderQrisActionChange()" class="peer sr-only">
+                    <div
+                      class="p-2.5 rounded-xl border border-stone-200 bg-white peer-checked:border-emerald-500 peer-checked:bg-emerald-50/70 peer-checked:ring-1 peer-checked:ring-emerald-200 transition">
+                      <div class="font-extrabold text-stone-900 text-xs flex items-center gap-1.5">
+                        <span>📋</span>
+                        <span>Langsung Masukkan ke Rekap Pesanan</span>
+                      </div>
+                      <p class="text-[10px] text-stone-500 mt-0.5 leading-snug">
+                        Untuk pembeli yang beli lewat WA langsung (sudah bayar / kirim bukti di chat).
+                      </p>
+                    </div>
+                  </label>
+                </div>
+
+                <!-- Upload Bukti Bayar (Untuk Order via WA Langsung) -->
+                <div id="manualOrderDirectProofSection" class="hidden pt-2.5 mt-1 border-t border-brand-200/80 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-extrabold text-stone-800 text-[11px]">Upload Bukti Pembayaran</span>
+                    <span class="text-[10px] font-bold text-stone-500 bg-white border border-stone-200 px-2 py-0.5 rounded-full">Opsional</span>
+                  </div>
+
+                  <input type="file" id="manualOrderProofGalleryInput" accept="image/*"
+                    onchange="handleManualProofChange(event, 'order')" class="hidden">
+                  <input type="file" id="manualOrderProofCameraInput" accept="image/*" capture="environment"
+                    onchange="handleManualProofChange(event, 'order')" class="hidden">
+
+                  <div id="manualOrderProofDropzone" class="grid grid-cols-2 gap-2">
+                    <label for="manualOrderProofCameraInput"
+                      class="flex items-center justify-center gap-1.5 p-2.5 rounded-xl border border-dashed border-brand-400 bg-white hover:bg-brand-50 cursor-pointer transition text-center active:scale-95">
+                      <span>📷</span>
+                      <span class="font-extrabold text-[11px] text-brand-800">Ambil Foto</span>
+                    </label>
+                    <label for="manualOrderProofGalleryInput"
+                      class="flex items-center justify-center gap-1.5 p-2.5 rounded-xl border border-dashed border-stone-300 bg-white hover:bg-stone-100 cursor-pointer transition text-center active:scale-95">
+                      <span>🖼</span>
+                      <span class="font-extrabold text-[11px] text-stone-700">Pilih Galeri</span>
+                    </label>
+                  </div>
+
+                  <div id="manualOrderProofPreviewBox"
+                    class="hidden rounded-2xl border-2 border-emerald-400 bg-emerald-50/40 p-2 space-y-2">
+                    <div class="flex items-center justify-between gap-2 px-1">
+                      <span class="text-[11px] font-extrabold text-emerald-700">✅ Bukti siap diunggah</span>
+                      <div class="flex items-center gap-2">
+                        <label for="manualOrderProofCameraInput" class="text-[10px] font-bold text-brand-600 hover:underline cursor-pointer">Kamera</label>
+                        <span class="text-stone-300">|</span>
+                        <label for="manualOrderProofGalleryInput" class="text-[10px] font-bold text-stone-600 hover:underline cursor-pointer">Galeri</label>
+                      </div>
+                    </div>
+                    <img id="manualOrderProofPreviewImg" src="" alt="Preview bukti bayar"
+                      class="w-full max-h-40 object-contain rounded-xl bg-white border border-stone-200 mx-auto">
+                    <button type="button" onclick="clearManualProof('order')"
+                      class="w-full py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-[11px] transition">
+                      ✕ Hapus Foto
+                    </button>
+                  </div>
+
+                  <p id="manualOrderProofError"
+                    class="hidden text-[11px] text-rose-600 font-bold bg-rose-50 border border-rose-200 px-2.5 py-1.5 rounded-xl"></p>
+                </div>
+              </div>
             </div>
 
+            <!-- Status Awal Pesanan -->
             <div class="space-y-1.5">
               <span class="block font-bold text-stone-700">Status Awal Pesanan</span>
               <div class="grid grid-cols-2 gap-2">
@@ -1897,45 +2014,166 @@
                   <input type="radio" name="manualOrderStatus" value="Diproses / Diantar" class="peer sr-only">
                   <div
                     class="px-2.5 py-2 rounded-xl border border-stone-200 bg-stone-50 text-stone-700 font-bold text-center text-[11px] peer-checked:bg-sky-50 peer-checked:border-sky-500 peer-checked:text-sky-700 peer-checked:ring-1 peer-checked:ring-sky-200 transition">
-                    🛵 Diproses / Diantar
+                    📦 Diproses / Diantar
                   </div>
                 </label>
               </div>
             </div>
-          </div>
 
-          <p id="manualOrderError"
-            class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 p-2.5 rounded-xl font-semibold"></p>
+            <p id="manualOrderError"
+              class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 p-2.5 rounded-xl font-semibold"></p>
+          </div>
         </div>
 
         <!-- Footer & Ringkasan Total Harga -->
-        <div class="px-5 py-3.5 border-t border-stone-200/80 bg-stone-50 space-y-3 shrink-0">
-          <div class="space-y-1 text-xs">
-            <div id="manualOrderOngkirRow" class="hidden flex items-center justify-between text-stone-500">
-              <span>Ongkos Kirim</span>
+        <div class="px-4 sm:px-5 py-3 border-t border-stone-200/80 bg-stone-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+          <div class="space-y-0.5 text-xs">
+            <div id="manualOrderOngkirRow" class="hidden flex items-center justify-between sm:justify-start sm:gap-2 text-stone-500">
+              <span>Ongkos Kirim:</span>
               <span id="manualOrderOngkirText" class="font-bold text-stone-700">Rp 0</span>
             </div>
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between sm:justify-start sm:gap-3">
               <div>
-                <span class="text-[11px] font-bold text-stone-500 block">Total Bayar</span>
-                <span id="manualOrderTotalItemsText" class="text-[10px] text-stone-400">0 pcs</span>
+                <span class="text-[11px] font-bold text-stone-500">Total Bayar</span>
+                <span id="manualOrderTotalItemsText" class="text-[10px] text-stone-400 ml-1">(0 pcs)</span>
               </div>
-              <span id="manualOrderTotalPriceText" class="text-base sm:text-lg font-black text-brand-600">Rp 0</span>
+              <span id="manualOrderTotalPriceText" class="text-lg sm:text-xl font-black text-brand-600">Rp 0</span>
             </div>
           </div>
 
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 sm:min-w-[300px]">
             <button type="button" onclick="closeManualOrderModal()"
-              class="flex-1 py-2.5 rounded-xl bg-stone-200/80 hover:bg-stone-300/80 text-stone-700 font-bold text-xs transition">
+              class="flex-1 py-2.5 px-3 rounded-xl bg-stone-200/80 hover:bg-stone-300/80 text-stone-700 font-bold text-xs transition">
               Batal
             </button>
             <button type="submit" id="btnSubmitManualOrder"
-              class="flex-[2] py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-extrabold text-xs shadow-sm active:scale-95 transition">
+              class="flex-[2] py-2.5 px-4 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-extrabold text-xs shadow-sm active:scale-95 transition">
               Simpan Pesanan
             </button>
           </div>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL TAMPILKAN QRIS ORDER MANUAL (#manualQrisModal) -->
+  <div id="manualQrisModal" role="dialog" aria-modal="true" aria-labelledby="manualQrisModalTitle"
+    class="fixed inset-0 z-[60] bg-black/75 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4">
+    <div class="absolute inset-0" onclick="closeManualQrisModal()"></div>
+    <div
+      class="relative z-10 bg-white w-full max-w-md max-h-[94vh] flex flex-col rounded-3xl shadow-2xl border border-stone-200 overflow-hidden">
+      <!-- Header -->
+      <div class="px-5 py-3.5 bg-gradient-to-r from-brand-500 to-amber-500 text-white flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="text-xl shrink-0">📱</span>
+          <div class="min-w-0">
+            <h3 id="manualQrisModalTitle" class="font-extrabold text-sm leading-tight">
+              Pembayaran QRIS
+            </h3>
+            <p class="text-[11px] text-amber-100 truncate">
+              Tunjukkan ke pembeli yang datang ke rumah
+            </p>
+          </div>
+        </div>
+        <button type="button" onclick="closeManualQrisModal()" aria-label="Tutup tampilan QRIS"
+          class="w-7 h-7 rounded-full bg-black/20 hover:bg-black/30 text-white text-xs font-bold flex items-center justify-center transition shrink-0">
+          ✕
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-4 text-center">
+        <div class="p-3.5 rounded-2xl bg-brand-50 border border-brand-200 space-y-1">
+          <span class="text-[11px] font-bold text-stone-600 block">Total yang Harus Dibayar:</span>
+          <p id="manualQrisTotalAmount" class="text-2xl sm:text-3xl font-black text-brand-600 tracking-tight">Rp 0</p>
+          <p id="manualQrisCustomerSummary" class="text-[11px] font-semibold text-stone-500">-</p>
+        </div>
+
+        <div class="w-64 sm:w-72 mx-auto bg-white rounded-2xl p-3 border-2 border-stone-200 shadow-sm space-y-2">
+          <div id="manualQrisDynamicBadge"
+            class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-extrabold">
+            <span>⚡</span>
+            <span id="manualQrisDynamicBadgeText">Scan QRIS • Otomatis Rp 0</span>
+          </div>
+          <div id="manualQrisDynamicWrap" class="hidden flex items-center justify-center"></div>
+          <img id="manualQrisImg" src="img/QRIS.webp" alt="QRIS Mellowbites"
+            class="w-full h-auto object-contain mx-auto rounded-xl"
+            onerror="this.classList.add('hidden'); document.getElementById('manualQrisFallback').classList.remove('hidden');">
+          <div id="manualQrisFallback"
+            class="hidden w-full aspect-square bg-gradient-to-tr from-stone-100 to-amber-50 rounded-xl flex flex-col items-center justify-center p-3 text-center border border-dashed border-stone-300">
+            <p class="text-xs font-bold text-stone-700">QRIS Mellowbites</p>
+            <p class="text-[10px] text-stone-400 mt-1">NMID: ID1026570077358</p>
+          </div>
+          <p id="manualQrisStaticNotice" class="hidden text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 leading-snug">
+            QRIS statis ditampilkan. Tempel string QRIS ke <code class="font-mono font-bold">STATIC_QRIS_PAYLOAD</code> jika ingin nominal otomatis saat dibuka offline.
+          </p>
+        </div>
+
+        <p class="text-[11px] text-stone-600 bg-amber-50/90 border border-amber-200 rounded-xl px-3 py-2 leading-snug">
+          Pastikan pembeli selesai scan &amp; nominal masuk sesuai tagihan sebelum menekan tombol konfirmasi di bawah.
+        </p>
+
+        <!-- Upload Bukti Bayar (Kamera / Galeri) -->
+        <div id="manualQrisProofSection" class="text-left space-y-2 pt-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-extrabold text-stone-800 text-xs">Upload Bukti Bayar</span>
+            <span class="text-[10px] font-bold text-stone-500 bg-stone-100 px-2 py-0.5 rounded-full">Opsional</span>
+          </div>
+
+          <input type="file" id="manualQrisProofGalleryInput" accept="image/*"
+            onchange="handleManualProofChange(event, 'qris')" class="hidden">
+          <input type="file" id="manualQrisProofCameraInput" accept="image/*" capture="environment"
+            onchange="handleManualProofChange(event, 'qris')" class="hidden">
+
+          <div id="manualQrisProofDropzone" class="grid grid-cols-2 gap-2.5">
+            <label for="manualQrisProofCameraInput"
+              class="flex flex-col items-center justify-center gap-1 p-3 rounded-2xl border-2 border-dashed border-brand-400 bg-brand-50/60 hover:bg-brand-50 active:scale-[0.98] cursor-pointer transition text-center">
+              <span class="text-lg leading-none">📷</span>
+              <span class="font-extrabold text-xs text-brand-800 leading-tight">Ambil Foto</span>
+              <span class="text-[10px] text-stone-500 leading-tight">Buka kamera HP</span>
+            </label>
+            <label for="manualQrisProofGalleryInput"
+              class="flex flex-col items-center justify-center gap-1 p-3 rounded-2xl border-2 border-dashed border-stone-300 bg-stone-50 hover:bg-stone-100 active:scale-[0.98] cursor-pointer transition text-center">
+              <span class="text-lg leading-none">🖼</span>
+              <span class="font-extrabold text-xs text-stone-800 leading-tight">Pilih Galeri</span>
+              <span class="text-[10px] text-stone-500 leading-tight">Screenshot / file</span>
+            </label>
+          </div>
+
+          <div id="manualQrisProofPreviewBox"
+            class="hidden rounded-2xl border-2 border-emerald-400 bg-emerald-50/30 p-2.5 space-y-2">
+            <div class="flex items-center justify-between gap-2 px-1">
+              <span class="text-[11px] font-extrabold text-emerald-700">✅ Foto bukti siap diunggah</span>
+              <div class="flex items-center gap-2">
+                <label for="manualQrisProofCameraInput" class="text-[11px] font-bold text-brand-600 hover:underline cursor-pointer">Foto Ulang</label>
+                <span class="text-stone-300">|</span>
+                <label for="manualQrisProofGalleryInput" class="text-[11px] font-bold text-stone-600 hover:underline cursor-pointer">Galeri</label>
+              </div>
+            </div>
+            <img id="manualQrisProofPreviewImg" src="" alt="Preview bukti bayar QRIS"
+              class="w-full max-h-44 object-contain rounded-xl bg-white border border-stone-200 mx-auto">
+            <button type="button" onclick="clearManualProof('qris')"
+              class="w-full py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-[11px] transition">
+              ✕ Hapus &amp; Pilih Ulang Foto
+            </button>
+          </div>
+
+          <p id="manualQrisProofError"
+            class="hidden text-xs text-rose-600 font-bold bg-rose-50 border border-rose-200 px-3 py-2 rounded-xl"></p>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="p-3.5 sm:p-4 bg-white border-t border-stone-200 flex items-center gap-2.5 shrink-0">
+        <button type="button" onclick="closeManualQrisModal()"
+          class="px-4 py-2.5 rounded-xl border border-stone-300 hover:bg-stone-100 text-stone-700 font-bold text-xs transition">
+          ← Kembali
+        </button>
+        <button type="button" id="btnConfirmManualQris" onclick="confirmManualQrisPayment()"
+          class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-stone-400 text-white font-extrabold text-xs shadow-sm active:scale-95 transition">
+          ✅ Lunas, Masuk Rekap
+        </button>
+      </div>
     </div>
   </div>
 
@@ -1965,22 +2203,6 @@
   <div id="adminToast"
     class="fixed top-5 left-1/2 -translate-x-1/2 z-[70] max-w-[90vw] text-center bg-stone-900 text-white text-xs font-semibold px-4 py-2.5 rounded-2xl sm:rounded-full shadow-xl pointer-events-none opacity-0 transition-opacity duration-200">
     Tersimpan
-  </div>
-
-  <!-- UNDO TOAST NOTIFICATION (SETELAH HAPUS DATA) -->
-  <div id="adminUndoToast" role="status" aria-live="polite"
-    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[75] max-w-[92vw] bg-stone-900 text-white text-xs font-semibold pl-4 pr-2.5 py-2 rounded-2xl shadow-2xl border border-stone-700/80 flex items-center gap-3 opacity-0 pointer-events-none translate-y-2 transition-all duration-200">
-    <span id="adminUndoToastText" class="truncate">Data dihapus</span>
-    <div class="flex items-center gap-1.5 shrink-0">
-      <button type="button" id="btnAdminUndoAction" onclick="undoLastDelete()"
-        class="px-2.5 py-1 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-extrabold text-[11px] active:scale-95 transition">
-        ↩ Undo
-      </button>
-      <button type="button" onclick="hideAdminUndoToast()" aria-label="Tutup notifikasi undo"
-        class="w-6 h-6 rounded-full hover:bg-white/10 text-stone-400 hover:text-white text-[11px] font-bold flex items-center justify-center transition">
-        ✕
-      </button>
-    </div>
   </div>
 
   <!-- FLOATING NOTIFICATION BUBBLE CONTAINER (ORDER & REVIEW ALERTS) -->
@@ -2074,80 +2296,6 @@
       adminToastTimer = setTimeout(() => el.classList.add('opacity-0'), durationMs);
     }
 
-    let adminUndoTimer = null;
-    let lastDeletedSnapshot = null;
-
-    function showAdminUndoToast(label, snapshotConfig, durationMs = 7000) {
-      lastDeletedSnapshot = snapshotConfig;
-      const toastEl = document.getElementById('adminUndoToast');
-      const textEl = document.getElementById('adminUndoToastText');
-      const btnEl = document.getElementById('btnAdminUndoAction');
-      if (!toastEl || !textEl) return;
-
-      textEl.textContent = label;
-      if (btnEl) {
-        btnEl.disabled = false;
-        btnEl.textContent = '↩ Undo';
-      }
-
-      toastEl.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-2');
-      toastEl.classList.add('opacity-100', 'translate-y-0');
-
-      if (adminUndoTimer) clearTimeout(adminUndoTimer);
-      adminUndoTimer = setTimeout(() => {
-        hideAdminUndoToast();
-      }, durationMs);
-    }
-
-    function hideAdminUndoToast() {
-      const toastEl = document.getElementById('adminUndoToast');
-      if (toastEl) {
-        toastEl.classList.add('opacity-0', 'pointer-events-none', 'translate-y-2');
-        toastEl.classList.remove('opacity-100', 'translate-y-0');
-      }
-      if (adminUndoTimer) {
-        clearTimeout(adminUndoTimer);
-        adminUndoTimer = null;
-      }
-      lastDeletedSnapshot = null;
-    }
-
-    async function undoLastDelete() {
-      if (!lastDeletedSnapshot || typeof sbClient === 'undefined' || !sbClient) return;
-      const snapshot = lastDeletedSnapshot;
-      const btnEl = document.getElementById('btnAdminUndoAction');
-      if (btnEl) {
-        btnEl.disabled = true;
-        btnEl.textContent = 'Memulihkan...';
-      }
-      if (adminUndoTimer) {
-        clearTimeout(adminUndoTimer);
-        adminUndoTimer = null;
-      }
-
-      try {
-        const { error } = await sbClient
-          .from(snapshot.table)
-          .insert([snapshot.record]);
-
-        if (error) {
-          throw error;
-        }
-
-        hideAdminUndoToast();
-        if (typeof snapshot.onRestore === 'function') {
-          await snapshot.onRestore();
-        }
-        showAdminToast(snapshot.restoreMsg || 'Data berhasil dikembalikan!');
-      } catch (err) {
-        if (btnEl) {
-          btnEl.disabled = false;
-          btnEl.textContent = '↩ Undo';
-        }
-        showAdminToast('Gagal memulihkan data: ' + (err.message || 'Kesalahan tidak diketahui'));
-      }
-    }
-
     function formatRupiah(num) {
       return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
     }
@@ -2196,6 +2344,11 @@
       // B. Tutup modal yang sedang terbuka jika menekan tombol Escape
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
+          const manualQrisModal = document.getElementById('manualQrisModal');
+          if (manualQrisModal && !manualQrisModal.classList.contains('hidden')) {
+            closeManualQrisModal();
+            return;
+          }
           closeAvatarCropModal();
           closeProfileModal();
           closeAddProductModal();
@@ -2437,12 +2590,6 @@
         subscribeRealtimeOrders();
         subscribeRealtimeReviews();
         checkAdminNotificationState();
-        cekDanBatalkanQrisKadaluarsa();
-        if (!window.__adminQrisExpiryTimer) {
-          window.__adminQrisExpiryTimer = setInterval(() => {
-            if (currentAdminUser) cekDanBatalkanQrisKadaluarsa();
-          }, 30000);
-        }
       }
     }
 
@@ -3085,8 +3232,8 @@
           <div class="flex items-center gap-3">
             <div class="w-12 h-12 rounded-xl overflow-hidden shrink-0 ${isLogoThumb ? 'bg-[#fbf6ea] p-1' : 'bg-stone-100'} border border-stone-200 flex items-center justify-center">
               ${hasImg
-          ? `<img src="${safeImgUrl}" alt="${safeNameHtml}" class="w-full h-full ${isLogoThumb ? 'object-contain' : 'object-cover'} ${!statusMeta.isAvail ? 'grayscale-[60%]' : ''}" onerror="this.parentElement.innerHTML='<span class=\\'text-lg\\'>🧁</span>'">`
-          : '<span class="text-lg">🧁</span>'}
+              ? `<img src="${safeImgUrl}" alt="${safeNameHtml}" class="w-full h-full ${isLogoThumb ? 'object-contain' : 'object-cover'} ${!statusMeta.isAvail ? 'grayscale-[60%]' : ''}" onerror="this.parentElement.innerHTML='<span class=\\'text-lg\\'>🧁</span>'">`
+              : '<span class="text-lg">🧁</span>'}
             </div>
 
             <div class="min-w-0 flex-1">
@@ -3159,9 +3306,9 @@
             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-stone-200/80 text-stone-700">${items.length} menu</span>
           </div>
           ${items.length > 0
-          ? `<div class="space-y-2.5">${items.map(renderAdminProductCard).join('')}</div>`
-          : `<div class="bg-white p-4 rounded-2xl border border-dashed border-stone-200 text-center text-xs text-stone-400">${emptyText}</div>`
-        }
+            ? `<div class="space-y-2.5">${items.map(renderAdminProductCard).join('')}</div>`
+            : `<div class="bg-white p-4 rounded-2xl border border-dashed border-stone-200 text-center text-xs text-stone-400">${emptyText}</div>`
+          }
         </div>
       `;
     }
@@ -3351,7 +3498,6 @@
     async function confirmDeleteProduct() {
       if (!pendingDeleteProduct) return;
       const { id, name } = pendingDeleteProduct;
-      const productSnapshot = (adminProductsCache || []).find(p => String(p.id) === String(id));
       const btn = document.getElementById('btnConfirmDeleteProduct');
       if (btn) {
         btn.disabled = true;
@@ -3370,17 +3516,8 @@
       if (error) {
         showAdminToast('Gagal menghapus menu: ' + error.message);
       } else {
+        showAdminToast(`Menu "${name}" berhasil dihapus`);
         loadAdminProducts();
-        if (productSnapshot) {
-          showAdminUndoToast(`Menu "${name}" dihapus`, {
-            table: 'products',
-            record: { ...productSnapshot },
-            restoreMsg: `Menu "${name}" berhasil dikembalikan`,
-            onRestore: () => loadAdminProducts()
-          });
-        } else {
-          showAdminToast(`Menu "${name}" berhasil dihapus`);
-        }
       }
     }
 
@@ -4040,13 +4177,6 @@
         const status = o.status || 'Menunggu Konfirmasi';
         const isDelivering = status === 'Diproses / Diantar';
         const distLabel = `${item.distanceKm.toFixed(1)} km`;
-        const payMethodLower = String(o.payment_method || '').trim().toLowerCase();
-        const isQrisPay = payMethodLower === 'qris';
-        const isTunaiPay = payMethodLower === 'tunai';
-        const payLabel = isQrisPay ? '📱 QRIS' : (isTunaiPay ? '💵 Tunai (COD)' : `💳 ${escapeHtml((o.payment_method || '-').toUpperCase())}`);
-        const payBadgeClass = isQrisPay
-          ? 'bg-brand-50 text-brand-800 border border-brand-200'
-          : (isTunaiPay ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-stone-100 text-stone-700 border border-stone-200');
 
         return `
           <div class="p-3 rounded-2xl border ${isNotified ? 'border-emerald-200 bg-emerald-50/40' : 'border-stone-200 bg-white'} shadow-2xs flex items-start justify-between gap-3 transition">
@@ -4062,10 +4192,7 @@
               </p>
               <div class="flex items-center gap-1.5 flex-wrap pt-0.5">
                 <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold ${isDelivering ? 'bg-sky-100 text-sky-800' : 'bg-amber-100 text-amber-800'}">
-                  ${isDelivering ? '🛵 Diproses / Diantar' : '⏳ Menunggu Konfirmasi'}
-                </span>
-                <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold ${payBadgeClass}">
-                  ${payLabel}
+                  ${isDelivering ? '📦 Diproses / Diantar' : '⏳ Menunggu Konfirmasi'}
                 </span>
                 ${isNotified ? `
                   <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-100 text-emerald-800">
@@ -4079,9 +4206,9 @@
               ${waPhone ? `
                 <button type="button" onclick="sendBatchOrderWa('${safeIdAttr}')"
                   class="px-3 py-2 rounded-xl font-bold text-[11px] transition active:scale-95 whitespace-nowrap ${isNotified
-              ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300'
-              : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs'
-            }">
+                    ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300'
+                    : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs'
+                  }">
                   ${isNotified ? '✅ Kirim Ulang' : '💬 Kirim WA'}
                 </button>
               ` : `
@@ -4197,18 +4324,10 @@
         const isCancelled = currentStatus === 'Dibatalkan';
         const isDelivery = o.order_method === 'delivery';
         const loc = isDelivery ? parseDeliveryInfo(o.delivery_address) : null;
+        const isManual = isManualOrder(o);
         const safeIdAttr = escapeAttr(String(o.id));
         const safeProofUrl = sanitizeUrl(o.payment_proof_url);
         const { displayPhone, waUrl: waCustomerUrl } = getCustomerContactInfo(o);
-        const payMethodLower = String(o.payment_method || '').trim().toLowerCase();
-        const isQrisPay = payMethodLower === 'qris';
-        const isTunaiPay = payMethodLower === 'tunai';
-        const paymentMethodText = isQrisPay
-          ? '📱 Metode: QRIS'
-          : (isTunaiPay ? '💵 Metode: Tunai (COD)' : `💳 Metode: ${escapeHtml((o.payment_method || '-').toUpperCase())}`);
-        const paymentBadgeClass = isQrisPay
-          ? 'bg-brand-50 text-brand-800 border-brand-200'
-          : (isTunaiPay ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-stone-100 text-stone-700 border-stone-200');
 
         const selectColorClass = isDone
           ? 'bg-emerald-100 text-emerald-800 border-emerald-300 hover:bg-emerald-200/70'
@@ -4223,7 +4342,7 @@
           : isCancelled
             ? '❌ Dibatalkan'
             : isProcessing
-              ? '🛵 Diproses / Diantar'
+              ? '📦 Diproses / Diantar'
               : '⏳ Menunggu Konfirmasi';
 
         return `
@@ -4232,6 +4351,7 @@
            <div class="min-w-0 flex-1">
              <div class="flex items-center gap-1.5 flex-wrap">
                <span class="font-mono font-extrabold text-[11px] text-brand-600">${escapeHtml(o.order_number)}</span>
+               ${isManual ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-extrabold bg-violet-100 text-violet-800 border border-violet-200">Order Manual</span>` : ''}
                <span class="text-[10px] text-stone-400">• ${formatAdminDateTime(o.created_at)}</span>
              </div>
              <h4 class="font-extrabold text-stone-900 text-sm mt-0.5 truncate">${escapeHtml(o.customer_name)}</h4>
@@ -4264,12 +4384,7 @@
             : `🛵 Antar: <strong class="text-stone-700">${escapeHtml(loc.cleanAddress)}</strong>${loc.metaInfo ? ` <span class="text-brand-600 font-bold">(${escapeHtml(loc.metaInfo)})</span>` : ''}`
           }
            </span>
-           <div class="flex items-center gap-1.5 flex-wrap">
-             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${paymentBadgeClass}">
-               ${paymentMethodText}
-             </span>
-             <span class="font-extrabold text-stone-900">${formatRupiah(o.total_price)}</span>
-           </div>
+           <span class="font-extrabold text-stone-900 uppercase">${escapeHtml(o.payment_method)} • ${formatRupiah(o.total_price)}</span>
          </div>
 
          <div class="pt-1.5 border-t border-stone-100 flex items-center justify-end gap-2 flex-wrap">
@@ -4383,9 +4498,9 @@
       adminOrdersCache = data;
       updateOrderStats();
 
-      const activeCount = data.filter(o => o.status !== 'Selesai' && o.status !== 'Dibatalkan').length;
-      if (activeCount > 0) {
-        badge.textContent = activeCount;
+      const pendingCount = data.filter(o => o.status === 'Menunggu Konfirmasi').length;
+      if (pendingCount > 0) {
+        badge.textContent = pendingCount;
         badge.classList.remove('hidden');
       } else {
         badge.classList.add('hidden');
@@ -4918,7 +5033,7 @@
         value: 'Diproses / Diantar',
         label: 'Diproses / Diantar',
         desc: 'Pesanan sedang disiapkan atau diantar',
-        icon: '🛵',
+        icon: '📦',
         iconBg: 'bg-sky-100 text-sky-700',
         activeClass: 'border-sky-400 bg-sky-50/90 ring-2 ring-sky-200/80',
         badgeClass: 'bg-sky-200/80 text-sky-900'
@@ -5098,15 +5213,13 @@
 
     async function confirmDeleteOrder() {
       if (!pendingDeleteOrderId) return;
-      const deletingId = pendingDeleteOrderId;
-      const orderSnapshot = (adminOrdersCache || []).find(o => String(o.id) === String(deletingId));
       const btn = document.getElementById('btnConfirmDeleteOrder');
       if (btn) {
         btn.disabled = true;
         btn.textContent = 'Menghapus...';
       }
 
-      const { error } = await sbClient.from('orders').delete().eq('id', deletingId);
+      const { error } = await sbClient.from('orders').delete().eq('id', pendingDeleteOrderId);
 
       if (btn) {
         btn.disabled = false;
@@ -5118,22 +5231,8 @@
       if (error) {
         showAdminToast('Gagal menghapus pesanan: ' + error.message);
       } else {
-        chartCompletedOrdersCache = null;
+        showAdminToast('Data pesanan berhasil dihapus');
         loadAdminOrders();
-        if (orderSnapshot) {
-          const labelOrder = orderSnapshot.order_number || orderSnapshot.customer_name || 'Pesanan';
-          showAdminUndoToast(`Pesanan ${labelOrder} dihapus`, {
-            table: 'orders',
-            record: { ...orderSnapshot },
-            restoreMsg: `Pesanan ${labelOrder} berhasil dikembalikan`,
-            onRestore: () => {
-              chartCompletedOrdersCache = null;
-              return loadAdminOrders();
-            }
-          });
-        } else {
-          showAdminToast('Data pesanan berhasil dihapus');
-        }
       }
     }
 
@@ -5562,8 +5661,6 @@
 
     async function confirmDeleteReview() {
       if (!pendingDeleteReviewId) return;
-      const deletingId = pendingDeleteReviewId;
-      const reviewSnapshot = (adminReviewsCache || []).find(r => String(r.id) === String(deletingId));
       const btn = document.getElementById('btnConfirmDeleteReview');
       if (btn) {
         btn.disabled = true;
@@ -5573,7 +5670,7 @@
       const { error } = await sbClient
         .from('product_reviews')
         .delete()
-        .eq('id', deletingId);
+        .eq('id', pendingDeleteReviewId);
 
       if (btn) {
         btn.disabled = false;
@@ -5585,17 +5682,8 @@
       if (error) {
         showAdminToast('Gagal menghapus ulasan: ' + error.message);
       } else {
+        showAdminToast('Ulasan berhasil dihapus');
         loadAdminReviews();
-        if (reviewSnapshot) {
-          showAdminUndoToast('Ulasan pelanggan dihapus', {
-            table: 'product_reviews',
-            record: { ...reviewSnapshot },
-            restoreMsg: 'Ulasan pelanggan berhasil dikembalikan',
-            onRestore: () => loadAdminReviews()
-          });
-        } else {
-          showAdminToast('Ulasan berhasil dihapus');
-        }
       }
     }
 
@@ -6600,9 +6688,9 @@
         adminMarkersGroup.addLayer(storePin);
         adminMarkersGroup.addLayer(custPin);
 
-        adminPreviewMap.invalidateSize();
-        adminPreviewMap.fitBounds(adminMarkersGroup.getBounds(), { padding: [35, 35], maxZoom: 16 });
-      }, 150);
+      adminPreviewMap.invalidateSize();
+      adminPreviewMap.fitBounds(adminMarkersGroup.getBounds(), { padding: [35, 35], maxZoom: 16 });
+    }, 150);
     }
 
     function closeAdminMapModal() {
@@ -7092,7 +7180,477 @@
     }
 
     // --- 14. Input Pesanan Manual (+ Order Manual) ---
+    const STATIC_QRIS_PAYLOAD = "TEMPEL_STRING_QRIS_GOPAY_MERCHANT_DISINI";
+    let cachedDecodedStaticQris = '';
+    const ADMIN_DELIVERY_CONFIG = {
+      maxDistanceKm: 20,
+      roadFactor: 1.25,
+      tiers: [
+        { ltKm: 8, fee: 0 },
+        { ltKm: 12, fee: 4000 },
+        { ltKm: 16, fee: 6000 },
+        { maxKm: 20, fee: 8000 }
+      ]
+    };
     let manualOrderQuantities = {};
+    let manualOrderSearchQuery = '';
+    let manualOrderCategoryFilter = 'all';
+    let pendingManualQrisDraft = null;
+    let manualOrderProofFile = null;
+    let manualOrderDeliveryCoords = null;
+    let manualOrderDeliveryDistanceKm = null;
+    let manualOrderMapsLookupSeq = 0;
+
+    function extractCoordsFromMapsInput(rawText) {
+      const text = String(rawText || '').trim();
+      if (!text) return null;
+
+      let decoded = text;
+      try {
+        decoded = decodeURIComponent(text);
+      } catch (_) { }
+
+      const patterns = [
+        /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/,
+        /[?&](?:q|query|ll|destination|daddr)=(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/,
+        /\/search\/(-?\d+(?:\.\d+)?)\s*,\s*\+?(-?\d+(?:\.\d+)?)/,
+        /@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/,
+        /^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/
+      ];
+
+      for (const re of patterns) {
+        const match = decoded.match(re) || text.match(re);
+        if (!match) continue;
+        const lat = parseFloat(match[1]);
+        const lng = parseFloat(match[2]);
+        if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+          return {
+            lat: Number(lat.toFixed(6)),
+            lng: Number(lng.toFixed(6))
+          };
+        }
+      }
+      return null;
+    }
+
+    function getDeliveryFeeForDistanceKm(distanceKm) {
+      const tiers = ADMIN_DELIVERY_CONFIG.tiers;
+      const matched = tiers.find(t =>
+        typeof t.ltKm === 'number' ? distanceKm < t.ltKm : distanceKm <= t.maxKm
+      ) || tiers[tiers.length - 1];
+      return {
+        fee: matched.fee,
+        isOutOfRange: distanceKm > ADMIN_DELIVERY_CONFIG.maxDistanceKm
+      };
+    }
+
+    function applyManualDeliveryDistanceAndFee(distanceKm, isEstimate) {
+      manualOrderDeliveryDistanceKm = distanceKm;
+      const { fee, isOutOfRange } = getDeliveryFeeForDistanceKm(distanceKm);
+
+      const feeInput = document.getElementById('manualOrderDeliveryFee');
+      if (feeInput) {
+        feeInput.value = String(fee);
+      }
+      recalcManualOrderTotal();
+
+      const resultEl = document.getElementById('manualOrderMapsResult');
+      if (!resultEl) return;
+
+      resultEl.classList.remove('hidden');
+      const feeText = fee === 0 ? 'Gratis (Rp 0)' : formatRupiah(fee);
+      if (isOutOfRange) {
+        resultEl.className = 'mt-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-rose-50 border border-rose-200 text-rose-700';
+        resultEl.textContent = `⚠️ Jarak ${distanceKm} km (> ${ADMIN_DELIVERY_CONFIG.maxDistanceKm} km) • Ongkir diset ${feeText}, silakan sesuaikan manual jika perlu.`;
+      } else {
+        resultEl.className = 'mt-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-50 border border-emerald-200 text-emerald-800';
+        resultEl.textContent = `📍 Jarak: ${distanceKm} km • Ongkir otomatis: ${feeText}${isEstimate ? ' (menghitung rute...)' : ''}`;
+      }
+    }
+
+    function extractShortMapsUrl(rawText) {
+      const text = String(rawText || '').trim();
+      if (!text) return null;
+      const match = text.match(/(?:https?:\/\/)?(?:maps\.app\.goo\.gl|goo\.gl\/maps)\/[^\s]+/i);
+      if (!match) return null;
+      const url = match[0];
+      return /^https?:\/\//i.test(url) ? url : `https://${url}`;
+    }
+
+    async function expandShortMapsUrlViaSupabase(inputUrl) {
+      if (typeof sbClient === 'undefined' || !sbClient || !sbClient.functions) {
+        return null;
+      }
+      try {
+        const { data, error } = await sbClient.functions.invoke('hyper-responder', {
+          body: { url: inputUrl }
+        });
+        if (error || !data || data.success !== true) return null;
+        const lat = Number(data.lat);
+        const lng = Number(data.lng);
+        if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+          return {
+            lat: Number(lat.toFixed(6)),
+            lng: Number(lng.toFixed(6))
+          };
+        }
+      } catch (err) {
+        console.warn('Gagal memanggil hyper-responder:', err);
+      }
+      return null;
+    }
+
+    async function applyManualOrderCoords(coords, seq) {
+      manualOrderDeliveryCoords = coords;
+      const straightKm = calculateHaversineDistanceKm(STORE_COORDS.lat, STORE_COORDS.lng, coords.lat, coords.lng);
+      const fallbackKm = Math.round(straightKm * ADMIN_DELIVERY_CONFIG.roadFactor * 10) / 10;
+      applyManualDeliveryDistanceAndFee(fallbackKm, true);
+
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 3500);
+        const url = `https://router.project-osrm.org/route/v1/driving/${STORE_COORDS.lng},${STORE_COORDS.lat};${coords.lng},${coords.lat}?overview=false`;
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timeoutId);
+
+        if (seq !== manualOrderMapsLookupSeq) return;
+        if (res.ok) {
+          const data = await res.json();
+          const meters = data?.routes?.[0]?.distance;
+          if (typeof meters === 'number' && meters > 0) {
+            const roadKm = Math.round((meters / 1000) * 10) / 10;
+            applyManualDeliveryDistanceAndFee(roadKm, false);
+            return;
+          }
+        }
+      } catch (_) {
+        // Tetap gunakan estimasi Haversine jika OSRM sibuk/offline
+      }
+
+      if (seq === manualOrderMapsLookupSeq) {
+        applyManualDeliveryDistanceAndFee(fallbackKm, false);
+      }
+    }
+
+    async function onManualOrderMapsLinkInput(rawVal) {
+      const seq = ++manualOrderMapsLookupSeq;
+      const text = String(rawVal || '').trim();
+      const resultEl = document.getElementById('manualOrderMapsResult');
+
+      if (!text) {
+        manualOrderDeliveryCoords = null;
+        manualOrderDeliveryDistanceKm = null;
+        if (resultEl) {
+          resultEl.textContent = '';
+          resultEl.classList.add('hidden');
+        }
+        return;
+      }
+
+      const directCoords = extractCoordsFromMapsInput(text);
+      if (directCoords) {
+        await applyManualOrderCoords(directCoords, seq);
+        return;
+      }
+
+      const shortUrl = extractShortMapsUrl(text);
+      if (shortUrl) {
+        manualOrderDeliveryCoords = null;
+        manualOrderDeliveryDistanceKm = null;
+        if (resultEl) {
+          resultEl.classList.remove('hidden');
+          resultEl.className = 'mt-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-sky-50 border border-sky-200 text-sky-700';
+          resultEl.innerHTML = `<span class="inline-flex items-center gap-1.5"><span class="inline-block w-3 h-3 border-2 border-sky-600 border-t-transparent rounded-full animate-spin shrink-0"></span><span>Mengekstrak koordinat...</span></span>`;
+        }
+
+        const expandedCoords = await expandShortMapsUrlViaSupabase(shortUrl);
+        if (seq !== manualOrderMapsLookupSeq) return;
+
+        if (expandedCoords) {
+          await applyManualOrderCoords(expandedCoords, seq);
+        } else if (resultEl) {
+          resultEl.classList.remove('hidden');
+          resultEl.className = 'mt-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-amber-50 border border-amber-200 text-amber-800';
+          resultEl.textContent = 'Koordinat tidak ditemukan dari link pendek ini. Jarak & ongkir bisa diisi manual di bawah.';
+        }
+        return;
+      }
+
+      manualOrderDeliveryCoords = null;
+      manualOrderDeliveryDistanceKm = null;
+      if (resultEl) {
+        resultEl.classList.remove('hidden');
+        resultEl.className = 'mt-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-stone-100 border border-stone-200 text-stone-600';
+        resultEl.textContent = 'Koordinat belum terdeteksi dari link ini. Jarak & ongkir bisa diisi manual di bawah.';
+      }
+    }
+
+    const MANUAL_PROOF_UI = {
+      order: {
+        dropzoneId: 'manualOrderProofDropzone',
+        previewBoxId: 'manualOrderProofPreviewBox',
+        previewImgId: 'manualOrderProofPreviewImg',
+        errId: 'manualOrderProofError',
+        cameraInputId: 'manualOrderProofCameraInput',
+        galleryInputId: 'manualOrderProofGalleryInput'
+      },
+      qris: {
+        dropzoneId: 'manualQrisProofDropzone',
+        previewBoxId: 'manualQrisProofPreviewBox',
+        previewImgId: 'manualQrisProofPreviewImg',
+        errId: 'manualQrisProofError',
+        cameraInputId: 'manualQrisProofCameraInput',
+        galleryInputId: 'manualQrisProofGalleryInput'
+      }
+    };
+
+    function setManualProofError(scope, msg) {
+      const cfg = MANUAL_PROOF_UI[scope];
+      const errEl = cfg ? document.getElementById(cfg.errId) : null;
+      if (!errEl) return;
+      if (msg) {
+        errEl.textContent = msg;
+        errEl.classList.remove('hidden');
+      } else {
+        errEl.textContent = '';
+        errEl.classList.add('hidden');
+      }
+    }
+
+    function clearManualProof(scope = 'all') {
+      manualOrderProofFile = null;
+      const scopes = scope === 'all' ? Object.keys(MANUAL_PROOF_UI) : [scope];
+      scopes.forEach(key => {
+        const cfg = MANUAL_PROOF_UI[key];
+        if (!cfg) return;
+        const camInput = document.getElementById(cfg.cameraInputId);
+        const galInput = document.getElementById(cfg.galleryInputId);
+        const previewBox = document.getElementById(cfg.previewBoxId);
+        const previewImg = document.getElementById(cfg.previewImgId);
+        const dropzone = document.getElementById(cfg.dropzoneId);
+
+        if (camInput) camInput.value = '';
+        if (galInput) galInput.value = '';
+        if (previewImg) previewImg.src = '';
+        if (previewBox) previewBox.classList.add('hidden');
+        if (dropzone) dropzone.classList.remove('hidden');
+        setManualProofError(key, '');
+      });
+    }
+
+    function handleManualProofChange(event, scope) {
+      const cfg = MANUAL_PROOF_UI[scope];
+      if (!cfg) return;
+
+      const file = event?.target?.files?.[0];
+      setManualProofError(scope, '');
+
+      if (!file) {
+        clearManualProof(scope);
+        return;
+      }
+
+      if (!file.type || !file.type.startsWith('image/')) {
+        if (event?.target) event.target.value = '';
+        clearManualProof(scope);
+        setManualProofError(scope, 'File harus berupa gambar (JPG, PNG, atau WebP).');
+        return;
+      }
+
+      if (file.size > 8 * 1024 * 1024) {
+        if (event?.target) event.target.value = '';
+        clearManualProof(scope);
+        setManualProofError(scope, 'Ukuran gambar maksimal 8 MB.');
+        return;
+      }
+
+      // Bersihkan preview di scope lain agar hanya 1 bukti aktif yang terkirim
+      const otherScope = scope === 'order' ? 'qris' : 'order';
+      clearManualProof(otherScope);
+
+      manualOrderProofFile = file;
+      const previewBox = document.getElementById(cfg.previewBoxId);
+      const previewImg = document.getElementById(cfg.previewImgId);
+      const dropzone = document.getElementById(cfg.dropzoneId);
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        if (previewImg) previewImg.src = e.target.result;
+        if (previewBox) previewBox.classList.remove('hidden');
+        if (dropzone) dropzone.classList.add('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function compressManualProofImage(file, maxWidth = 900, quality = 0.78) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxWidth) {
+              h = Math.round((h * maxWidth) / w);
+              w = maxWidth;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            canvas.toBlob((blob) => resolve(blob || file), 'image/jpeg', quality);
+          };
+          img.onerror = () => resolve(file);
+          img.src = e.target.result;
+        };
+        reader.onerror = () => resolve(file);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function uploadManualProofToSupabase(file, orderNumber) {
+      if (!sbClient || !file) return null;
+      const compressedBlob = await compressManualProofImage(file);
+      const filePath = `${orderNumber}-${Date.now()}.jpg`;
+
+      const { error } = await sbClient.storage
+        .from('payment-proofs')
+        .upload(filePath, compressedBlob, {
+          contentType: 'image/jpeg',
+          upsert: false
+        });
+
+      if (error) {
+        throw new Error('Gagal mengunggah bukti bayar: ' + error.message);
+      }
+
+      const { data } = sbClient.storage.from('payment-proofs').getPublicUrl(filePath);
+      return data?.publicUrl || null;
+    }
+
+    function calculateCrc16Ccitt(input) {
+      let crc = 0xFFFF;
+      for (let i = 0; i < input.length; i++) {
+        crc ^= input.charCodeAt(i) << 8;
+        for (let j = 0; j < 8; j++) {
+          if ((crc & 0x8000) !== 0) {
+            crc = ((crc << 1) ^ 0x1021) & 0xFFFF;
+          } else {
+            crc = (crc << 1) & 0xFFFF;
+          }
+        }
+      }
+      return crc.toString(16).toUpperCase().padStart(4, '0');
+    }
+
+    function generateDynamicQris(staticPayload, amount) {
+      const raw = String(staticPayload || '').trim();
+      const numericAmount = Math.round(Number(amount || 0));
+      if (!raw || raw === 'TEMPEL_STRING_QRIS_GOPAY_MERCHANT_DISINI' || numericAmount <= 0) {
+        return '';
+      }
+
+      // 1. Ubah penanda tipe statis (010211) menjadi dinamis (010212)
+      let payload = raw.replace('010211', '010212');
+
+      // 2. Hapus 4 karakter checksum CRC16 lama di bagian paling akhir (setelah tag 6304)
+      const crcTagIndex = payload.lastIndexOf('6304');
+      if (crcTagIndex === -1) return '';
+      payload = payload.slice(0, crcTagIndex + 4);
+
+      // 3. Buat tag nominal transaksi (Tag 54) & sisipkan tepat sebelum "5802ID"
+      if (!payload.includes('5802ID')) return '';
+      const amountStr = String(numericAmount);
+      const amountTag = '54' + String(amountStr.length).padStart(2, '0') + amountStr;
+      payload = payload.replace('5802ID', amountTag + '5802ID');
+
+      // 4. Hitung ulang checksum CRC16-CCITT (0x1021, init 0xFFFF) & tempel setelah "6304"
+      const newCrc = calculateCrc16Ccitt(payload);
+      return payload + newCrc;
+    }
+
+    async function resolveStaticQrisPayload() {
+      const configured = String(STATIC_QRIS_PAYLOAD || '').trim();
+      if (configured && configured !== 'TEMPEL_STRING_QRIS_GOPAY_MERCHANT_DISINI') {
+        return configured;
+      }
+      if (cachedDecodedStaticQris) {
+        return cachedDecodedStaticQris;
+      }
+
+      try {
+        const img = new Image();
+        img.src = 'img/QRIS.webp';
+        await new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = reject;
+        });
+
+        let decoded = '';
+        if ('BarcodeDetector' in window) {
+          try {
+            const detector = new BarcodeDetector({ formats: ['qr_code'] });
+            const barcodes = await detector.detect(img);
+            if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+              decoded = String(barcodes[0].rawValue).trim();
+            }
+          } catch (_) { }
+        }
+
+        if (!decoded && typeof jsQR === 'function') {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.naturalWidth || img.width;
+          canvas.height = img.naturalHeight || img.height;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          if (ctx && canvas.width > 0 && canvas.height > 0) {
+            ctx.drawImage(img, 0, 0);
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const code = jsQR(imgData.data, canvas.width, canvas.height, { inversionAttempts: 'attemptBoth' });
+            if (code && code.data) {
+              decoded = String(code.data).trim();
+            }
+          }
+        }
+
+        if (decoded && decoded.includes('5802ID') && decoded.includes('6304')) {
+          cachedDecodedStaticQris = decoded;
+          return decoded;
+        }
+      } catch (err) {
+        console.warn('Gagal membaca QRIS statis dari img/QRIS.webp:', err);
+      }
+      return '';
+    }
+
+    function renderQrCodeToElement(containerEl, qrString, size) {
+      if (!containerEl || !qrString || typeof QRCode === 'undefined') return false;
+      containerEl.innerHTML = '';
+      new QRCode(containerEl, {
+        text: qrString,
+        width: size,
+        height: size,
+        colorDark: '#1c1917',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+      const renderedNode = containerEl.querySelector('img, canvas');
+      if (renderedNode) {
+        renderedNode.classList.add('mx-auto', 'rounded-lg', 'max-w-full', 'h-auto');
+      }
+      return true;
+    }
+
+    function isManualOrder(order) {
+      if (!order) return false;
+      const orderNumber = String(order.order_number || '').trim();
+      if (/^MB-\d{8}-M\d+/i.test(orderNumber)) return true;
+      const pickupTime = String(order.pickup_time || '').trim();
+      if (/^Langsung di tempat/i.test(pickupTime)) return true;
+      const deliveryAddr = String(order.delivery_address || '');
+      if (/\[Jarak:\s*-\s*\|/i.test(deliveryAddr)) return true;
+      return false;
+    }
 
     function generateAdminOrderNumber() {
       const now = new Date();
@@ -7100,7 +7658,7 @@
       const m = String(now.getMonth() + 1).padStart(2, '0');
       const d = String(now.getDate()).padStart(2, '0');
       const rand = Math.floor(1000 + Math.random() * 9000);
-      return `MB-${y}${m}${d}-${rand}`;
+      return `MB-${y}${m}${d}-M${rand}`;
     }
 
     function getManualOrderAvailableProducts() {
@@ -7111,26 +7669,110 @@
       });
     }
 
+    function setManualOrderSearch(val) {
+      manualOrderSearchQuery = String(val || '').trim().toLowerCase();
+      renderManualOrderProductList();
+    }
+
+    function setManualOrderCategory(cat) {
+      manualOrderCategoryFilter = cat || 'all';
+      document.querySelectorAll('.manual-cat-btn').forEach(btn => {
+        const isActive = btn.getAttribute('data-manual-cat') === manualOrderCategoryFilter;
+        btn.className = isActive
+          ? 'manual-cat-btn px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-brand-500 text-white shadow-2xs transition'
+          : 'manual-cat-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-white border border-stone-200 text-stone-600 hover:bg-stone-100 transition';
+      });
+      renderManualOrderProductList();
+    }
+
+    function resetManualOrderCart() {
+      manualOrderQuantities = {};
+      renderManualOrderProductList();
+      recalcManualOrderTotal();
+    }
+
+    function onManualOrderPaymentChange(payment) {
+      const isQris = payment === 'qris';
+      const qrisWrap = document.getElementById('manualOrderQrisOptions');
+      if (qrisWrap) qrisWrap.classList.toggle('hidden', !isQris);
+      if (!isQris) {
+        clearManualProof('all');
+      }
+      onManualOrderQrisActionChange();
+    }
+
+    function onManualOrderQrisActionChange() {
+      const payment = document.querySelector('input[name="manualOrderPayment"]:checked')?.value || 'tunai';
+      const qrisAction = document.querySelector('input[name="manualOrderQrisAction"]:checked')?.value || 'show_qris';
+      const directProofWrap = document.getElementById('manualOrderDirectProofSection');
+      const showDirectProof = payment === 'qris' && qrisAction === 'direct_recap';
+      if (directProofWrap) {
+        directProofWrap.classList.toggle('hidden', !showDirectProof);
+      }
+      if (!showDirectProof) {
+        clearManualProof('order');
+      }
+      updateManualOrderActionUI();
+    }
+
+    function updateManualOrderActionUI() {
+      const btn = document.getElementById('btnSubmitManualOrder');
+      if (!btn || btn.disabled) return;
+
+      const payment = document.querySelector('input[name="manualOrderPayment"]:checked')?.value || 'tunai';
+      if (payment === 'qris') {
+        const qrisAction = document.querySelector('input[name="manualOrderQrisAction"]:checked')?.value || 'show_qris';
+        if (qrisAction === 'direct_recap') {
+          btn.textContent = 'Masukkan ke Rekap Pesanan';
+          btn.className = 'flex-[2] py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-sm active:scale-95 transition';
+        } else {
+          btn.textContent = 'Tampilkan QRIS';
+          btn.className = 'flex-[2] py-2.5 px-4 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-extrabold text-xs shadow-sm active:scale-95 transition';
+        }
+      } else {
+        btn.textContent = 'Simpan Pesanan';
+        btn.className = 'flex-[2] py-2.5 px-4 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-extrabold text-xs shadow-sm active:scale-95 transition';
+      }
+    }
+
     async function openManualOrderModal() {
       const modal = document.getElementById('manualOrderModal');
       if (!modal) return;
 
+      closeManualQrisModal();
+      clearManualProof('all');
       manualOrderQuantities = {};
+      manualOrderSearchQuery = '';
 
+      const searchInput = document.getElementById('manualOrderSearchInput');
       const nameInput = document.getElementById('manualOrderCustomerName');
       const phoneInput = document.getElementById('manualOrderPhone');
       const addrInput = document.getElementById('manualOrderAddress');
+      const mapsInput = document.getElementById('manualOrderMapsLink');
+      const mapsResultEl = document.getElementById('manualOrderMapsResult');
       const feeInput = document.getElementById('manualOrderDeliveryFee');
       const errEl = document.getElementById('manualOrderError');
 
+      manualOrderDeliveryCoords = null;
+      manualOrderDeliveryDistanceKm = null;
+      manualOrderMapsLookupSeq++;
+
+      if (searchInput) searchInput.value = '';
       if (nameInput) nameInput.value = 'Pelanggan Offline';
       if (phoneInput) phoneInput.value = '';
       if (addrInput) addrInput.value = '';
+      if (mapsInput) mapsInput.value = '';
+      if (mapsResultEl) {
+        mapsResultEl.textContent = '';
+        mapsResultEl.classList.add('hidden');
+      }
       if (feeInput) feeInput.value = '0';
       if (errEl) {
         errEl.textContent = '';
         errEl.classList.add('hidden');
       }
+
+      setManualOrderCategory('all');
 
       const pickupRadio = document.querySelector('input[name="manualOrderMethod"][value="pickup"]');
       if (pickupRadio) pickupRadio.checked = true;
@@ -7138,6 +7780,11 @@
 
       const tunaiRadio = document.querySelector('input[name="manualOrderPayment"][value="tunai"]');
       if (tunaiRadio) tunaiRadio.checked = true;
+
+      const showQrisRadio = document.querySelector('input[name="manualOrderQrisAction"][value="show_qris"]');
+      if (showQrisRadio) showQrisRadio.checked = true;
+
+      onManualOrderPaymentChange('tunai');
 
       const doneRadio = document.querySelector('input[name="manualOrderStatus"][value="Selesai"]');
       if (doneRadio) doneRadio.checked = true;
@@ -7147,7 +7794,7 @@
 
       const listEl = document.getElementById('manualOrderProductList');
       if (listEl && (!adminProductsCache || adminProductsCache.length === 0)) {
-        listEl.innerHTML = '<div class="text-center py-6 text-stone-400">Memuat daftar menu...</div>';
+        listEl.innerHTML = '<div class="col-span-full text-center py-6 text-xs text-stone-400">Memuat daftar menu...</div>';
       }
 
       if (typeof sbClient !== 'undefined' && sbClient) {
@@ -7159,12 +7806,18 @@
     }
 
     function closeManualOrderModal() {
+      closeManualQrisModal();
+      clearManualProof('all');
       const modal = document.getElementById('manualOrderModal');
       if (modal) {
         modal.classList.add('hidden');
         modal.classList.remove('flex');
       }
       manualOrderQuantities = {};
+      pendingManualQrisDraft = null;
+      manualOrderDeliveryCoords = null;
+      manualOrderDeliveryDistanceKm = null;
+      manualOrderMapsLookupSeq++;
     }
 
     function onManualOrderMethodChange(method) {
@@ -7188,48 +7841,73 @@
       const availableProducts = getManualOrderAvailableProducts();
       if (availableProducts.length === 0) {
         container.innerHTML = `
-          <div class="p-4 rounded-2xl bg-stone-50 border border-dashed border-stone-200 text-center text-xs text-stone-500">
+          <div class="col-span-full p-4 rounded-2xl bg-stone-50 border border-dashed border-stone-200 text-center text-xs text-stone-500">
             Semua menu sedang habis (stok 0). Tambahkan stok di tab <strong>Stok &amp; Menu</strong> terlebih dahulu.
           </div>
         `;
         return;
       }
 
-      container.innerHTML = availableProducts.map(p => {
+      const filteredProducts = availableProducts.filter(p => {
+        const cat = normalizeAdminProductCategory(p.category);
+        const matchesCat = manualOrderCategoryFilter === 'all' || cat === manualOrderCategoryFilter;
+        const matchesSearch = !manualOrderSearchQuery || String(p.name || '').toLowerCase().includes(manualOrderSearchQuery);
+        return matchesCat && matchesSearch;
+      });
+
+      if (filteredProducts.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full p-4 rounded-2xl bg-white border border-dashed border-stone-200 text-center text-xs text-stone-500">
+            Tidak ada menu yang cocok dengan pencarian atau kategori ini.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filteredProducts.map(p => {
         const pid = String(p.id);
         const stock = getParsedProductStock(p);
         const price = Number(p.price || 0);
         const qty = Math.min(stock, Math.max(0, Number(manualOrderQuantities[pid] || 0)));
         manualOrderQuantities[pid] = qty;
         const safeIdAttr = escapeAttr(pid);
+        const safeNameHtml = escapeHtml(p.name);
         const catLabel = normalizeAdminProductCategory(p.category) === 'mambo' ? 'Es Mambo' : 'Gabin';
+        const safeImgUrl = sanitizeUrl(p.image_url || 'img/logo.webp');
+        const isLogoThumb = /(^|\/)logo\.webp(\?|$)/i.test(safeImgUrl);
 
         return `
-          <div class="p-2.5 rounded-2xl border ${qty > 0 ? 'border-brand-300 bg-brand-50/40' : 'border-stone-200 bg-white'} flex items-center justify-between gap-2.5 transition">
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="font-extrabold text-xs text-stone-900 truncate">${escapeHtml(p.name)}</span>
-                <span class="px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-stone-100 text-stone-600">${catLabel}</span>
-              </div>
-              <div class="flex items-center gap-2 mt-0.5 text-[11px]">
-                <span class="font-bold text-brand-600">${formatRupiah(price)}</span>
-                <span class="text-stone-300">•</span>
-                <span class="font-semibold text-emerald-700">Stok: ${stock} pcs</span>
-              </div>
+          <div onclick="adjustManualOrderQty('${safeIdAttr}', 1)"
+            class="p-2.5 rounded-2xl border ${qty > 0 ? 'border-brand-400 bg-brand-50/50 ring-1 ring-brand-200/80' : 'border-stone-200 bg-white hover:border-brand-300'} flex items-center gap-2.5 cursor-pointer select-none transition">
+            <div class="w-11 h-11 rounded-xl overflow-hidden shrink-0 ${isLogoThumb ? 'bg-[#fbf6ea] p-1' : 'bg-stone-100'} border border-stone-200/80 flex items-center justify-center">
+              ${safeImgUrl
+                ? `<img src="${safeImgUrl}" alt="${safeNameHtml}" class="w-full h-full ${isLogoThumb ? 'object-contain' : 'object-cover'}" onerror="this.parentElement.innerHTML='<span class=\\'text-base\\'>🧁</span>'">`
+                : '<span class="text-base">🧁</span>'}
             </div>
 
-            <div class="flex items-center gap-1.5 shrink-0">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1">
+                <span class="font-extrabold text-xs text-stone-900 truncate">${safeNameHtml}</span>
+              </div>
+              <div class="flex items-center gap-1.5 mt-0.5 text-[10px]">
+                <span class="px-1.5 py-0.5 rounded bg-stone-100 text-stone-600 font-bold">${catLabel}</span>
+                <span class="font-semibold text-emerald-700">Stok ${stock}</span>
+              </div>
+              <div class="font-extrabold text-xs text-brand-600 mt-0.5">${formatRupiah(price)}</div>
+            </div>
+
+            <div onclick="event.stopPropagation()" class="flex items-center gap-1 shrink-0">
               <button type="button" onclick="adjustManualOrderQty('${safeIdAttr}', -1)"
                 ${qty <= 0 ? 'disabled' : ''}
-                aria-label="Kurangi jumlah ${escapeHtml(p.name)}"
-                class="w-7 h-7 rounded-lg border border-stone-200 bg-white hover:bg-rose-50 hover:text-rose-600 text-stone-700 font-black text-sm flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed active:scale-90 transition">
+                aria-label="Kurangi jumlah ${safeNameHtml}"
+                class="w-7 h-7 rounded-lg border border-stone-200 bg-white hover:bg-rose-50 hover:text-rose-600 text-stone-700 font-black text-sm flex items-center justify-center disabled:opacity-35 disabled:cursor-not-allowed active:scale-90 transition">
                 −
               </button>
-              <span class="w-7 text-center text-xs font-extrabold text-stone-900">${qty}</span>
+              <span class="w-6 text-center text-xs font-extrabold ${qty > 0 ? 'text-brand-700' : 'text-stone-400'}">${qty}</span>
               <button type="button" onclick="adjustManualOrderQty('${safeIdAttr}', 1)"
                 ${qty >= stock ? 'disabled' : ''}
-                aria-label="Tambah jumlah ${escapeHtml(p.name)}"
-                class="w-7 h-7 rounded-lg border border-stone-200 bg-white hover:bg-emerald-50 hover:text-emerald-600 text-stone-700 font-black text-sm flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed active:scale-90 transition">
+                aria-label="Tambah jumlah ${safeNameHtml}"
+                class="w-7 h-7 rounded-lg border border-stone-200 bg-white hover:bg-emerald-50 hover:text-emerald-600 text-stone-700 font-black text-sm flex items-center justify-center disabled:opacity-35 disabled:cursor-not-allowed active:scale-90 transition">
                 +
               </button>
             </div>
@@ -7251,6 +7929,39 @@
       recalcManualOrderTotal();
     }
 
+    function renderManualOrderCartSummary(cartItems) {
+      const container = document.getElementById('manualOrderCartSummary');
+      if (!container) return;
+
+      if (!cartItems || cartItems.length === 0) {
+        container.innerHTML = '<p class="text-[11px] text-stone-400 italic py-1">Ketuk menu di sebelah kiri untuk menambahkan pesanan.</p>';
+        return;
+      }
+
+      container.innerHTML = cartItems.map(item => {
+        const safeIdAttr = escapeAttr(String(item.id));
+        const safeNameHtml = escapeHtml(item.name);
+        return `
+          <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-xl border border-stone-200/80">
+            <div class="min-w-0 flex-1">
+              <p class="font-bold text-[11px] text-stone-800 truncate">${safeNameHtml}</p>
+              <p class="text-[10px] text-stone-500">${item.qty} × ${formatRupiah(item.price)} = <strong class="text-stone-800">${formatRupiah(item.subtotal)}</strong></p>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="adjustManualOrderQty('${safeIdAttr}', -1)"
+                aria-label="Kurangi ${safeNameHtml}"
+                class="w-6 h-6 rounded-lg bg-stone-100 hover:bg-rose-50 hover:text-rose-600 text-stone-700 font-black text-xs flex items-center justify-center transition">−</button>
+              <span class="w-5 text-center text-[11px] font-extrabold text-stone-900">${item.qty}</span>
+              <button type="button" onclick="adjustManualOrderQty('${safeIdAttr}', 1)"
+                ${item.qty >= item.stock ? 'disabled' : ''}
+                aria-label="Tambah ${safeNameHtml}"
+                class="w-6 h-6 rounded-lg bg-stone-100 hover:bg-emerald-50 hover:text-emerald-600 text-stone-700 font-black text-xs flex items-center justify-center disabled:opacity-40 transition">+</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
     function recalcManualOrderTotal() {
       const method = document.querySelector('input[name="manualOrderMethod"]:checked')?.value || 'pickup';
       const isDelivery = method === 'delivery';
@@ -7259,50 +7970,60 @@
 
       let subtotal = 0;
       let totalItems = 0;
+      const cartItems = [];
 
       const availableProducts = getManualOrderAvailableProducts();
       availableProducts.forEach(p => {
-        const qty = Number(manualOrderQuantities[String(p.id)] || 0);
+        const stock = getParsedProductStock(p);
+        const qty = Math.min(stock, Math.max(0, Number(manualOrderQuantities[String(p.id)] || 0)));
         if (qty > 0) {
-          subtotal += Number(p.price || 0) * qty;
+          const price = Number(p.price || 0);
+          const itemSubtotal = price * qty;
+          subtotal += itemSubtotal;
           totalItems += qty;
+          cartItems.push({
+            id: p.id,
+            name: p.name,
+            price,
+            qty,
+            stock,
+            subtotal: itemSubtotal
+          });
         }
       });
 
       const totalPrice = subtotal + deliveryFee;
 
       const badgeEl = document.getElementById('manualOrderSelectedCountBadge');
+      const cartSubtotalEl = document.getElementById('manualOrderCartSubtotalBadge');
       const itemsTextEl = document.getElementById('manualOrderTotalItemsText');
       const priceTextEl = document.getElementById('manualOrderTotalPriceText');
       const ongkirRowEl = document.getElementById('manualOrderOngkirRow');
       const ongkirTextEl = document.getElementById('manualOrderOngkirText');
 
       if (badgeEl) badgeEl.textContent = `${totalItems} pcs dipilih`;
-      if (itemsTextEl) itemsTextEl.textContent = `${totalItems} pcs`;
+      if (cartSubtotalEl) cartSubtotalEl.textContent = formatRupiah(subtotal);
+      if (itemsTextEl) itemsTextEl.textContent = `(${totalItems} pcs)`;
       if (priceTextEl) priceTextEl.textContent = formatRupiah(totalPrice);
       if (ongkirRowEl && ongkirTextEl) {
         ongkirRowEl.classList.toggle('hidden', !isDelivery);
         ongkirTextEl.textContent = formatRupiah(deliveryFee);
       }
+
+      renderManualOrderCartSummary(cartItems);
     }
 
-    async function submitManualOrder(e) {
-      e.preventDefault();
-      if (typeof sbClient === 'undefined' || !sbClient) {
-        showAdminToast('Koneksi database Supabase belum siap.');
-        return;
-      }
-
+    function showManualOrderError(msg) {
       const errEl = document.getElementById('manualOrderError');
-      const btn = document.getElementById('btnSubmitManualOrder');
-      const showFormErr = (msg) => {
-        if (errEl) {
-          errEl.textContent = msg;
-          errEl.classList.remove('hidden');
-        }
-        showAdminToast(msg);
-      };
+      if (errEl) {
+        errEl.textContent = msg;
+        errEl.classList.remove('hidden');
+      }
+      showAdminToast(msg);
+    }
 
+    function buildManualOrderDraft() {
+      const errEl = document.getElementById('manualOrderError');
       if (errEl) errEl.classList.add('hidden');
 
       const rawName = (document.getElementById('manualOrderCustomerName')?.value || '').trim();
@@ -7311,6 +8032,7 @@
       const customerPhone = rawPhone ? (normalizeIndonesianPhone(rawPhone) || rawPhone) : null;
       const orderMethod = document.querySelector('input[name="manualOrderMethod"]:checked')?.value || 'pickup';
       const paymentMethod = document.querySelector('input[name="manualOrderPayment"]:checked')?.value || 'tunai';
+      const qrisAction = document.querySelector('input[name="manualOrderQrisAction"]:checked')?.value || 'show_qris';
       const initialStatus = document.querySelector('input[name="manualOrderStatus"]:checked')?.value || 'Selesai';
 
       const selectedItems = [];
@@ -7335,8 +8057,8 @@
       }
 
       if (selectedItems.length === 0 || totalItems <= 0) {
-        showFormErr('Pilih minimal 1 menu dengan jumlah beli lebih dari 0.');
-        return;
+        showManualOrderError('Pilih minimal 1 menu dengan jumlah beli lebih dari 0.');
+        return null;
       }
 
       let deliveryAddress = null;
@@ -7346,14 +8068,20 @@
       if (orderMethod === 'delivery') {
         const rawAddress = (document.getElementById('manualOrderAddress')?.value || '').trim();
         if (!rawAddress) {
-          showFormErr('Alamat pengiriman wajib diisi untuk metode Delivery.');
+          showManualOrderError('Alamat pengiriman wajib diisi untuk metode Delivery.');
           document.getElementById('manualOrderAddress')?.focus();
-          return;
+          return null;
         }
         const feeVal = parseInt(document.getElementById('manualOrderDeliveryFee')?.value || '0', 10);
         deliveryFee = !isNaN(feeVal) && feeVal > 0 ? feeVal : 0;
         const safeCleanAddress = rawAddress.replace(/\[/g, '(').replace(/\]/g, ')');
-        deliveryAddress = `${safeCleanAddress} [Jarak: - | Ongkir: ${formatRupiah(deliveryFee)}]`;
+        if (manualOrderDeliveryCoords) {
+          const distLabel = manualOrderDeliveryDistanceKm !== null ? `${manualOrderDeliveryDistanceKm} km` : '-';
+          const routeUrl = `https://www.google.com/maps/dir/?api=1&origin=${STORE_COORDS.lat},${STORE_COORDS.lng}&destination=${manualOrderDeliveryCoords.lat},${manualOrderDeliveryCoords.lng}`;
+          deliveryAddress = `${safeCleanAddress} [Jarak: ${distLabel} | Ongkir: ${formatRupiah(deliveryFee)}] • Rute Maps: ${routeUrl}`;
+        } else {
+          deliveryAddress = `${safeCleanAddress} [Jarak: - | Ongkir: ${formatRupiah(deliveryFee)}]`;
+        }
       } else {
         const now = new Date();
         const hh = String(now.getHours()).padStart(2, '0');
@@ -7362,41 +8090,15 @@
       }
 
       const totalPrice = subtotal + deliveryFee;
-      const orderNumber = generateAdminOrderNumber();
-
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = 'Menyimpan...';
-      }
-
-      try {
-        // 1. Cek stok terbaru sebelum insert untuk mencegah stok minus
-        const productIds = selectedItems.map(i => i.id);
-        const { data: beforeProducts, error: beforeErr } = await sbClient
-          .from('products')
-          .select('id, name, stock')
-          .in('id', productIds);
-
-        if (beforeErr || !Array.isArray(beforeProducts)) {
-          throw new Error(beforeErr?.message || 'Gagal memeriksa stok produk terbaru.');
-        }
-
-        const beforeStockMap = new Map();
-        for (const item of selectedItems) {
-          const prod = beforeProducts.find(p => String(p.id) === String(item.id));
-          if (!prod) {
-            throw new Error(`Produk "${item.name}" tidak ditemukan.`);
-          }
-          const currentStock = getParsedProductStock(prod);
-          if (currentStock < item.qty) {
-            throw new Error(`Stok "${item.name}" tersisa ${currentStock} pcs (tidak cukup untuk ${item.qty} pcs).`);
-          }
-          beforeStockMap.set(String(prod.id), currentStock);
-        }
-
-        // 2. Simpan pesanan ke tabel orders
-        const orderPayload = {
-          order_number: orderNumber,
+      return {
+        paymentMethod,
+        qrisAction,
+        selectedItems,
+        totalItems,
+        totalPrice,
+        customerName,
+        orderPayload: {
+          order_number: generateAdminOrderNumber(),
           customer_name: customerName,
           customer_phone: customerPhone,
           order_method: orderMethod,
@@ -7408,11 +8110,128 @@
           total_items: totalItems,
           total_price: totalPrice,
           status: initialStatus
-        };
+        }
+      };
+    }
 
+    async function verifyManualOrderStock(selectedItems) {
+      const productIds = selectedItems.map(i => i.id);
+      const { data: beforeProducts, error: beforeErr } = await sbClient
+        .from('products')
+        .select('id, name, stock')
+        .in('id', productIds);
+
+      if (beforeErr || !Array.isArray(beforeProducts)) {
+        throw new Error(beforeErr?.message || 'Gagal memeriksa stok produk terbaru.');
+      }
+
+      const beforeStockMap = new Map();
+      for (const item of selectedItems) {
+        const prod = beforeProducts.find(p => String(p.id) === String(item.id));
+        if (!prod) {
+          throw new Error(`Produk "${item.name}" tidak ditemukan.`);
+        }
+        const currentStock = getParsedProductStock(prod);
+        if (currentStock < item.qty) {
+          throw new Error(`Stok "${item.name}" tersisa ${currentStock} pcs (tidak cukup untuk ${item.qty} pcs).`);
+        }
+        beforeStockMap.set(String(prod.id), currentStock);
+      }
+      return { productIds, beforeStockMap };
+    }
+
+    function openManualQrisModal(draft, staticPayload) {
+      const modal = document.getElementById('manualQrisModal');
+      if (!modal || !draft) return;
+
+      pendingManualQrisDraft = draft;
+      clearManualProof('qris');
+
+      const totalEl = document.getElementById('manualQrisTotalAmount');
+      const summaryEl = document.getElementById('manualQrisCustomerSummary');
+      const dynamicBadgeEl = document.getElementById('manualQrisDynamicBadge');
+      const dynamicBadgeTextEl = document.getElementById('manualQrisDynamicBadgeText');
+      const dynamicWrap = document.getElementById('manualQrisDynamicWrap');
+      const imgEl = document.getElementById('manualQrisImg');
+      const fallbackEl = document.getElementById('manualQrisFallback');
+      const staticNoticeEl = document.getElementById('manualQrisStaticNotice');
+
+      if (totalEl) totalEl.textContent = formatRupiah(draft.totalPrice);
+      if (summaryEl) {
+        summaryEl.textContent = `${draft.customerName} • ${draft.totalItems} pcs • ${draft.orderPayload.order_number}`;
+      }
+
+      const dynamicPayload = generateDynamicQris(staticPayload || STATIC_QRIS_PAYLOAD, draft.totalPrice);
+      if (dynamicWrap && dynamicPayload && renderQrCodeToElement(dynamicWrap, dynamicPayload, 232)) {
+        dynamicWrap.classList.remove('hidden');
+        if (dynamicBadgeEl && dynamicBadgeTextEl) {
+          dynamicBadgeTextEl.textContent = `Scan QRIS • Otomatis ${formatRupiah(draft.totalPrice)}`;
+          dynamicBadgeEl.classList.remove('hidden');
+        }
+        if (imgEl) imgEl.classList.add('hidden');
+        if (fallbackEl) fallbackEl.classList.add('hidden');
+        if (staticNoticeEl) staticNoticeEl.classList.add('hidden');
+      } else {
+        if (dynamicWrap) {
+          dynamicWrap.innerHTML = '';
+          dynamicWrap.classList.add('hidden');
+        }
+        if (dynamicBadgeEl) dynamicBadgeEl.classList.add('hidden');
+        if (imgEl && fallbackEl) {
+          imgEl.classList.remove('hidden');
+          fallbackEl.classList.add('hidden');
+        }
+        if (staticNoticeEl) staticNoticeEl.classList.remove('hidden');
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeManualQrisModal() {
+      const modal = document.getElementById('manualQrisModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+      clearManualProof('qris');
+      pendingManualQrisDraft = null;
+    }
+
+    async function confirmManualQrisPayment() {
+      if (!pendingManualQrisDraft) {
+        closeManualQrisModal();
+        return;
+      }
+      const btn = document.getElementById('btnConfirmManualQris');
+      await saveManualOrderToSupabase(pendingManualQrisDraft, btn, '✅ Lunas, Masuk Rekap');
+    }
+
+    async function saveManualOrderToSupabase(draft, actionBtn, restoreLabel) {
+      if (!draft) return;
+
+      if (actionBtn) {
+        actionBtn.disabled = true;
+        actionBtn.textContent = 'Menyimpan...';
+      }
+
+      try {
+        // 1. Cek stok terbaru sebelum insert untuk mencegah stok minus
+        const { productIds, beforeStockMap } = await verifyManualOrderStock(draft.selectedItems);
+
+        // 2. Upload foto bukti bayar jika admin melampirkan dari kamera atau galeri
+        const orderPayloadToInsert = { ...draft.orderPayload };
+        if (orderPayloadToInsert.payment_method === 'qris' && manualOrderProofFile) {
+          if (actionBtn) actionBtn.textContent = 'Mengunggah bukti...';
+          const uploadedProofUrl = await uploadManualProofToSupabase(manualOrderProofFile, orderPayloadToInsert.order_number);
+          orderPayloadToInsert.payment_proof_url = uploadedProofUrl;
+          if (actionBtn) actionBtn.textContent = 'Menyimpan...';
+        }
+
+        // 3. Simpan pesanan ke tabel orders
         const { error: insertErr } = await sbClient
           .from('orders')
-          .insert([orderPayload]);
+          .insert([orderPayloadToInsert]);
 
         if (insertErr) {
           throw new Error(insertErr.message || 'Gagal menyimpan pesanan manual.');
@@ -7425,7 +8244,7 @@
           .in('id', productIds);
 
         if (!afterErr && Array.isArray(afterProducts)) {
-          for (const item of selectedItems) {
+          for (const item of draft.selectedItems) {
             const beforeStock = beforeStockMap.get(String(item.id));
             const afterProd = afterProducts.find(p => String(p.id) === String(item.id));
             if (beforeStock === undefined || !afterProd) continue;
@@ -7448,117 +8267,67 @@
           }
         }
 
+        const savedOrderNumber = draft.orderPayload.order_number;
         chartCompletedOrdersCache = null;
         closeManualOrderModal();
         await Promise.all([loadAdminOrders(), loadAdminProducts()]);
-        showAdminToast(`Pesanan ${orderNumber} berhasil disimpan!`);
+        showAdminToast(`Pesanan ${savedOrderNumber} berhasil masuk ke rekap!`);
       } catch (err) {
-        showFormErr(err.message || 'Terjadi kesalahan saat menyimpan pesanan.');
+        closeManualQrisModal();
+        showManualOrderError(err.message || 'Terjadi kesalahan saat menyimpan pesanan.');
         await loadAdminProducts();
         renderManualOrderProductList();
         recalcManualOrderTotal();
       } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = 'Simpan Pesanan';
+        if (actionBtn) {
+          actionBtn.disabled = false;
+          if (restoreLabel) {
+            actionBtn.textContent = restoreLabel;
+          } else {
+            updateManualOrderActionUI();
+          }
         }
       }
     }
 
-    // --- 15. Auto-Cancel Pesanan QRIS Kadaluarsa (> 15 Menit) ---
-    let isCheckingExpiredQrisAdmin = false;
-    const ADMIN_QRIS_EXPIRY_MS = 15 * 60 * 1000;
-
-    async function cekDanBatalkanQrisKadaluarsa() {
-      if (isCheckingExpiredQrisAdmin || typeof sbClient === 'undefined' || !sbClient) return;
-      isCheckingExpiredQrisAdmin = true;
-
-      try {
-        const { data: candidates, error } = await sbClient
-          .from('orders')
-          .select('id, order_number, items, payment_method, payment_proof_url, status, created_at')
-          .eq('status', 'Menunggu Konfirmasi')
-          .ilike('payment_method', 'qris');
-
-        if (error || !Array.isArray(candidates) || candidates.length === 0) return;
-
-        const nowMs = Date.now();
-        const expiredOrders = candidates.filter(o => {
-          if (!o?.created_at) return false;
-          if (o.payment_proof_url) return false;
-          const createdMs = new Date(o.created_at).getTime();
-          return Number.isFinite(createdMs) && (nowMs - createdMs >= ADMIN_QRIS_EXPIRY_MS);
-        });
-
-        if (expiredOrders.length === 0) return;
-
-        let cancelledCount = 0;
-
-        for (const order of expiredOrders) {
-          const items = parseOrderItems(order.items);
-          const productIds = items.map(i => i?.id).filter(Boolean);
-          const beforeStockMap = new Map();
-
-          if (productIds.length > 0) {
-            const { data: beforeProds } = await sbClient
-              .from('products')
-              .select('id, stock')
-              .in('id', productIds);
-            if (Array.isArray(beforeProds)) {
-              beforeProds.forEach(p => beforeStockMap.set(String(p.id), p.stock));
-            }
-          }
-
-          const { data: updatedRows, error: updErr } = await sbClient
-            .from('orders')
-            .update({ status: 'Dibatalkan' })
-            .eq('id', order.id)
-            .eq('status', 'Menunggu Konfirmasi')
-            .select('id');
-
-          if (updErr || !updatedRows || updatedRows.length === 0) continue;
-          cancelledCount++;
-
-          if (productIds.length > 0) {
-            const { data: afterProds } = await sbClient
-              .from('products')
-              .select('id, stock')
-              .in('id', productIds);
-
-            if (Array.isArray(afterProds)) {
-              for (const item of items) {
-                const qty = parseInt(item?.qty, 10);
-                if (!item?.id || isNaN(qty) || qty <= 0) continue;
-
-                const afterProd = afterProds.find(p => String(p.id) === String(item.id));
-                if (!afterProd) continue;
-
-                const hasStock = afterProd.stock !== null && afterProd.stock !== undefined && afterProd.stock !== '' && !isNaN(Number(afterProd.stock));
-                if (!hasStock) continue;
-
-                const beforeStock = Number(beforeStockMap.get(String(item.id)) ?? afterProd.stock);
-                const afterStock = Number(afterProd.stock);
-                if (afterStock <= beforeStock) {
-                  const nextStock = Math.max(0, afterStock + qty);
-                  await sbClient
-                    .from('products')
-                    .update({ stock: nextStock, is_available: nextStock > 0 })
-                    .eq('id', afterProd.id);
-                }
-              }
-            }
-          }
-        }
-
-        if (cancelledCount > 0) {
-          await Promise.all([loadAdminOrders(), loadAdminProducts()]);
-          showAdminToast(`${cancelledCount} pesanan QRIS kadaluarsa (>15 menit) otomatis dibatalkan`);
-        }
-      } catch (err) {
-        console.warn('Gagal memeriksa QRIS kadaluarsa di admin:', err);
-      } finally {
-        isCheckingExpiredQrisAdmin = false;
+    async function submitManualOrder(e) {
+      e.preventDefault();
+      if (typeof sbClient === 'undefined' || !sbClient) {
+        showAdminToast('Koneksi database Supabase belum siap.');
+        return;
       }
+
+      const draft = buildManualOrderDraft();
+      if (!draft) return;
+
+      const btn = document.getElementById('btnSubmitManualOrder');
+
+      if (draft.paymentMethod === 'qris' && draft.qrisAction === 'show_qris') {
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = 'Menyiapkan QRIS...';
+        }
+        try {
+          const [, staticPayload] = await Promise.all([
+            verifyManualOrderStock(draft.selectedItems),
+            resolveStaticQrisPayload()
+          ]);
+          openManualQrisModal(draft, staticPayload);
+        } catch (err) {
+          showManualOrderError(err.message || 'Gagal memeriksa stok produk.');
+          await loadAdminProducts();
+          renderManualOrderProductList();
+          recalcManualOrderTotal();
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            updateManualOrderActionUI();
+          }
+        }
+        return;
+      }
+
+      await saveManualOrderToSupabase(draft, btn);
     }
   </script>
 </body>
