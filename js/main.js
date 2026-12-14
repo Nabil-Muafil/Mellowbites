@@ -2883,7 +2883,7 @@ function renderConfirmModal(order) {
 
 // 17c. Modal Langkah Pembayaran QRIS (#qrisStepModal) & Floating Bar QRIS Aktif
 const QRIS_CONFIRMED_ORDERS_KEY = 'mellowbites_qris_confirmed_orders';
-const QRIS_EXPIRY_MS = 15 * 60 * 1000;
+const QRIS_EXPIRY_MS = 10 * 60 * 1000;
 let qrisCountdownInterval = null;
 let qrisCountdownDeadlineMs = 0;
 let qrisFloatingInterval = null;
@@ -3057,7 +3057,7 @@ async function handleActiveQrisExpired(orderNumber) {
     pendingQrisOrderMeta = null;
     activeQrisOrderCache = null;
 
-    showToast('Waktu pembayaran QRIS (15 menit) telah habis.', 4500, 'error');
+    showToast('Waktu pembayaran QRIS (10 menit) telah habis.', 4500, 'error');
     if (orderNumber && typeof sbClient !== 'undefined' && sbClient) {
       await cekDanBatalkanQrisKadaluarsa();
     }
@@ -3288,7 +3288,7 @@ async function renderCustomerQrisCode(totalPrice) {
       dynamicBadgeEl.classList.add('inline-flex');
     }
     if (instructionEl) {
-      instructionEl.innerHTML = `Nominal transfer <strong>terisi otomatis (${escapeHtml(formatRupiah(totalPrice))})</strong> saat kode QRIS dipindai.`;
+      instructionEl.innerHTML = `Pastikan nama penerima <strong>EKA SUCI LESTARI, JOMBANG</strong>; nominal transfer <strong>terisi otomatis (${escapeHtml(formatRupiah(totalPrice))})</strong> saat kode QRIS dipindai.`;
     }
     return;
   }
@@ -3297,7 +3297,7 @@ async function renderCustomerQrisCode(totalPrice) {
     imgEl.classList.remove('hidden');
   }
   if (instructionEl) {
-    instructionEl.innerHTML = 'Masukkan nominal transfer <strong>sama persis</strong> dengan total tagihan di atas.';
+    instructionEl.innerHTML = 'Pastikan nama penerima <strong>EKA SUCI LESTARI, JOMBANG</strong> dan masukkan nominal transfer <strong>sama persis</strong> dengan total tagihan di atas.';
   }
 }
 
@@ -3383,7 +3383,7 @@ async function syncActiveQrisBannerFromSupabase() {
     return;
   }
 
-  // Jika draft QRIS lokal sudah kadaluarsa (> 15 menit), bersihkan langsung
+  // Jika draft QRIS lokal sudah kadaluarsa (> 10 menit), bersihkan langsung
   if (active.createdAt && (getQrisDeadlineMs(active.createdAt) - Date.now() <= 0)) {
     await handleActiveQrisExpired(active.orderNumber);
     return;
@@ -4177,33 +4177,134 @@ async function downloadReceiptPng() {
   }
 }
 
+function triggerImageDownloadFromUrl(url, filename, shouldRevokeAfter = false) {
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  if (shouldRevokeAfter) {
+    setTimeout(() => {
+      try { URL.revokeObjectURL(url); } catch (_) { }
+    }, 1500);
+  }
+}
+
+function downloadCanvasAsPng(canvas, filename) {
+  return new Promise((resolve) => {
+    if (typeof canvas.toBlob === 'function') {
+      canvas.toBlob((blob) => {
+        if (blob) {
+          const blobUrl = URL.createObjectURL(blob);
+          triggerImageDownloadFromUrl(blobUrl, filename, true);
+          resolve();
+          return;
+        }
+        triggerImageDownloadFromUrl(canvas.toDataURL('image/png', 1.0), filename, false);
+        resolve();
+      }, 'image/png', 1.0);
+      return;
+    }
+    triggerImageDownloadFromUrl(canvas.toDataURL('image/png', 1.0), filename, false);
+    resolve();
+  });
+}
+
+function buildDynamicQrisDownloadCanvas(qrSource, orderMeta) {
+  const width = 680;
+  const height = 840;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.strokeStyle = '#e7e5e4';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(18, 18, width - 36, height - 36);
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  ctx.fillStyle = '#ea580c';
+  ctx.font = '800 28px "Plus Jakarta Sans", system-ui, -apple-system, sans-serif';
+  ctx.fillText('QRIS MELLOWBITES', width / 2, 72);
+
+  const orderNoText = orderMeta?.orderNumber ? `No. Order: ${orderMeta.orderNumber}` : 'Pembayaran QRIS';
+  ctx.fillStyle = '#78716c';
+  ctx.font = '600 18px "Plus Jakarta Sans", system-ui, -apple-system, sans-serif';
+  ctx.fillText(orderNoText, width / 2, 108);
+
+  const totalAmount = Number(orderMeta?.totalPrice || 0);
+  const badgeText = totalAmount > 0 ? `Otomatis ${formatRupiah(totalAmount)}` : 'Scan untuk membayar';
+  const pillW = 460;
+  const pillH = 52;
+  const pillX = (width - pillW) / 2;
+  const pillY = 136;
+
+  ctx.fillStyle = '#ecfdf5';
+  ctx.strokeStyle = '#a7f3d0';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  if (typeof ctx.roundRect === 'function') {
+    ctx.roundRect(pillX, pillY, pillW, pillH, 16);
+  } else {
+    ctx.rect(pillX, pillY, pillW, pillH);
+  }
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#047857';
+  ctx.font = '800 22px "Plus Jakarta Sans", system-ui, -apple-system, sans-serif';
+  ctx.fillText(badgeText, width / 2, pillY + pillH / 2);
+
+  const qrSize = 440;
+  const qrX = (width - qrSize) / 2;
+  const qrY = 216;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(qrX - 12, qrY - 12, qrSize + 24, qrSize + 24);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(qrSource, qrX, qrY, qrSize, qrSize);
+  ctx.imageSmoothingEnabled = true;
+
+  ctx.strokeStyle = '#f5f5f4';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(64, 690);
+  ctx.lineTo(width - 64, 690);
+  ctx.stroke();
+
+  ctx.fillStyle = '#78716c';
+  ctx.font = '700 15px "Plus Jakarta Sans", system-ui, -apple-system, sans-serif';
+  ctx.fillText('NAMA PENERIMA / MERCHANT QRIS', width / 2, 722);
+
+  ctx.fillStyle = '#1c1917';
+  ctx.font = '800 24px "Plus Jakarta Sans", system-ui, -apple-system, sans-serif';
+  ctx.fillText('EKA SUCI LESTARI, JOMBANG', width / 2, 758);
+
+  ctx.fillStyle = '#57534e';
+  ctx.font = '600 17px monospace';
+  ctx.fillText('NMID: ID1026570077358', width / 2, 792);
+
+  return canvas;
+}
+
 // Unduh Gambar QRIS Mellowbites (Dinamis / Statis)
 async function downloadQrisImage() {
   const btn = document.getElementById('btnDownloadQris');
+  const dynamicWrap = document.getElementById('qrisDynamicWrap');
+  const dynamicLoadingEl = document.getElementById('qrisDynamicLoading');
   const imgEl = document.getElementById('qrisImgElement');
   const orderSuffix = pendingQrisOrderMeta?.orderNumber ? `-${pendingQrisOrderMeta.orderNumber}` : '';
   const downloadFileName = `QRIS-Mellowbites${orderSuffix}.png`;
 
-  if (imgEl && !imgEl.classList.contains('hidden') && imgEl.naturalWidth > 0) {
-    try {
-      const resp = await fetch(imgEl.src);
-      const blob = await resp.blob();
-      const blobUrl = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = blobUrl;
-      link.download = downloadFileName;
-      link.click();
-      URL.revokeObjectURL(blobUrl);
-      showToast('Gambar QRIS berhasil diunduh!');
-      return;
-    } catch (_) { }
-  }
-
-  const qrisArea = document.getElementById('qrisDownloadArea');
-  if (!qrisArea) return;
-
-  if (typeof html2canvas === 'undefined') {
-    showToast('Sedang menyiapkan gambar, coba lagi dalam sekejap...');
+  if (dynamicLoadingEl && !dynamicLoadingEl.classList.contains('hidden')) {
+    showToast('Sedang menyiapkan QRIS, coba sesaat lagi...');
     return;
   }
 
@@ -4214,18 +4315,48 @@ async function downloadQrisImage() {
   }
 
   try {
-    const canvas = await html2canvas(qrisArea, {
-      scale: 3,
-      backgroundColor: '#ffffff',
-      useCORS: true,
-      logging: false
-    });
+    if (dynamicWrap && !dynamicWrap.classList.contains('hidden')) {
+      const qrCanvas = dynamicWrap.querySelector('canvas');
+      const qrImg = dynamicWrap.querySelector('img');
+      const qrSource = (qrCanvas && qrCanvas.width > 0)
+        ? qrCanvas
+        : (qrImg && qrImg.complete && qrImg.naturalWidth > 0 ? qrImg : null);
 
-    const link = document.createElement('a');
-    link.download = downloadFileName;
-    link.href = canvas.toDataURL('image/png', 1.0);
-    link.click();
-    showToast('Gambar QRIS berhasil diunduh!');
+      if (qrSource) {
+        const exportCanvas = buildDynamicQrisDownloadCanvas(qrSource, pendingQrisOrderMeta);
+        if (exportCanvas) {
+          await downloadCanvasAsPng(exportCanvas, downloadFileName);
+          showToast('Gambar QRIS berhasil diunduh!');
+          return;
+        }
+      }
+    }
+
+    if (imgEl && !imgEl.classList.contains('hidden') && imgEl.naturalWidth > 0) {
+      try {
+        const staticCanvas = document.createElement('canvas');
+        staticCanvas.width = imgEl.naturalWidth;
+        staticCanvas.height = imgEl.naturalHeight;
+        const sCtx = staticCanvas.getContext('2d');
+        if (sCtx) {
+          sCtx.fillStyle = '#ffffff';
+          sCtx.fillRect(0, 0, staticCanvas.width, staticCanvas.height);
+          sCtx.drawImage(imgEl, 0, 0);
+          await downloadCanvasAsPng(staticCanvas, downloadFileName);
+          showToast('Gambar QRIS berhasil diunduh!');
+          return;
+        }
+      } catch (_) { }
+
+      const resp = await fetch(imgEl.src);
+      const blob = await resp.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      triggerImageDownloadFromUrl(blobUrl, downloadFileName, true);
+      showToast('Gambar QRIS berhasil diunduh!');
+      return;
+    }
+
+    showToast('Gambar QRIS belum tersedia untuk diunduh');
   } catch (err) {
     console.error('Gagal download QRIS:', err);
     showToast('Gagal mengunduh gambar QRIS');
@@ -6058,7 +6189,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-// 29. Auto-Cancel Pesanan QRIS Kadaluarsa (> 15 Menit) & Kembalikan Stok
+// 29. Auto-Cancel Pesanan QRIS Kadaluarsa (> 10 Menit) & Kembalikan Stok
 let isCheckingExpiredQrisMain = false;
 
 async function cekDanBatalkanQrisKadaluarsa() {

@@ -790,7 +790,7 @@
         <p class="text-[11px] sm:text-xs font-bold text-stone-800 leading-tight">
           Menunggu pembayaran QRIS (<span id="qrisFloatingOrderId"
             class="font-mono font-extrabold text-brand-700">#MB-...</span>) • Sisa <span id="qrisFloatingTimer"
-            class="font-mono font-black text-rose-600 tabular-nums">15:00</span>
+            class="font-mono font-black text-rose-600 tabular-nums">10:00</span>
         </p>
       </div>
       <button type="button" onclick="reopenActiveQrisModal()"
@@ -1409,11 +1409,11 @@
         <div id="qrisCountdownBanner"
           class="p-3 rounded-2xl bg-rose-50/90 border border-rose-200 flex items-center justify-between gap-2.5">
           <p class="text-[11px] font-bold text-rose-800 leading-snug">
-            Selesaikan pembayaran dalam 15 menit sebelum pesanan otomatis dibatalkan
+            Selesaikan pembayaran dalam 10 menit sebelum pesanan otomatis dibatalkan
           </p>
           <span id="qrisCountdownTimer"
             class="px-2.5 py-1 rounded-xl bg-rose-600 text-white font-mono font-black text-xs tracking-wider shrink-0 shadow-2xs">
-            15:00
+            10:00
           </span>
         </div>
 
@@ -1432,7 +1432,7 @@
             <li class="flex items-start gap-2">
               <span
                 class="w-4 h-4 rounded-full bg-brand-500 text-white text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">2</span>
-              <span id="qrisStepInstructionAmount">Nominal transfer <strong>terisi otomatis</strong> saat kode QRIS dipindai.</span>
+              <span id="qrisStepInstructionAmount">Pastikan nama penerima <strong>EKA SUCI LESTARI, JOMBANG</strong>; nominal transfer <strong>terisi otomatis</strong> saat kode QRIS dipindai.</span>
             </li>
             <li class="flex items-start gap-2">
               <span
@@ -1462,7 +1462,13 @@
             <div id="qrisSvgFallback"
               class="hidden w-full aspect-square bg-gradient-to-tr from-stone-100 to-amber-50 rounded-xl flex flex-col items-center justify-center p-3 text-center border border-dashed border-stone-300">
               <p class="text-xs font-bold text-stone-700">QRIS Mellowbites</p>
+              <p class="text-[11px] font-extrabold text-stone-800 mt-1">EKA SUCI LESTARI, JOMBANG</p>
               <p class="text-[10px] text-stone-400">NMID: ID1026570077358</p>
+            </div>
+            <div class="pt-2 border-t border-stone-100 text-center space-y-0.5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-stone-400">Nama Penerima / Merchant QRIS</p>
+              <p class="text-xs font-extrabold text-stone-900">EKA SUCI LESTARI, JOMBANG</p>
+              <p class="text-[10px] text-stone-500 font-mono">NMID: ID1026570077358</p>
             </div>
           </div>
 
