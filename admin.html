@@ -646,6 +646,10 @@
               class="px-3 py-1.5 rounded-xl bg-stone-100 text-stone-600 hover:bg-stone-200 transition whitespace-nowrap">
               ⏳ Menunggu Konfirmasi
             </button>
+            <button type="button" id="filterOrderPartial" onclick="setAdminOrderFilter('Habis Sebagian')"
+              class="px-3 py-1.5 rounded-xl bg-stone-100 text-stone-600 hover:bg-stone-200 transition whitespace-nowrap">
+              ⚠️ Habis Sebagian
+            </button>
             <button type="button" id="filterOrderProcessing" onclick="setAdminOrderFilter('Diproses / Diantar')"
               class="px-3 py-1.5 rounded-xl bg-stone-100 text-stone-600 hover:bg-stone-200 transition whitespace-nowrap">
               📦 Diproses / Diantar
@@ -2194,6 +2198,64 @@
   <!-- FLOATING UNDO NOTIFICATION CARD (10 DETIK) -->
   <div id="adminUndoNotifCard" style="z-index: 9999;"
     class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-sm bg-stone-900 text-white px-4 py-3 rounded-2xl shadow-2xl border border-stone-700/80 transition-all duration-200">
+  </div>
+
+  <!-- MODAL UBAH MENU YANG HABIS (STATUS HABIS SEBAGIAN) -->
+  <div id="replacePartialMenuModal" role="dialog" aria-modal="true" style="z-index: 9996;"
+    class="hidden fixed inset-0 bg-black/60 flex items-center justify-center p-4">
+    <div class="absolute inset-0" onclick="closeReplacePartialMenuModal()"></div>
+    <div class="relative z-10 w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold text-stone-900">Ubah Menu yang Habis</h3>
+          <p id="replacePartialMenuSub" class="text-[11px] text-stone-500 mt-0.5">Pilih menu pengganti yang ready sesuai request customer.</p>
+        </div>
+        <button type="button" onclick="closeReplacePartialMenuModal()" aria-label="Tutup"
+          class="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 text-xs font-bold flex items-center justify-center shrink-0">
+          ✕
+        </button>
+      </div>
+      <div id="replacePartialMenuBody" class="space-y-3 max-h-72 overflow-y-auto pr-1"></div>
+      <div class="flex items-center gap-2 pt-1">
+        <button type="button" onclick="closeReplacePartialMenuModal()"
+          class="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs active:scale-95 transition">
+          Batal
+        </button>
+        <button type="button" id="btnSaveReplacedPartialMenu" onclick="saveReplacedPartialMenu()"
+          class="flex-1 py-2.5 px-4 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-extrabold text-xs shadow-sm active:scale-95 transition">
+          Simpan Perubahan Menu
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CHECKLIST STOK READY (STATUS HABIS SEBAGIAN) -->
+  <div id="partialStockModal" role="dialog" aria-modal="true" style="z-index: 9995;"
+    class="hidden fixed inset-0 bg-black/60 flex items-center justify-center p-4">
+    <div class="absolute inset-0" onclick="closePartialStockModal()"></div>
+    <div class="relative z-10 w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold text-stone-900">Checklist Stok Ready</h3>
+          <p id="partialStockOrderSub" class="text-[11px] text-stone-500 mt-0.5">Centang varian pesanan yang stoknya masih ada.</p>
+        </div>
+        <button type="button" onclick="closePartialStockModal()" aria-label="Tutup"
+          class="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 text-xs font-bold flex items-center justify-center shrink-0">
+          ✕
+        </button>
+      </div>
+      <div id="partialStockChecklistBody" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+      <div class="flex items-center gap-2 pt-1">
+        <button type="button" onclick="closePartialStockModal()"
+          class="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs active:scale-95 transition">
+          Batal
+        </button>
+        <button type="button" onclick="confirmPartialStockSelection()"
+          class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-sm active:scale-95 transition">
+          Konfirmasi
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- FLOATING NOTIFICATION BUBBLE CONTAINER (ORDER & REVIEW ALERTS) -->
@@ -3886,9 +3948,10 @@
     function getOrderStatusSortPriority(status) {
       const normalized = status || 'Menunggu Konfirmasi';
       if (normalized === 'Menunggu Konfirmasi' || normalized === 'Pending') return 1;
-      if (normalized === 'Diproses / Diantar') return 2;
-      if (normalized === 'Selesai') return 3;
-      if (normalized === 'Dibatalkan') return 4;
+      if (normalized === 'Habis Sebagian') return 2;
+      if (normalized === 'Diproses / Diantar') return 3;
+      if (normalized === 'Selesai') return 4;
+      if (normalized === 'Dibatalkan') return 5;
       return 5;
     }
 
@@ -3980,6 +4043,7 @@
       const mapBtn = {
         'all': document.getElementById('filterOrderAll'),
         'Menunggu Konfirmasi': document.getElementById('filterOrderPending'),
+        'Habis Sebagian': document.getElementById('filterOrderPartial'),
         'Diproses / Diantar': document.getElementById('filterOrderProcessing'),
         'Selesai': document.getElementById('filterOrderDone'),
         'Dibatalkan': document.getElementById('filterOrderCancelled')
@@ -4098,13 +4162,60 @@
           ? items.map((item, idx) => `${idx + 1}. ${item.name || 'Varian'} (${Number(item.qty || 0)} pcs)`).join('\n')
           : '-';
         const waTotalPcs = Number(order?.total_items || items.reduce((sum, item) => sum + Number(item.qty || 0), 0));
-        const waGreeting = [
-          `Halo Kak ${order?.customer_name || ''}, perkenalkan kami dari *Mellowbites*.`,
-          `Kami ingin mengonfirmasi pesanan Kakak dengan kode order *${order?.order_number || '-'}*.\n`,
-          `*Rincian Pesanan:*`,
-          waItemsLines,
-          `*Total:* ${waTotalPcs} pcs`
-        ].join('\n');
+        const statusNorm = String(order?.status || '').trim().toLowerCase();
+        const isCancelled = statusNorm === 'dibatalkan';
+        const isPartialOut = statusNorm === 'habis sebagian';
+        let waGreeting = '';
+
+        if (isCancelled) {
+          waGreeting = [
+            `Halo Kak ${order?.customer_name || ''}, perkenalkan kami dari *Mellowbites*.`,
+            `Mohon maaf sekali ya Kak, terkait pesanan dengan kode order *${order?.order_number || '-'}*, stok varian yang Kakak pilih saat ini sedang tidak tersedia / habis.\n`,
+            `*Rincian Pesanan:*`,
+            waItemsLines,
+            `*Total:* ${waTotalPcs} pcs\n`,
+            `Apakah Kakak berkenan untuk *mengganti ke varian menu lain* yang masih tersedia? Jika bersedia, silakan balas chat ini agar segera kami bantu proses ya Kak. Terima kasih banyak atas pengertiannya \u{1F64F}`
+          ].join('\n');
+        } else if (isPartialOut) {
+          const partialSel = getPartialStockSelection(order?.id);
+          if (partialSel && Array.isArray(partialSel.readyIndices)) {
+            const readySet = new Set(partialSel.readyIndices.map(Number));
+            const readyItems = items.filter((_, idx) => readySet.has(idx));
+            const soldOutItems = items.filter((_, idx) => !readySet.has(idx));
+            const readyLines = readyItems.length > 0
+              ? readyItems.map((item, idx) => `${idx + 1}. \u{2705} ${item.name || 'Varian'} (${Number(item.qty || 0)} pcs)`).join('\n')
+              : '- (Belum ada yang dipilih)';
+            const soldOutLines = soldOutItems.length > 0
+              ? soldOutItems.map((item, idx) => `${idx + 1}. \u{274C} ${item.name || 'Varian'} (${Number(item.qty || 0)} pcs)`).join('\n')
+              : '- (Tidak ada)';
+            waGreeting = [
+              `Halo Kak ${order?.customer_name || ''}, perkenalkan kami dari *Mellowbites*.`,
+              `Mohon maaf sekali ya Kak, terkait pesanan dengan kode order *${order?.order_number || '-'}*, ada *sebagian varian yang stoknya sedang habis*.\n`,
+              `*Varian yang masih tersedia (Ready):*`,
+              readyLines,
+              `\n*Varian yang sedang habis:*`,
+              soldOutLines,
+              `\nApakah Kakak berkenan untuk *mengganti varian yang habis dengan menu lain* yang tersedia? Silakan balas chat ini ya Kak. Terima kasih \u{1F64F}`
+            ].join('\n');
+          } else {
+            waGreeting = [
+              `Halo Kak ${order?.customer_name || ''}, perkenalkan kami dari *Mellowbites*.`,
+              `Mohon maaf sekali ya Kak, terkait pesanan dengan kode order *${order?.order_number || '-'}*, ada *sebagian varian yang stoknya sedang tidak tersedia / habis*.\n`,
+              `*Rincian Pesanan:*`,
+              waItemsLines,
+              `*Total:* ${waTotalPcs} pcs\n`,
+              `Apakah Kakak berkenan untuk *mengganti varian yang habis ke menu lain* yang tersedia? Silakan balas chat ini agar segera kami bantu proses ya Kak. Terima kasih \u{1F64F}`
+            ].join('\n');
+          }
+        } else {
+          waGreeting = [
+            `Halo Kak ${order?.customer_name || ''}, perkenalkan kami dari *Mellowbites*.`,
+            `Kami ingin mengonfirmasi pesanan Kakak dengan kode order *${order?.order_number || '-'}*.\n`,
+            `*Rincian Pesanan:*`,
+            waItemsLines,
+            `*Total:* ${waTotalPcs} pcs`
+          ].join('\n');
+        }
         waRawUrl = `https://api.whatsapp.com/send?phone=${waPhone}&text=${encodeURIComponent(waGreeting)}`;
         waUrl = sanitizeUrl(waRawUrl);
       }
@@ -4402,6 +4513,7 @@
         const isDone = currentStatus === 'Selesai';
         const isProcessing = currentStatus === 'Diproses / Diantar';
         const isCancelled = currentStatus === 'Dibatalkan';
+        const isPartialOut = currentStatus === 'Habis Sebagian';
         const isDelivery = o.order_method === 'delivery';
         const loc = isDelivery ? parseDeliveryInfo(o.delivery_address) : null;
         const isManual = isManualOrder(o);
@@ -4413,17 +4525,30 @@
           ? 'bg-emerald-100 text-emerald-800 border-emerald-300 hover:bg-emerald-200/70'
           : isCancelled
             ? 'bg-rose-100 text-rose-800 border-rose-300 hover:bg-rose-200/70'
-            : isProcessing
-              ? 'bg-sky-100 text-sky-800 border-sky-300 hover:bg-sky-200/70'
-              : 'bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-200/70';
+            : isPartialOut
+              ? 'bg-orange-100 text-orange-800 border-orange-300 hover:bg-orange-200/70'
+              : isProcessing
+                ? 'bg-sky-100 text-sky-800 border-sky-300 hover:bg-sky-200/70'
+                : 'bg-amber-100 text-amber-800 border-amber-300 hover:bg-amber-200/70';
 
         const statusBadgeLabel = isDone
           ? '✅ Selesai'
           : isCancelled
             ? '❌ Dibatalkan'
-            : isProcessing
-              ? '📦 Diproses / Diantar'
-              : '⏳ Menunggu Konfirmasi';
+            : isPartialOut
+              ? '⚠️ Habis Sebagian'
+              : isProcessing
+                ? '📦 Diproses / Diantar'
+                : '⏳ Menunggu Konfirmasi';
+
+        const partialSel = isPartialOut ? getPartialStockSelection(o.id) : null;
+        const partialReadySet = new Set(Array.isArray(partialSel?.readyIndices) ? partialSel.readyIndices.map(Number) : []);
+        const partialItemsHtml = isPartialOut
+          ? items.map((i, idx) => {
+              const isReady = partialReadySet.has(idx);
+              return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold ${isReady ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700 line-through'}">${isReady ? '✓' : '✕'} ${escapeHtml(i.name)} (${Number(i.qty || 0)}x)</span>`;
+            }).join(' ')
+          : '';
 
         return `
        <div class="bg-white p-3.5 rounded-2xl border border-stone-200 shadow-2xs space-y-2 text-xs">
@@ -4453,9 +4578,18 @@
            </button>
          </div>
 
-         <p class="text-[11px] text-stone-700 bg-stone-50 p-2 rounded-xl border border-stone-100">
-           ${itemsText}
-         </p>
+         ${isPartialOut ? `
+           <div role="button" tabindex="0" onclick="openPartialStockModal('${safeIdAttr}')"
+             class="text-[11px] text-stone-700 bg-stone-50 hover:bg-orange-50/70 p-2.5 rounded-xl border border-orange-300 cursor-pointer transition space-y-1.5"
+             title="Klik untuk checklist varian yang stoknya masih ready">
+             <div class="flex flex-wrap gap-1">${partialItemsHtml || itemsText}</div>
+             <p class="text-[10px] font-bold text-orange-700">👆 Klik kolom ini untuk checklist varian yang masih ready ✓</p>
+           </div>
+         ` : `
+           <p class="text-[11px] text-stone-700 bg-stone-50 p-2 rounded-xl border border-stone-100">
+             ${itemsText}
+           </p>
+         `}
 
          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-500">
            <span>
@@ -4468,6 +4602,13 @@
          </div>
 
          <div class="pt-1.5 border-t border-stone-100 flex items-center justify-end gap-2 flex-wrap">
+           ${isPartialOut ? `
+             <button type="button" onclick="openReplacePartialMenuModal('${safeIdAttr}')"
+               class="px-3 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 font-bold text-[11px] transition flex items-center gap-1"
+               title="Ubah menu yang habis dengan menu yang ready sesuai request customer">
+               ✏️ Ubah Menu
+             </button>
+           ` : ''}
            ${waCustomerUrl ? `
              <a href="${waCustomerUrl}" target="_blank" rel="noopener noreferrer"
                class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-[11px] transition flex items-center gap-1"
@@ -4578,7 +4719,7 @@
       adminOrdersCache = data;
       updateOrderStats();
 
-      const pendingCount = data.filter(o => o.status === 'Menunggu Konfirmasi').length;
+      const pendingCount = data.filter(o => o.status === 'Menunggu Konfirmasi' || o.status === 'Habis Sebagian').length;
       if (pendingCount > 0) {
         badge.textContent = pendingCount;
         badge.classList.remove('hidden');
@@ -5099,6 +5240,269 @@
       }
     }
 
+    const PARTIAL_STOCK_STORAGE_KEY = 'mellowbites_admin_partial_stock';
+    let activePartialStockOrderId = null;
+    let activePartialReadySet = new Set();
+
+    function getPartialStockMap() {
+      try {
+        const raw = localStorage.getItem(PARTIAL_STOCK_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function getPartialStockSelection(orderId) {
+      if (!orderId) return null;
+      const map = getPartialStockMap();
+      return map[String(orderId)] || null;
+    }
+
+    function savePartialStockSelection(orderId, readyIndices) {
+      try {
+        const map = getPartialStockMap();
+        map[String(orderId)] = { readyIndices, updatedAt: Date.now() };
+        localStorage.setItem(PARTIAL_STOCK_STORAGE_KEY, JSON.stringify(map));
+      } catch (_) { }
+    }
+
+    function renderPartialStockChecklist(items) {
+      const bodyEl = document.getElementById('partialStockChecklistBody');
+      if (!bodyEl) return;
+
+      bodyEl.innerHTML = items.map((item, idx) => {
+        const isReady = activePartialReadySet.has(idx);
+        return `
+          <button type="button" onclick="togglePartialStockItem(${idx})"
+            class="w-full flex items-center justify-between gap-2.5 p-2.5 rounded-xl border text-left transition ${isReady
+              ? 'border-emerald-200 bg-emerald-50/40 hover:bg-emerald-50'
+              : 'border-rose-200 bg-rose-50/50 hover:bg-rose-50'
+            }">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-6 h-6 rounded-lg font-extrabold text-xs flex items-center justify-center shrink-0 ${isReady
+                ? 'bg-emerald-600 text-white'
+                : 'bg-rose-600 text-white'
+              }">
+                ${isReady ? '✓' : '✕'}
+              </span>
+              <span class="text-xs font-bold truncate ${isReady ? 'text-stone-800' : 'text-rose-700 line-through'}">
+                ${escapeHtml(item.name || 'Varian')}
+              </span>
+            </div>
+            <span class="text-[11px] font-mono font-bold shrink-0 ${isReady ? 'text-emerald-700' : 'text-rose-600'}">
+              ${isReady ? 'Ready' : 'Habis'} • ${Number(item.qty || 0)} pcs
+            </span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function togglePartialStockItem(idx) {
+      if (!activePartialStockOrderId) return;
+      const order = (adminOrdersCache || []).find(o => String(o.id) === String(activePartialStockOrderId));
+      if (!order) return;
+      if (activePartialReadySet.has(idx)) {
+        activePartialReadySet.delete(idx);
+      } else {
+        activePartialReadySet.add(idx);
+      }
+      renderPartialStockChecklist(parseOrderItems(order.items));
+    }
+
+    function openPartialStockModal(orderId) {
+      const order = (adminOrdersCache || []).find(o => String(o.id) === String(orderId));
+      if (!order) {
+        showAdminToast('Data pesanan tidak ditemukan');
+        return;
+      }
+      activePartialStockOrderId = String(order.id);
+      const modal = document.getElementById('partialStockModal');
+      const subEl = document.getElementById('partialStockOrderSub');
+      if (!modal) return;
+
+      if (subEl) {
+        subEl.textContent = `Order ${order.order_number || ''} (${order.customer_name || ''}) — klik item untuk ubah ✓ Ready / ✕ Habis.`;
+      }
+
+      const items = parseOrderItems(order.items);
+      const existing = getPartialStockSelection(order.id);
+      activePartialReadySet = existing && Array.isArray(existing.readyIndices)
+        ? new Set(existing.readyIndices.map(Number))
+        : new Set();
+
+      renderPartialStockChecklist(items);
+      modal.classList.remove('hidden');
+    }
+
+    function closePartialStockModal() {
+      activePartialStockOrderId = null;
+      const modal = document.getElementById('partialStockModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function confirmPartialStockSelection() {
+      if (!activePartialStockOrderId) return;
+      const order = (adminOrdersCache || []).find(o => String(o.id) === String(activePartialStockOrderId));
+      const items = order ? parseOrderItems(order.items) : [];
+      const readyIndices = Array.from(activePartialReadySet).sort((a, b) => a - b);
+      savePartialStockSelection(activePartialStockOrderId, readyIndices);
+      closePartialStockModal();
+
+      if (order && order.status === 'Habis Sebagian' && items.length > 0 && readyIndices.length === items.length) {
+        await updateOrderStatus(order.id, 'Diproses / Diantar');
+        showAdminToast('Semua varian ready ✓ Status otomatis diubah ke Diproses / Diantar');
+        return;
+      }
+
+      renderFilteredAdminOrders();
+      showAdminToast('Checklist stok ready disimpan untuk pesan WA');
+    }
+
+    let activeReplacePartialOrderId = null;
+
+    function openReplacePartialMenuModal(orderId) {
+      const order = (adminOrdersCache || []).find(o => String(o.id) === String(orderId));
+      if (!order) {
+        showAdminToast('Data pesanan tidak ditemukan');
+        return;
+      }
+      activeReplacePartialOrderId = String(order.id);
+      const modal = document.getElementById('replacePartialMenuModal');
+      const subEl = document.getElementById('replacePartialMenuSub');
+      const bodyEl = document.getElementById('replacePartialMenuBody');
+      if (!modal || !bodyEl) return;
+
+      if (subEl) {
+        subEl.textContent = `Order ${order.order_number || ''} (${order.customer_name || ''}) — pilih menu pengganti yang ready.`;
+      }
+
+      const items = parseOrderItems(order.items);
+      const partialSel = getPartialStockSelection(order.id);
+      const readySet = partialSel && Array.isArray(partialSel.readyIndices)
+        ? new Set(partialSel.readyIndices.map(Number))
+        : null;
+
+      // Tampilkan item yang ditandai Habis (✕); jika belum ada yang ditandai, tampilkan semua item
+      const targetIndices = readySet
+        ? items.map((_, idx) => idx).filter(idx => !readySet.has(idx))
+        : items.map((_, idx) => idx);
+
+      const effectiveIndices = targetIndices.length > 0 ? targetIndices : items.map((_, idx) => idx);
+
+      const readyProducts = (adminProductsCache || []).filter(
+        p => p && p.is_available !== false && Number(p.stock ?? 0) > 0
+      );
+
+      const optionsHtml = readyProducts.map(p =>
+        `<option value="${escapeAttr(String(p.id))}">${escapeHtml(p.name)} (${formatRupiah(p.price)} • Stok ${Number(p.stock || 0)})</option>`
+      ).join('');
+
+      bodyEl.innerHTML = effectiveIndices.map(idx => {
+        const item = items[idx];
+        const isMarkedHabis = readySet ? !readySet.has(idx) : false;
+        return `
+          <div class="p-3 rounded-2xl border ${isMarkedHabis ? 'border-rose-200 bg-rose-50/40' : 'border-stone-200 bg-stone-50/60'} space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold ${isMarkedHabis ? 'text-rose-700' : 'text-stone-800'}">
+                ${isMarkedHabis ? '✕ ' : ''}${escapeHtml(item.name || 'Varian')} (${Number(item.qty || 0)} pcs)
+              </span>
+              <span class="text-[11px] font-mono text-stone-500">${formatRupiah(item.price || 0)}/pcs</span>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-stone-500 mb-1">Ganti dengan menu ready:</label>
+              <select data-item-index="${idx}"
+                class="replace-partial-select w-full px-3 py-2 rounded-xl border border-stone-200 bg-white text-xs font-semibold text-stone-800 focus:outline-none focus:ring-2 focus:ring-brand-300">
+                <option value="">-- Tidak diubah (${escapeHtml(item.name || 'Varian')}) --</option>
+                ${optionsHtml}
+              </select>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeReplacePartialMenuModal() {
+      activeReplacePartialOrderId = null;
+      const modal = document.getElementById('replacePartialMenuModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function saveReplacedPartialMenu() {
+      if (!activeReplacePartialOrderId || !sbClient) return;
+      const order = (adminOrdersCache || []).find(o => String(o.id) === String(activeReplacePartialOrderId));
+      if (!order) return;
+
+      const selects = Array.from(document.querySelectorAll('#replacePartialMenuBody .replace-partial-select'));
+      const oldItems = parseOrderItems(order.items);
+      const newItems = oldItems.map(it => ({ ...it }));
+      let hasChange = false;
+
+      selects.forEach(sel => {
+        const idx = Number(sel.getAttribute('data-item-index'));
+        const newProdId = sel.value;
+        if (!newProdId || !Number.isInteger(idx) || !newItems[idx]) return;
+        const prod = (adminProductsCache || []).find(p => String(p.id) === String(newProdId));
+        if (!prod) return;
+        hasChange = true;
+        newItems[idx] = {
+          ...newItems[idx],
+          id: prod.id,
+          name: prod.name,
+          price: Number(prod.price || 0),
+          qty: Number(newItems[idx].qty || 1)
+        };
+      });
+
+      if (!hasChange) {
+        closeReplacePartialMenuModal();
+        showAdminToast('Tidak ada menu yang diubah');
+        return;
+      }
+
+      const oldSub = oldItems.reduce((sum, it) => sum + Number(it.price || 0) * Number(it.qty || 0), 0);
+      const newSub = newItems.reduce((sum, it) => sum + Number(it.price || 0) * Number(it.qty || 0), 0);
+      const newTotalPrice = Math.max(0, Number(order.total_price || 0) + (newSub - oldSub));
+      const newTotalItems = newItems.reduce((sum, it) => sum + Number(it.qty || 0), 0);
+
+      const btn = document.getElementById('btnSaveReplacedPartialMenu');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Menyimpan...';
+      }
+
+      const { error } = await sbClient
+        .from('orders')
+        .update({
+          items: newItems,
+          total_items: newTotalItems,
+          total_price: newTotalPrice
+        })
+        .eq('id', order.id);
+
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Simpan Perubahan Menu';
+      }
+
+      if (error) {
+        showAdminToast('Gagal menyimpan perubahan menu: ' + error.message);
+        return;
+      }
+
+      savePartialStockSelection(order.id, newItems.map((_, idx) => idx));
+      order.items = newItems;
+      order.total_items = newTotalItems;
+      order.total_price = newTotalPrice;
+      closeReplacePartialMenuModal();
+      updateOrderStats();
+      renderFilteredAdminOrders();
+      showAdminToast('Menu pesanan berhasil diperbarui');
+      loadAdminOrders();
+    }
+
     const ORDER_STATUS_OPTIONS = [
       {
         value: 'Menunggu Konfirmasi',
@@ -5126,6 +5530,15 @@
         iconBg: 'bg-emerald-100 text-emerald-700',
         activeClass: 'border-emerald-400 bg-emerald-50/90 ring-2 ring-emerald-200/80',
         badgeClass: 'bg-emerald-200/80 text-emerald-900'
+      },
+      {
+        value: 'Habis Sebagian',
+        label: 'Habis Sebagian',
+        desc: 'Sebagian varian habis, checklist stok yang ready',
+        icon: '⚠️',
+        iconBg: 'bg-orange-100 text-orange-700',
+        activeClass: 'border-orange-400 bg-orange-50/90 ring-2 ring-orange-200/80',
+        badgeClass: 'bg-orange-200/80 text-orange-900'
       },
       {
         value: 'Dibatalkan',
@@ -5215,6 +5628,28 @@
 
       if (oldStatus === newStatus) return;
 
+      // Optimistic UI update: langsung ubah tampilan tanpa menunggu network/refresh
+      if (existingOrder) {
+        existingOrder.status = newStatus;
+      }
+      if (newStatus === 'Habis Sebagian') {
+        savePartialStockSelection(orderId, []);
+      }
+      updateOrderStats();
+      renderFilteredAdminOrders();
+      const pendingBadge = document.getElementById('pendingOrderBadge');
+      if (pendingBadge) {
+        const pendingCount = (adminOrdersCache || []).filter(
+          o => o.status === 'Menunggu Konfirmasi' || o.status === 'Habis Sebagian'
+        ).length;
+        if (pendingCount > 0) {
+          pendingBadge.textContent = pendingCount;
+          pendingBadge.classList.remove('hidden');
+        } else {
+          pendingBadge.classList.add('hidden');
+        }
+      }
+
       const isUncancelling = oldStatus === 'Dibatalkan' && newStatus !== 'Dibatalkan';
 
       let updateQuery = sbClient
@@ -5229,6 +5664,9 @@
       const { data: updatedRows, error } = await updateQuery.select('*');
 
       if (error) {
+        if (existingOrder) existingOrder.status = oldStatus;
+        updateOrderStats();
+        renderFilteredAdminOrders();
         showAdminToast('Gagal mengubah status: ' + error.message);
         loadAdminOrders();
         return;
