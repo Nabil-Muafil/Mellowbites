@@ -1,5 +1,5 @@
 // Service Worker for Mellowbites PWA
-const CACHE_NAME = 'mellowbites-pwa-v2';
+const CACHE_NAME = 'mellowbites-pwa-v3';
 
 // Aset inti yang dicache saat service worker dipasang
 const PRECACHE_ASSETS = [

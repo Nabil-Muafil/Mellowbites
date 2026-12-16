@@ -2894,6 +2894,8 @@ function renderConfirmModal(order) {
 // 17c. Modal Langkah Pembayaran QRIS (#qrisStepModal) & Floating Bar QRIS Aktif
 const QRIS_CONFIRMED_ORDERS_KEY = 'mellowbites_qris_confirmed_orders';
 const QRIS_EXPIRY_MS = 10 * 60 * 1000;
+const TUNAI_WA_EXPIRY_MS = 5 * 60 * 1000; // 5 menit batas konfirmasi WA untuk pembayaran tunai
+let tunaiWaCountdownInterval = null;
 let qrisCountdownInterval = null;
 let qrisCountdownDeadlineMs = 0;
 let qrisFloatingInterval = null;
@@ -3085,15 +3087,26 @@ function getPendingWaOrders() {
 
     const seen = new Set();
     const cleaned = [];
+    let removedExpiredTunai = false;
+    const nowMs = Date.now();
     for (const item of list) {
       if (!item || !item.orderNumber || seen.has(item.orderNumber)) continue;
+      if (!isQrisOrder(item) && !item._isRecordedToBackend) {
+        const tsMs = item.timestamp ? new Date(item.timestamp).getTime() : NaN;
+        if (Number.isFinite(tsMs) && tsMs + TUNAI_WA_EXPIRY_MS <= nowMs) {
+          removedExpiredTunai = true;
+          continue;
+        }
+      }
       seen.add(item.orderNumber);
       cleaned.push(item);
     }
 
-    if (migratedLegacy) {
+    if (migratedLegacy || removedExpiredTunai) {
       if (cleaned.length > 0) {
         localStorage.setItem(STORAGE_PENDING_WA_LIST_KEY, JSON.stringify(cleaned.slice(0, 20)));
+      } else {
+        localStorage.removeItem(STORAGE_PENDING_WA_LIST_KEY);
       }
       localStorage.removeItem(LEGACY_PENDING_WA_KEY);
     }
@@ -3133,6 +3146,74 @@ function removePendingWaOrder(orderNumber) {
     localStorage.removeItem(LEGACY_PENDING_WA_KEY);
     updateHistoryBadge();
   } catch (_) { }
+}
+
+function getTunaiWaDeadlineMs(timestamp) {
+  const tsMs = timestamp ? new Date(timestamp).getTime() : NaN;
+  if (Number.isFinite(tsMs) && tsMs > 0) {
+    return tsMs + TUNAI_WA_EXPIRY_MS;
+  }
+  return Date.now() + TUNAI_WA_EXPIRY_MS;
+}
+
+function isTunaiWaExpired(order) {
+  if (!order || isQrisOrder(order) || order._isRecordedToBackend) return false;
+  const tsMs = order.timestamp ? new Date(order.timestamp).getTime() : NaN;
+  if (!Number.isFinite(tsMs) || tsMs <= 0) return false;
+  return tsMs + TUNAI_WA_EXPIRY_MS <= Date.now();
+}
+
+function stopTunaiWaCountdownTimer() {
+  if (tunaiWaCountdownInterval) {
+    clearInterval(tunaiWaCountdownInterval);
+    tunaiWaCountdownInterval = null;
+  }
+}
+
+function syncLiveTunaiWaCountdownElements() {
+  const nowMs = Date.now();
+  let anyExpired = false;
+
+  document.querySelectorAll('[data-tunai-countdown]').forEach(el => {
+    const ts = el.getAttribute('data-tunai-countdown');
+    const remMs = Math.max(0, getTunaiWaDeadlineMs(ts) - nowMs);
+    el.textContent = formatQrisCountdownMmSs(remMs);
+    if (remMs <= 0) anyExpired = true;
+  });
+
+  const receiptTimer = document.getElementById('tunaiWaCountdownTimer');
+  if (receiptTimer && currentOrder && !isQrisOrder(currentOrder) && !currentOrder._isRecordedToBackend) {
+    const remMs = Math.max(0, getTunaiWaDeadlineMs(currentOrder.timestamp) - nowMs);
+    receiptTimer.textContent = formatQrisCountdownMmSs(remMs);
+    if (remMs <= 0) anyExpired = true;
+  }
+
+  if (anyExpired) {
+    if (currentOrder && !isQrisOrder(currentOrder) && !currentOrder._isRecordedToBackend && isTunaiWaExpired(currentOrder)) {
+      const expiredNo = currentOrder.orderNumber;
+      removePendingWaOrder(expiredNo);
+      currentOrder = null;
+      closeReceiptModal();
+      showToast(`Waktu konfirmasi WA untuk ${expiredNo} (5 menit) telah habis. Pesanan tidak masuk sistem.`);
+    }
+    checkUnconfirmedOrder();
+    refreshPendingUiViews();
+  }
+
+  const hasPendingTunai = getPendingWaOrders().some(o => !isQrisOrder(o) && !o._isRecordedToBackend);
+  if (!hasPendingTunai) {
+    stopTunaiWaCountdownTimer();
+  }
+}
+
+function startTunaiWaCountdownTimer() {
+  const hasPendingTunai = getPendingWaOrders().some(o => !isQrisOrder(o) && !o._isRecordedToBackend);
+  if (!hasPendingTunai) {
+    stopTunaiWaCountdownTimer();
+    return;
+  }
+  if (tunaiWaCountdownInterval) return;
+  tunaiWaCountdownInterval = setInterval(syncLiveTunaiWaCountdownElements, 1000);
 }
 
 function getQrisDeadlineMs(createdAt) {
@@ -3299,7 +3380,7 @@ function showQrisFloatingBar(orderData = null) {
     }
   }
   if (listBtn) {
-    if (validList.length > 1) {
+    if (validList.length >= 1) {
       listBtn.textContent = `Daftar (${validList.length})`;
       listBtn.classList.remove('hidden');
     } else {
@@ -3521,7 +3602,7 @@ function renderQrisMultiSwitcher() {
     item => !item.createdAt || getQrisDeadlineMs(item.createdAt) - Date.now() > 0
   );
 
-  if (validList.length <= 1) {
+  if (validList.length === 0) {
     bar.classList.add('hidden');
     pillsEl.innerHTML = '';
     return;
@@ -4274,7 +4355,7 @@ function renderReceiptMultiSwitcher() {
   if (!bar || !pillsEl) return;
 
   const pendingList = getPendingWaOrders();
-  if (hasConfirmedWhatsApp || pendingList.length <= 1) {
+  if (hasConfirmedWhatsApp || pendingList.length === 0) {
     bar.classList.add('hidden');
     pillsEl.innerHTML = '';
     return;
@@ -4401,6 +4482,22 @@ function updateReceiptConfirmationState() {
   const btnClose = document.getElementById('btnCloseReceipt');
   const backdrop = document.getElementById('receiptModalBackdrop');
   const btnText = document.getElementById('btnSubmitWaText');
+  const tunaiBanner = document.getElementById('tunaiWaCountdownBanner');
+  const tunaiTimer = document.getElementById('tunaiWaCountdownTimer');
+
+  if (tunaiBanner) {
+    const showTunaiCountdown = Boolean(currentOrder && !isQrisOrder(currentOrder) && !currentOrder._isRecordedToBackend && !hasConfirmedWhatsApp);
+    if (showTunaiCountdown) {
+      tunaiBanner.classList.remove('hidden');
+      if (tunaiTimer) {
+        const remMs = Math.max(0, getTunaiWaDeadlineMs(currentOrder.timestamp) - Date.now());
+        tunaiTimer.textContent = formatQrisCountdownMmSs(remMs);
+      }
+      startTunaiWaCountdownTimer();
+    } else {
+      tunaiBanner.classList.add('hidden');
+    }
+  }
 
   if (btnClose) {
     btnClose.disabled = false;
@@ -4824,6 +4921,17 @@ async function submitWhatsAppOrder() {
     return;
   }
 
+  if (!isQrisOrder(currentOrder) && !currentOrder._isRecordedToBackend && isTunaiWaExpired(currentOrder)) {
+    const expiredNo = currentOrder.orderNumber;
+    removePendingWaOrder(expiredNo);
+    currentOrder = null;
+    closeReceiptModal();
+    checkUnconfirmedOrder();
+    refreshPendingUiViews();
+    showToast(`Waktu konfirmasi WA untuk ${expiredNo} (5 menit) telah habis. Pesanan tidak masuk sistem.`);
+    return;
+  }
+
   const text = buildOrderString();
   if (!text) return;
 
@@ -5011,7 +5119,7 @@ function buildPendingHistorySectionHtml() {
             📱 Lanjutkan Bayar QRIS
           </button>
           <button type="button"
-            onclick="cancelPendingQrisFromList('${safeNo}')"
+            onclick="requestPendingDelete('qris', '${safeNo}')"
             class="px-3 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 font-bold text-xs transition active:scale-95">
             Batalkan
           </button>
@@ -5049,7 +5157,7 @@ function buildPendingHistorySectionHtml() {
             <span>Konfirmasi WhatsApp</span>
           </button>
           ${!pendingOrder._isRecordedToBackend ? `
-            <button type="button" onclick="discardPendingWaFromList('${safeNo}')"
+            <button type="button" onclick="requestPendingDelete('wa', '${safeNo}')"
               class="px-3 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 font-bold text-xs transition active:scale-95">
               Hapus
             </button>
@@ -5926,7 +6034,7 @@ function checkUnconfirmedOrder() {
       }
     }
     if (listBtn) {
-      if (list.length > 1) {
+      if (list.length >= 1) {
         listBtn.textContent = `Daftar (${list.length})`;
         listBtn.classList.remove('hidden');
       } else {
@@ -5934,6 +6042,7 @@ function checkUnconfirmedOrder() {
       }
     }
     banner.classList.remove('hidden');
+    startTunaiWaCountdownTimer();
   } catch (err) {
     console.warn('Gagal membaca pesanan pending:', err);
   }
@@ -5981,6 +6090,78 @@ function refreshPendingUiViews() {
   }
 }
 
+let pendingDeleteConfirm = null; // { type: 'qris' | 'wa', orderNumber: string } | null
+let lastDeletedPendingOrder = null; // { type: 'qris' | 'wa', data: object, timerId: number } | null
+
+function hidePendingActionNotifCard() {
+  const card = document.getElementById('pendingActionNotifCard');
+  if (card) {
+    card.classList.add('hidden');
+    card.innerHTML = '';
+  }
+}
+
+function setLastDeletedPendingOrder(type, data) {
+  if (lastDeletedPendingOrder?.timerId) {
+    clearTimeout(lastDeletedPendingOrder.timerId);
+  }
+  if (!data) {
+    lastDeletedPendingOrder = null;
+    hidePendingActionNotifCard();
+    return;
+  }
+  const timerId = setTimeout(() => {
+    lastDeletedPendingOrder = null;
+    hidePendingActionNotifCard();
+  }, 10000);
+  lastDeletedPendingOrder = { type, data, timerId };
+
+  const card = document.getElementById('pendingActionNotifCard');
+  if (card) {
+    const label = type === 'qris' ? 'Draft QRIS' : 'Draft WA';
+    card.innerHTML = `
+      <div class="flex items-center justify-between gap-2.5">
+        <span class="text-xs font-semibold truncate">
+          ${label} <span class="font-mono font-bold text-amber-300">${escapeHtml(data.orderNumber || '')}</span> dihapus
+        </span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="undoPendingDelete()"
+            class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-extrabold text-xs active:scale-95 transition">
+            ↩️ Undo
+          </button>
+          <button type="button" onclick="dismissPendingUndo()" aria-label="Tutup"
+            class="px-1.5 py-1 rounded-lg text-stone-400 hover:text-white text-xs font-bold">
+            ✕
+          </button>
+        </div>
+      </div>
+    `;
+    card.classList.remove('hidden');
+  }
+}
+
+function dismissPendingUndo() {
+  setLastDeletedPendingOrder(null, null);
+}
+
+function undoPendingDelete() {
+  if (!lastDeletedPendingOrder?.data) return;
+  const { type, data } = lastDeletedPendingOrder;
+  setLastDeletedPendingOrder(null, null);
+  const orderNumber = data.orderNumber || '';
+
+  if (type === 'qris') {
+    saveActiveQrisToStorage(data);
+    activeQrisOrderCache = normalizeDraftQrisOrder(data);
+    showQrisFloatingBar(activeQrisOrderCache);
+  } else if (type === 'wa') {
+    savePendingWaOrder(data);
+    checkUnconfirmedOrder();
+  }
+  refreshPendingUiViews();
+  showToast(`Draft ${orderNumber} dikembalikan`);
+}
+
 function openPendingOrdersModal(initialTab = 'auto') {
   const modal = document.getElementById('pendingOrdersModal');
   const box = document.getElementById('pendingOrdersContentBox');
@@ -6006,6 +6187,7 @@ function openPendingOrdersModal(initialTab = 'auto') {
 }
 
 function closePendingOrdersModal() {
+  pendingDeleteConfirm = null;
   const modal = document.getElementById('pendingOrdersModal');
   const box = document.getElementById('pendingOrdersContentBox');
   if (!modal || !box) return;
@@ -6017,6 +6199,7 @@ function closePendingOrdersModal() {
 }
 
 function switchPendingOrdersTab(tab) {
+  pendingDeleteConfirm = null;
   pendingOrdersModalTab = tab === 'wa' ? 'wa' : 'qris';
   renderPendingOrdersModal();
 }
@@ -6102,7 +6285,7 @@ function renderPendingOrdersModal() {
               class="flex-1 py-2 px-3 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-extrabold text-xs shadow-xs active:scale-95 transition">
               📱 Bayar QRIS Ini
             </button>
-            <button type="button" onclick="cancelPendingQrisFromList('${safeNo}')"
+            <button type="button" onclick="requestPendingDelete('qris', '${safeNo}')"
               class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs active:scale-95 transition">
               Batalkan
             </button>
@@ -6133,6 +6316,10 @@ function renderPendingOrdersModal() {
     const isQris = isQrisOrder(order);
     const badgeClass = isQris ? 'bg-brand-100 text-brand-800' : 'bg-emerald-100 text-emerald-800';
     const badgeText = isQris ? 'QRIS • Sudah Upload Bukti' : 'Tunai (COD) • Belum Masuk Admin';
+    const tsAttr = escapeHtml(order.timestamp || '');
+    const tunaiRemStr = !isQris && !order._isRecordedToBackend
+      ? formatQrisCountdownMmSs(Math.max(0, getTunaiWaDeadlineMs(order.timestamp) - Date.now()))
+      : '';
 
     return `
       <div class="bg-white p-3.5 rounded-2xl border border-amber-200 shadow-2xs space-y-2.5">
@@ -6141,7 +6328,10 @@ function renderPendingOrdersModal() {
             <span class="font-mono font-extrabold text-xs text-brand-700">${safeNo}</span>
             <p class="text-[11px] text-stone-500 mt-0.5">${order.timestamp ? formatDateTime(order.timestamp) : '-'}</p>
           </div>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${badgeClass}">${badgeText}</span>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${tunaiRemStr ? `<span class="px-2 py-0.5 rounded-lg bg-rose-600 text-white font-mono font-black text-[10px] tabular-nums" data-tunai-countdown="${tsAttr}">${tunaiRemStr}</span>` : ''}
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${badgeClass}">${badgeText}</span>
+          </div>
         </div>
         <p class="text-[11px] text-stone-600 line-clamp-2">${itemNames}</p>
         <div class="flex items-center justify-between pt-1 border-t border-stone-100">
@@ -6154,7 +6344,7 @@ function renderPendingOrdersModal() {
             💬 Buka Struk & Kirim WA
           </button>
           ${!order._isRecordedToBackend ? `
-            <button type="button" onclick="discardPendingWaFromList('${safeNo}')"
+            <button type="button" onclick="requestPendingDelete('wa', '${safeNo}')"
               class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs active:scale-95 transition">
               Hapus
             </button>
@@ -6171,6 +6361,8 @@ function selectPendingQrisFromList(orderNumber) {
 }
 
 function cancelPendingQrisFromList(orderNumber) {
+  const existing = getActiveQrisListFromStorage().find(item => item.orderNumber === orderNumber);
+  if (existing) setLastDeletedPendingOrder('qris', existing);
   removeActiveQrisFromStorage(orderNumber);
   if (isQrisStepModalOpen() && pendingQrisOrderMeta?.orderNumber === orderNumber) {
     const next = getActiveQrisFromStorage();
@@ -6191,7 +6383,6 @@ function cancelPendingQrisFromList(orderNumber) {
     }
   }
   refreshPendingUiViews();
-  showToast(`Draft QRIS ${orderNumber} dibatalkan`);
 }
 
 function selectPendingWaFromList(orderNumber) {
@@ -6200,10 +6391,11 @@ function selectPendingWaFromList(orderNumber) {
 }
 
 function discardPendingWaFromList(orderNumber) {
+  const existing = getPendingWaOrders().find(o => o.orderNumber === orderNumber);
+  if (existing) setLastDeletedPendingOrder('wa', existing);
   removePendingWaOrder(orderNumber);
   checkUnconfirmedOrder();
   refreshPendingUiViews();
-  showToast(`Draft pesanan ${orderNumber} dihapus`);
 }
 
 window.handleInstallAppClick = handleInstallAppClick;
@@ -6219,6 +6411,51 @@ window.closePendingOrdersModal = closePendingOrdersModal;
 window.switchPendingOrdersTab = switchPendingOrdersTab;
 window.switchActiveQrisModalOrder = switchActiveQrisModalOrder;
 window.switchPendingReceiptOrder = switchPendingReceiptOrder;
+function requestPendingDelete(type, orderNumber) {
+  pendingDeleteConfirm = { type, orderNumber };
+  const modal = document.getElementById('pendingDeleteConfirmModal');
+  const titleEl = document.getElementById('pendingDeleteConfirmTitle');
+  const descEl = document.getElementById('pendingDeleteConfirmDesc');
+  const btnEl = document.getElementById('pendingDeleteConfirmBtn');
+  if (!modal) return;
+
+  const isQris = type === 'qris';
+  if (titleEl) {
+    titleEl.textContent = isQris ? 'Batalkan Pembayaran QRIS?' : 'Hapus Pesanan Tertunda?';
+  }
+  if (descEl) {
+    descEl.innerHTML = isQris
+      ? `Draft QRIS <strong class="text-stone-800">${escapeHtml(orderNumber)}</strong> akan dibatalkan dari daftar pembayaran tertunda.`
+      : `Pesanan <strong class="text-stone-800">${escapeHtml(orderNumber)}</strong> akan dihapus dari daftar konfirmasi WhatsApp.`;
+  }
+  if (btnEl) {
+    btnEl.textContent = isQris ? 'Ya, Batalkan' : 'Ya, Hapus';
+  }
+  modal.classList.remove('hidden');
+}
+
+function cancelPendingDelete() {
+  pendingDeleteConfirm = null;
+  const modal = document.getElementById('pendingDeleteConfirmModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function confirmPendingDelete() {
+  if (!pendingDeleteConfirm) return;
+  const { type, orderNumber } = pendingDeleteConfirm;
+  cancelPendingDelete();
+  if (type === 'qris') {
+    cancelPendingQrisFromList(orderNumber);
+  } else if (type === 'wa') {
+    discardPendingWaFromList(orderNumber);
+  }
+}
+
+window.undoPendingDelete = undoPendingDelete;
+window.dismissPendingUndo = dismissPendingUndo;
+window.requestPendingDelete = requestPendingDelete;
+window.cancelPendingDelete = cancelPendingDelete;
+window.confirmPendingDelete = confirmPendingDelete;
 window.selectPendingQrisFromList = selectPendingQrisFromList;
 window.cancelPendingQrisFromList = cancelPendingQrisFromList;
 window.selectPendingWaFromList = selectPendingWaFromList;

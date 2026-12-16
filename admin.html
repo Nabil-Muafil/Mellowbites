@@ -2191,6 +2191,11 @@
     Tersimpan
   </div>
 
+  <!-- FLOATING UNDO NOTIFICATION CARD (10 DETIK) -->
+  <div id="adminUndoNotifCard" style="z-index: 9999;"
+    class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-sm bg-stone-900 text-white px-4 py-3 rounded-2xl shadow-2xl border border-stone-700/80 transition-all duration-200">
+  </div>
+
   <!-- FLOATING NOTIFICATION BUBBLE CONTAINER (ORDER & REVIEW ALERTS) -->
   <div id="adminNotificationContainer"
     class="fixed top-4 right-4 z-[85] flex flex-col gap-2.5 max-w-sm w-[calc(100%-2rem)] sm:w-96 pointer-events-none">
@@ -2280,6 +2285,94 @@
       el.classList.remove('opacity-0');
       if (adminToastTimer) clearTimeout(adminToastTimer);
       adminToastTimer = setTimeout(() => el.classList.add('opacity-0'), durationMs);
+    }
+
+    let lastDeletedAdminItem = null; // { type: 'product'|'order'|'review', label: string, data: object, timerId: number }
+
+    function hideAdminUndoNotifCard() {
+      const card = document.getElementById('adminUndoNotifCard');
+      if (card) {
+        card.classList.add('hidden');
+        card.innerHTML = '';
+      }
+    }
+
+    function showAdminUndoNotif(type, label, rowData) {
+      if (lastDeletedAdminItem?.timerId) {
+        clearTimeout(lastDeletedAdminItem.timerId);
+      }
+      if (!rowData) {
+        lastDeletedAdminItem = null;
+        hideAdminUndoNotifCard();
+        showAdminToast(`${label} berhasil dihapus`);
+        return;
+      }
+      const timerId = setTimeout(() => {
+        lastDeletedAdminItem = null;
+        hideAdminUndoNotifCard();
+      }, 10000);
+      lastDeletedAdminItem = { type, label, data: { ...rowData }, timerId };
+
+      const card = document.getElementById('adminUndoNotifCard');
+      if (card) {
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2.5">
+            <span class="text-xs font-semibold truncate">
+              ${escapeHtml(label)} dihapus
+            </span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="undoAdminDelete()"
+                class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-extrabold text-xs active:scale-95 transition">
+                ↩️ Undo
+              </button>
+              <button type="button" onclick="dismissAdminUndo()" aria-label="Tutup"
+                class="px-1.5 py-1 rounded-lg text-stone-400 hover:text-white text-xs font-bold">
+                ✕
+              </button>
+            </div>
+          </div>
+        `;
+        card.classList.remove('hidden');
+      }
+    }
+
+    function dismissAdminUndo() {
+      if (lastDeletedAdminItem?.timerId) {
+        clearTimeout(lastDeletedAdminItem.timerId);
+      }
+      lastDeletedAdminItem = null;
+      hideAdminUndoNotifCard();
+    }
+
+    async function undoAdminDelete() {
+      if (!lastDeletedAdminItem?.data || !sbClient) return;
+      const { type, label, data, timerId } = lastDeletedAdminItem;
+      if (timerId) clearTimeout(timerId);
+      lastDeletedAdminItem = null;
+      hideAdminUndoNotifCard();
+
+      const tableMap = {
+        product: 'products',
+        order: 'orders',
+        review: 'product_reviews'
+      };
+      const tableName = tableMap[type];
+      if (!tableName) return;
+
+      const { error } = await sbClient.from(tableName).insert([data]);
+      if (error) {
+        showAdminToast('Gagal mengembalikan data: ' + error.message);
+        return;
+      }
+
+      if (type === 'product') {
+        await loadAdminProducts();
+      } else if (type === 'order') {
+        await loadAdminOrders();
+      } else if (type === 'review') {
+        await loadAdminReviews();
+      }
+      showAdminToast(`${label} dikembalikan`);
     }
 
     function formatRupiah(num) {
@@ -3484,6 +3577,7 @@
     async function confirmDeleteProduct() {
       if (!pendingDeleteProduct) return;
       const { id, name } = pendingDeleteProduct;
+      const snapshot = (adminProductsCache || []).find(p => String(p.id) === String(id)) || null;
       const btn = document.getElementById('btnConfirmDeleteProduct');
       if (btn) {
         btn.disabled = true;
@@ -3502,7 +3596,7 @@
       if (error) {
         showAdminToast('Gagal menghapus menu: ' + error.message);
       } else {
-        showAdminToast(`Menu "${name}" berhasil dihapus`);
+        showAdminUndoNotif('product', `Menu "${name || 'Varian'}"`, snapshot);
         loadAdminProducts();
       }
     }
@@ -5199,6 +5293,7 @@
 
     async function confirmDeleteOrder() {
       if (!pendingDeleteOrderId) return;
+      const snapshot = (adminOrdersCache || []).find(o => String(o.id) === String(pendingDeleteOrderId)) || null;
       const btn = document.getElementById('btnConfirmDeleteOrder');
       if (btn) {
         btn.disabled = true;
@@ -5217,7 +5312,8 @@
       if (error) {
         showAdminToast('Gagal menghapus pesanan: ' + error.message);
       } else {
-        showAdminToast('Data pesanan berhasil dihapus');
+        const label = snapshot?.order_number ? `Pesanan ${snapshot.order_number}` : 'Data pesanan';
+        showAdminUndoNotif('order', label, snapshot);
         loadAdminOrders();
       }
     }
@@ -5647,6 +5743,7 @@
 
     async function confirmDeleteReview() {
       if (!pendingDeleteReviewId) return;
+      const snapshot = (adminReviewsCache || []).find(r => String(r.id) === String(pendingDeleteReviewId)) || null;
       const btn = document.getElementById('btnConfirmDeleteReview');
       if (btn) {
         btn.disabled = true;
@@ -5668,7 +5765,8 @@
       if (error) {
         showAdminToast('Gagal menghapus ulasan: ' + error.message);
       } else {
-        showAdminToast('Ulasan berhasil dihapus');
+        const label = snapshot?.reviewer_name ? `Ulasan ${snapshot.reviewer_name}` : 'Ulasan';
+        showAdminUndoNotif('review', label, snapshot);
         loadAdminReviews();
       }
     }
