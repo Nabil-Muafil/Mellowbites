@@ -4872,7 +4872,7 @@ function buildOrderString() {
 
   const formattedDate = formatDateTime(o.timestamp);
 
-  let text = `Halo Kak, saya mau konfirmasi pesanan *Es Gabin - Mellowbites*:\n\n`;
+  let text = `Halo Kak, saya mau konfirmasi pesanan *Mellowbites*:\n\n`;
   text += `*No. Order:* ${o.orderNumber}\n`;
   text += `*Waktu Pesan:* ${formattedDate}\n`;
   text += `*Nama Pemesan:* ${o.customerName}\n`;

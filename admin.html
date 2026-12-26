@@ -4039,7 +4039,8 @@
       const query = (document.getElementById('adminOrderSearch')?.value || '').toLowerCase().trim();
       return (sourceOrders || [])
         .filter(o => {
-          const matchDate = !selectedOrderDate || isOrderOnDate(o, selectedOrderDate);
+          const isUnfinished = o.status !== 'Selesai' && o.status !== 'Dibatalkan';
+          const matchDate = !selectedOrderDate || isUnfinished || isOrderOnDate(o, selectedOrderDate);
           const matchStatus = adminOrderStatusFilter === 'all' || o.status === adminOrderStatusFilter;
           const matchMethod = adminOrderMethodFilter === 'all' || o.order_method === adminOrderMethodFilter;
           const matchQuery = !query ||
@@ -4081,7 +4082,7 @@
 
       const pendingOrders = (adminOrdersCache || []).filter(o => {
         if (o.status === 'Selesai' || o.status === 'Dibatalkan') return false;
-        return isOrderOnDate(o, selectedOrderDate);
+        return true;
       });
 
       const variantTotals = {};
