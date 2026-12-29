@@ -2102,6 +2102,9 @@ function scrollToCatalogTopIfNeeded(targetTop = 'catalog') {
 function setCategory(cat, btnElement) {
   const wasCategory = currentCategory;
   currentCategory = cat;
+  try {
+    localStorage.setItem('mellowbites_active_category', cat);
+  } catch (_) { }
   setActiveCategoryPill(cat, btnElement);
   applyFilters();
 
@@ -7030,11 +7033,36 @@ document.addEventListener('DOMContentLoaded', () => {
   checkUnconfirmedOrder();
 
   // 1. Render UI & Product Grid langsung secara instan (FCP & LCP optimal tanpa jeda database)
+  try {
+    const savedCat = localStorage.getItem('mellowbites_active_category');
+    if (savedCat === 'all' || savedCat === 'gabin' || savedCat === 'mambo') {
+      currentCategory = savedCat;
+    }
+  } catch (_) { }
   initProductGrid();
+  if (currentCategory && currentCategory !== 'all') {
+    setActiveCategoryPill(currentCategory);
+    applyFilters();
+  }
   initCategoryScrollSpy();
   updateUI();
   updateStoreStatus();
   initPwaUI();
+
+  try {
+    const savedScrollY = parseInt(sessionStorage.getItem('mellowbites_index_scroll_y'), 10);
+    if (!isNaN(savedScrollY) && savedScrollY > 0) {
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: savedScrollY, behavior: 'instant' });
+      });
+    }
+  } catch (_) { }
+
+  window.addEventListener('pagehide', () => {
+    try {
+      sessionStorage.setItem('mellowbites_index_scroll_y', String(window.scrollY || window.pageYOffset || 0));
+    } catch (_) { }
+  });
 
   // 2. Jalankan sinkronisasi awal Supabase & subscribe Realtime langsung tanpa jeda buatan
   initialSyncPromise = (async () => {

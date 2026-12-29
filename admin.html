@@ -2510,6 +2510,12 @@
       initAvatarCropEvents();
       initAudioUnlock();
       initAdminOrderDateFilter();
+      try {
+        const savedTab = localStorage.getItem('mellowbites_admin_active_tab');
+        if (savedTab === 'orders' || savedTab === 'reviews' || savedTab === 'menu') {
+          switchAdminTab(savedTab);
+        }
+      } catch (_) {}
 
       // B. Tutup modal yang sedang terbuka jika menekan tombol Escape
       document.addEventListener('keydown', (e) => {
@@ -3149,9 +3155,14 @@
     }
 
     function switchAdminTab(tab) {
-      const isMenu = tab === 'menu';
-      const isOrders = tab === 'orders';
-      const isReviews = tab === 'reviews';
+      const validTab = (tab === 'orders' || tab === 'reviews') ? tab : 'menu';
+      const isMenu = validTab === 'menu';
+      const isOrders = validTab === 'orders';
+      const isReviews = validTab === 'reviews';
+
+      try {
+        localStorage.setItem('mellowbites_admin_active_tab', validTab);
+      } catch (_) {}
 
       document.getElementById('panelMenu').classList.toggle('hidden', !isMenu);
       document.getElementById('panelOrders').classList.toggle('hidden', !isOrders);
